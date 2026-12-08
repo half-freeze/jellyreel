@@ -53,6 +53,23 @@ jobs:
           if [ ! -s notes.md ]; then echo "See CHANGELOG.md." > notes.md; fi
           cat notes.md
 
+      - name: Collect earlier releases (for Jellyfin's Revision History)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Each earlier release's zip, notes and date go to old/<tag>/. make_manifest.py lists
+          # them all, so Jellyfin shows every version and not only the newest one.
+          mkdir -p old
+          gh release list --limit 100 --json tagName,publishedAt --jq '.[] | "\(.tagName) \(.publishedAt)"' | while read -r T D; do
+            [ "$T" = "$GITHUB_REF_NAME" ] && continue
+            mkdir -p "old/$T"
+            gh release download "$T" --pattern 'jellyreel_*.zip' --dir "old/$T" || { rm -rf "old/$T"; continue; }
+            gh release view "$T" --json body --jq .body > "old/$T/notes.md" || true
+            echo "$D" > "old/$T/date"
+          done
+          ls -R old || true
+
       - name: Make the plugin repository file (manifest.json)
         env:
           VERSION: ${{ steps.v.outputs.version }}

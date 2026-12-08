@@ -63,9 +63,13 @@ public class FileTransformationRegistrar : IHostedService
         string json = JsonSerializer.Serialize(new Dictionary<string, string>
         {
             ["id"] = TransformationId,
-            // A regular expression: anchored and escaped, so it matches only "index.html" itself and not
-            // Jellyfin's page files such as "session-login-index-html.<hash>.chunk.js" (0.4.0 bug).
-            ["fileNamePattern"] = "(^|/)index\\.html$",
+            // Must be exactly "index.html", the same text other plugins (Jellyfin Enhanced, Home Screen
+            // Sections) use. File Transformation groups changes by this text and runs only ONE group per
+            // file, preferring an exact name match; any other pattern is skipped for index.html
+            // whenever another plugin already uses "index.html" (0.5.x bug: nothing loaded).
+            // The pattern also matches page files such as "...-index-html.<hash>.chunk.js";
+            // IndexHtmlTransform leaves anything that is not an HTML page untouched (0.4.0 bug).
+            ["fileNamePattern"] = "index.html",
             ["callbackAssembly"] = typeof(IndexHtmlTransform).Assembly.FullName ?? string.Empty,
             ["callbackClass"] = typeof(IndexHtmlTransform).FullName ?? string.Empty,
             ["callbackMethod"] = nameof(IndexHtmlTransform.Transform)

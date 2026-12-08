@@ -6,7 +6,7 @@
 
 JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's files or the apps on your TV and phone, so Jellyfin updates install as usual. If anything goes wrong, switch JellyReel off from the Dashboard and Jellyfin looks stock again.
 
-> **Status: 0.5.1 (phases 1-4 of 6), testing.** The images below are **mockups** of the finished design. Real screenshots will replace them as each phase is tested.
+> **Status: 0.5.2 (phases 1-4 of 6), testing.** The images below are **mockups** of the finished design. Real screenshots will replace them as each phase is tested.
 
 ---
 
@@ -172,7 +172,7 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | Show a random title at the top of Home | The home banner | On |
 | Only titles the person hasn't watched | Banner skips watched titles | Off |
 | Change title every N seconds | 0 = one title per visit | 0 |
-| Libraries for the banner | Which libraries it picks from; none ticked = all movie and show libraries | All |
+| Libraries for the banner | Which libraries the banner picks its random title from; none ticked = all movie and show libraries. Banner only; not an exclusion list | All |
 | Show a row of random genre boxes | 5-6 genres from this server's own metadata, new set each visit | On |
 | Number of genre boxes | 1 to 10 | 6 |
 | Show a picture in each box | A picture from a random title in that genre | On |
@@ -200,7 +200,9 @@ After saving, reopen the app on each device (step 5 above) to see the change.
 2. Restart Jellyfin, then fully close and reopen the app (step 4 and 5).
 3. In a browser, open `https://YOUR-SERVER/JellyReel/ClientConfig`. You should see a short list of settings. If you see an error, JellyReel is not running: check **Dashboard → Logs** for lines starting with `JellyReel`.
 
-**Pages other than Home are blank (version 0.4.0 only).** Update to 0.5.0 or later. Until then, switch JellyReel off (**Dashboard → Plugins → JellyReel → Disable**) and restart Jellyfin; safe mode does not help for this one.
+**Nothing from JellyReel shows (versions 0.5.0 and 0.5.1).** Update to 0.5.2 or later, restart Jellyfin, then press Ctrl+F5 in the browser or fully close and reopen the app.
+
+**Pages other than Home are blank (version 0.4.0 only).** Update to 0.5.2 or later. Until then, switch JellyReel off (**Dashboard → Plugins → JellyReel → Disable**) and restart Jellyfin; safe mode does not help for this one.
 
 **Something looks wrong or the TV feels slow.**
 1. Turn on **Safe mode** in JellyReel's settings and reopen the app.

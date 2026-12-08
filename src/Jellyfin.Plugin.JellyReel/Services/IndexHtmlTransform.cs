@@ -25,7 +25,16 @@ public static class IndexHtmlTransform
 
         // index.html is served from /web/, so "../JellyReel/..." reaches the plugin's own address,
         // also behind a reverse proxy on a sub-path.
-        // Only ever change a real HTML page: if there is no </head>, return the file untouched.
+        // Only ever change a real HTML page. The file name pattern also matches Jellyfin's script
+        // files whose names contain "index-html"; those never start with "<", so they are returned
+        // untouched (adding a tag to a script file blanked pages in 0.4.0).
+        string start = contents.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
+        if (!start.StartsWith("<!doctype html", StringComparison.OrdinalIgnoreCase)
+            && !start.StartsWith("<html", StringComparison.OrdinalIgnoreCase))
+        {
+            return contents;
+        }
+
         int head = contents.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
         if (head < 0)
         {
