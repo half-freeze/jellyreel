@@ -8,9 +8,11 @@
   display: none !important;
 }
 
-/* Hide the separate poster box on title pages (TV and web), so the backdrop and text lead. */
-html.jr-hide-poster .itemDetailPage .detailImageContainer,
-html.jr-hide-poster .itemDetailPage .detailPagePrimaryContainer .card {
+/* Hide the separate poster box on title pages (TV and web), so the backdrop and text lead.
+   Only the poster box itself: Jellyfin also puts collection items, cast and "More like this"
+   cards inside .detailPagePrimaryContainer, so never hide ".card" there (0.5.x bug: empty
+   collection pages on the web). */
+html.jr-hide-poster .itemDetailPage .detailImageContainer {
   display: none !important;
 }
 

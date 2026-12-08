@@ -4,6 +4,18 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.5.4 - 2026-12-08
+
+- Faster Home: the genre boxes made one random search of the whole library per box (up to 10 at once, while Jellyfin was loading its own rows). Their pictures now come from a single search, and the genre and collection searches ask the server for less (no watched status, only the picture types needed).
+- Tighter card spacing on the web: the gap between posters now follows the "Gap between cards" setting (default 8 px) on the web as well as the TV, and wins over wider spacing set by themes in Custom CSS.
+
+## 0.5.3 - 2026-12-08
+
+- Fixed: on the web and TV, collection pages showed only the headings ("Movies", "Series") with no titles, and the cast and "More like this" rows on title pages could be missing too. The "Hide the poster on title pages" setting hid every card in the top part of the page instead of only the poster.
+- Fixed: the collection row always appeared right under the genre row. JellyReel placed it before Jellyfin had finished adding its rows (they arrive one by one). It now waits until the rows have settled, then picks a random place among all of them, on web, phone and TV.
+- Fixed: the genre and collection rows were not lined up with Jellyfin's rows (titles and boxes started at the screen edge). They now use Jellyfin's own side spacing on every device.
+- Changed: on the web, hovering a portrait poster now opens an enlarged panel like the landscape one, with the portrait poster on top and the details and buttons below it.
+
 ## 0.5.2 - 2026-12-08
 
 - Fixed: in 0.5.0 and 0.5.1 nothing from JellyReel appeared in the apps (no banner, boxes, panel or theme). The fix for the blank pages changed how JellyReel asked File Transformation for Jellyfin's start page, and File Transformation then skipped JellyReel because other plugins (Jellyfin Enhanced, Home Screen Sections) already use the plain name. JellyReel uses the same plain name again, and now checks the file itself: it only adds its line to a real web page, never to Jellyfin's script files, so the blank pages from 0.4.0 stay fixed.

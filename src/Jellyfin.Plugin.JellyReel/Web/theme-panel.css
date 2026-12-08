@@ -165,26 +165,11 @@ html.jr-hide-card-titles .scrollX .cardFooter {
   border-color: #ffffff;
 }
 
-/* Web, portrait poster: details over the lower part of the poster, nothing spills over */
-.jr-panel--inside {
-  background: transparent;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 8px 24px rgba(0, 0, 0, 0.5);
-  animation: none;
+/* Web, portrait poster: an enlarged panel like the landscape one, with the portrait poster
+   on top (it already carries the title) and the details below. */
+.jr-panel--portrait .jr-panel__shade {
+  background: none;
 }
-.jr-panel--inside .jr-panel__media {
-  border-radius: 8px;
-}
-.jr-panel--inside .jr-panel__shade {
-  background: linear-gradient(0deg, rgba(10, 13, 24, 0.97) 0%, rgba(10, 13, 24, 0.85) 38%, rgba(10, 13, 24, 0) 70%);
-}
-.jr-panel--inside .jr-panel__info {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 0.7em 0.8em 0.8em;
-  font-size: 0.85em;
-}
-.jr-panel--inside .jr-panel__overview {
-  -webkit-line-clamp: 4;
+.jr-panel--portrait .jr-panel__overview {
+  -webkit-line-clamp: 3;
 }

@@ -10,7 +10,8 @@ html[data-jellyreel="tv"][data-jellyreel-theme="on"] * {
 }
 
 /* Cards almost touching, as on Netflix (gap set in plugin settings, default 8 px) */
-html[data-jellyreel="tv"][data-jellyreel-theme="on"] .cardBox {
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .card .cardBox,
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .itemsContainer .card .cardBox {
   margin: calc(var(--jr-gap-tv) / 2) !important;
 }
 

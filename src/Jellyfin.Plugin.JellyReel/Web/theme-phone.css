@@ -8,7 +8,8 @@ html[data-jellyreel="phone"][data-jellyreel-theme="on"] .card {
 }
 
 /* Tighter rows so more posters fit on screen */
-html[data-jellyreel="phone"][data-jellyreel-theme="on"] .cardBox {
+html[data-jellyreel="phone"][data-jellyreel-theme="on"] .card .cardBox,
+html[data-jellyreel="phone"][data-jellyreel-theme="on"] .itemsContainer .card .cardBox {
   margin: 3px !important;
 }
 

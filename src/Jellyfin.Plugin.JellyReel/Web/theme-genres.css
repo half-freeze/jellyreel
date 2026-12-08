@@ -17,7 +17,9 @@
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 4px 0 6px;
+  /* Side padding comes from Jellyfin's padded-left / padded-right, as on its own rows. */
+  padding-top: 4px;
+  padding-bottom: 6px;
 }
 .jr-genres__row::-webkit-scrollbar {
   display: none;
@@ -83,11 +85,7 @@
   box-shadow: 0 0 0 3px #ffffff;
 }
 
-/* TV: room for the focus outline, larger names */
-.jr-genres--tv,
-.jr-collections--tv {
-  padding: 0 1.2em;
-}
+/* TV: larger names */
 .jr-genres--tv .jr-genre__name,
 .jr-collections--tv .jr-genre__name {
   font-size: 1.5em;

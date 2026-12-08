@@ -29,7 +29,7 @@ Before committing, find your kind of change in this table and update everything 
 
 | You changed… | Also update |
 | --- | --- |
-| **Any feature users can see** | `CHANGELOG.md` (new entry); `README.md` Features table and Status table |
+| **Any feature users can see** | `CHANGELOG.md` (new entry); `README.md` Features table, Status line, and every other README section that describes it (Settings, Troubleshooting, How it works, Project layout) |
 | **A setting** (added, renamed, new default) | `PluginConfiguration.cs`, `configPage.html`, `JellyReelController.cs` `ClientConfig` (if the apps need it), `README.md` Settings table |
 | **Installation or requirements** (new required plugin, new Jellyfin version) | `README.md` Requirements and Install sections; `make_manifest.py` `TARGET_ABI`; the `.csproj` package versions |
 | **The release workflow or the hook** | `README.md` "For maintainers" section; this file's "Releasing" section |
@@ -74,6 +74,7 @@ Also check:
 - Never change Jellyfin's files on disk; File Transformation only changes pages in memory.
 - File Transformation's `fileNamePattern` must stay exactly `index.html`. File Transformation groups changes by that text and runs only one group per file (an exact name match wins), so any other pattern, even a more precise one, is silently skipped when another plugin already uses `index.html` (0.5.0 and 0.5.1 loaded nothing). The same text also matches Jellyfin's script files whose names contain `index-html`, so see the next rule.
 - A transformation only changes a file that is what it expects: index.html must start with `<!DOCTYPE html` or `<html` and contain `</head>`; anything else is returned untouched (adding a tag to a script file blanked every page except Home in 0.4.0).
+- Never hide cards by a wide container on title pages (`.detailPagePrimaryContainer .card`): Jellyfin puts collection items, cast and "More like this" there too. Target the exact element (`.detailImageContainer`).
 - Never recolour all links (`a { color: ... }`): Jellyfin draws many buttons as links, and their text disappears.
 - Never change the plugin ID in `Plugin.cs`.
 - Fetch titles through the signed-in user's account (`ApiClient`), so parental limits and hidden libraries are respected.

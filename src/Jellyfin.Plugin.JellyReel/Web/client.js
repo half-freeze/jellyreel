@@ -380,7 +380,7 @@
   })();
 
   // ---- Home genre boxes -----------------------------------------------------------
-  // A row of 5-6 boxes, each a genre picked at random from the genres that exist in THIS
+  // A row of boxes (1 to 10, default 6), each a genre picked at random from the genres that exist in THIS
   // Jellyfin server (its own metadata, including genres people added themselves).
   // Each box shows a picture from a random title in that genre; choosing it opens
   // Jellyfin's own list for that genre.
@@ -408,29 +408,70 @@
       b.appendChild(el('div', 'jr-genre__shade'));
       b.appendChild(el('span', 'jr-genre__name', genre.Name));
       b.addEventListener('click', function () { openGenre(genre); });
-      if (state.config.genreImages !== false) {
-        var a = api();
-        a.getItems(a.getCurrentUserId(), {
-          GenreIds: genre.Id,
-          IncludeItemTypes: 'Movie,Series',
-          Recursive: true,
-          SortBy: 'Random',
-          Limit: 1,
-          ImageTypes: 'Backdrop',
-          EnableTotalRecordCount: false
-        }).then(function (res) {
-          var item = res && res.Items && res.Items[0];
-          var src = item && imageUrl(item, 'Backdrop', device === 'phone' ? 400 : 520);
-          if (!src) { return; }
-          var img = el('img', 'jr-genre__img');
-          img.alt = '';
-          img.decoding = 'async';
-          img.onload = function () { img.classList.add('is-loaded'); };
-          img.src = src;
-          b.insertBefore(img, b.firstChild);
-        }, function () {});
-      }
       return b;
+    }
+
+    function addPicture(b, item, device) {
+      var src = item && imageUrl(item, 'Backdrop', device === 'phone' ? 400 : 520);
+      if (!src || !b.parentNode) { return; }
+      var img = el('img', 'jr-genre__img');
+      img.alt = '';
+      img.decoding = 'async';
+      img.onload = function () { img.classList.add('is-loaded'); };
+      img.src = src;
+      b.insertBefore(img, b.firstChild);
+    }
+
+    // Pictures for all boxes from ONE request: a random sample of titles with a wide picture,
+    // matched to the boxes by genre name. Only boxes left without a match get their own small
+    // request. (Before 0.5.4 every box made its own random request, up to 10 at once.)
+    function loadPictures(boxes, myVisit) {
+      var a = api();
+      var device = state.device;
+      a.getItems(a.getCurrentUserId(), {
+        IncludeItemTypes: 'Movie,Series',
+        Recursive: true,
+        SortBy: 'Random',
+        Limit: 200,
+        ImageTypes: 'Backdrop',
+        Fields: 'Genres',
+        EnableImageTypes: 'Backdrop',
+        EnableUserData: false,
+        EnableTotalRecordCount: false
+      }).then(function (res) {
+        if (myVisit !== visit) { return; }
+        var items = (res && res.Items) || [];
+        var used = {};
+        boxes.forEach(function (entry) {
+          var name = entry.genre.Name;
+          var match = null;
+          for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            if (!used[it.Id] && it.Genres && it.Genres.indexOf(name) !== -1) { match = it; break; }
+          }
+          if (match) {
+            used[match.Id] = true;
+            addPicture(entry.box, match, device);
+            return;
+          }
+          // Rare genre not in the sample: one small request for this box only.
+          a.getItems(a.getCurrentUserId(), {
+            GenreIds: entry.genre.Id,
+            IncludeItemTypes: 'Movie,Series',
+            Recursive: true,
+            SortBy: 'Random',
+            Limit: 1,
+            ImageTypes: 'Backdrop',
+            EnableImageTypes: 'Backdrop',
+            EnableUserData: false,
+            EnableTotalRecordCount: false
+          }).then(function (r) {
+            if (myVisit === visit) { addPicture(entry.box, r && r.Items && r.Items[0], device); }
+          }, function () {});
+        });
+      }, function (err) {
+        log('genres: could not load pictures', err);
+      });
     }
 
     function render(container, myVisit) {
@@ -444,6 +485,8 @@
         IncludeItemTypes: 'Movie,Series',
         Recursive: true,
         SortBy: 'SortName',
+        EnableImageTypes: 'None',
+        EnableUserData: false,
         EnableTotalRecordCount: false
       }).then(function (res) {
         if (myVisit !== visit || !document.body.contains(container)) { return; }
@@ -452,14 +495,20 @@
         var picked = shuffle(all.slice()).slice(0, count);
         var device = state.device;
         var section = el('div', 'jr-genres verticalSection jr-genres--' + device);
-        section.appendChild(el('h2', 'sectionTitle jr-genres__title', 'Genres'));
-        var row = el('div', 'jr-genres__row');
-        picked.forEach(function (g) { row.appendChild(box(g, device)); });
+        // padded-left / padded-right are Jellyfin's own classes, so the row lines up with its rows.
+        section.appendChild(el('h2', 'sectionTitle sectionTitle-cards padded-left jr-genres__title', 'Genres'));
+        var row = el('div', 'jr-genres__row padded-left padded-right');
+        var boxes = picked.map(function (g) {
+          var b = box(g, device);
+          row.appendChild(b);
+          return { genre: g, box: b };
+        });
         section.appendChild(row);
         // Below the banner, above the collection row when that is fixed at the top,
         // otherwise directly above Jellyfin's rows. Never in the same row as collections.
         var fixedCollections = page.querySelector(':scope > .jr-collections');
         page.insertBefore(section, fixedCollections || container);
+        if (state.config.genreImages !== false) { loadPictures(boxes, myVisit); }
       }, function (err) {
         log('genres: could not load', err);
       });
@@ -543,6 +592,8 @@
             SortBy: 'Random',
             Limit: 1,
             ImageTypes: 'Backdrop',
+            EnableImageTypes: 'Backdrop',
+            EnableUserData: false,
             EnableTotalRecordCount: false
           }).then(function (res) {
             var child = res && res.Items && res.Items[0];
@@ -553,9 +604,13 @@
       return b;
     }
 
+    // Jellyfin's Home rows: every visible element directly inside the rows container
+    // (Jellyfin's own rows and those added by plugins such as Home Screen Sections).
     function rows(container) {
       return Array.prototype.filter.call(container.children, function (n) {
-        return n.classList && n.classList.contains('verticalSection') && !n.classList.contains('jr-collections');
+        if (!n.classList || n.classList.contains('jr-collections')) { return false; }
+        if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.hidden) { return false; }
+        return n.offsetHeight > 0 || n.classList.contains('verticalSection');
       });
     }
 
@@ -586,7 +641,9 @@
         IncludeItemTypes: 'BoxSet',
         Recursive: true,
         SortBy: 'Random',
-        Limit: 50,
+        Limit: count,
+        EnableImageTypes: 'Backdrop,Primary',
+        EnableUserData: false,
         EnableTotalRecordCount: false
       }).then(function (res) {
         if (myVisit !== visit || !document.body.contains(container)) { return; }
@@ -595,20 +652,27 @@
         var picked = shuffle(all).slice(0, count);
         var device = state.device;
         var section = el('div', 'jr-collections verticalSection jr-collections--' + device);
-        section.appendChild(el('h2', 'sectionTitle jr-genres__title', 'Collections'));
-        var row = el('div', 'jr-genres__row');
+        section.appendChild(el('h2', 'sectionTitle sectionTitle-cards padded-left jr-genres__title', 'Collections'));
+        var row = el('div', 'jr-genres__row padded-left padded-right');
         picked.forEach(function (i) { row.appendChild(box(i, device)); });
         section.appendChild(row);
         place(section, container);
         // Jellyfin sometimes redraws its rows (for example after playback). Watch only the
         // direct children of this one container, and put the row back once if it was wiped.
         if (state.config.collectionPosition !== 'top' && window.MutationObserver) {
+          var again = null;
           watcher = new MutationObserver(function () {
             if (myVisit !== visit || !running) { stopWatching(); return; }
             if (!document.body.contains(container)) { stopWatching(); return; }
-            if (!container.contains(section) && rows(container).length) {
-              place(section, container);
-            }
+            if (container.contains(section)) { return; }
+            // Wiped by a redraw: put it back (at a new random place) once the rows settle.
+            if (again) { clearTimeout(again); }
+            again = setTimeout(function () {
+              again = null;
+              if (myVisit === visit && running && !container.contains(section) && rows(container).length) {
+                place(section, container);
+              }
+            }, 1000);
           });
           watcher.observe(container, { childList: true });
         }
@@ -617,20 +681,29 @@
       });
     }
 
+    // For the random place, wait until Jellyfin has finished adding its rows: the number of
+    // rows must stay the same for about a second (rows arrive one by one as they load).
+    var lastCount = -1;
+    var sameFor = 0;
     function homeContainer() {
       var page = visiblePage();
       var c = page ? page.querySelector('.homeSectionsContainer') : null;
-      if (!c) { return null; }
-      // For the random place, wait until Jellyfin has drawn its rows.
-      if (state.config.collectionPosition !== 'top' && !c.querySelector(':scope > .verticalSection')) { return null; }
-      return c;
+      if (!c) { lastCount = -1; sameFor = 0; return null; }
+      if (state.config.collectionPosition === 'top') { return c; }
+      var n = rows(c).length;
+      if (n > 0 && n === lastCount) { sameFor++; } else { sameFor = 0; }
+      lastCount = n;
+      if (sameFor >= 4) { lastCount = -1; sameFor = 0; return c; }
+      return null;
     }
 
     function onView() {
       if (!running) { return; }
       if (!onHome()) { stopWatching(); return; }
       var myVisit = ++visit;
-      waitFor(homeContainer, 8000, function (container) {
+      lastCount = -1;
+      sameFor = 0;
+      waitFor(homeContainer, 15000, function (container) {
         if (myVisit !== visit || !onHome() || !running) { return; }
         render(container, myVisit);
       });
@@ -887,11 +960,11 @@
       return r >= 1.3 && r <= 2.6 ? r : 1.8;
     }
 
-    function fillPanel(box, item, w, inside) {
+    function fillPanel(box, item, w, portrait) {
       if (!box.parentNode) { return; }
       box.classList.remove('jr-panel--loading');
       var media = box.querySelector('.jr-panel__media');
-      var src = inside
+      var src = portrait
         ? (imageUrl(item, 'Primary', w * 1.5) || imageUrl(item, 'Backdrop', w * 1.5))
         : item.Type === 'Episode'
         ? (imageUrl(item, 'Primary', w * 1.25) || imageUrl(item, 'Backdrop', w * 1.25))
@@ -905,8 +978,8 @@
         media.appendChild(img);
       }
       media.appendChild(el('div', 'jr-panel__shade'));
-      var logo = inside ? null : imageUrl(item, 'Logo', Math.min(500, w * 0.6));
-      if (inside) {
+      var logo = portrait ? null : imageUrl(item, 'Logo', Math.min(500, w * 0.6));
+      if (portrait) {
         // The poster already shows the title.
       } else if (logo) {
         var l = el('img', 'jr-panel__logo');
@@ -943,7 +1016,7 @@
         info.appendChild(buttons);
         media.addEventListener('click', function () { close(); openDetails(item); });
       }
-      if (inside) { media.appendChild(info); } else { box.appendChild(info); }
+      box.appendChild(info);
     }
 
     function open(card) {
@@ -951,7 +1024,7 @@
       var r = imgBox.getBoundingClientRect();
       if (r.width < 20 || r.height < 20 || r.bottom < 0 || r.top > window.innerHeight) { return; }
       var vw = window.innerWidth;
-      var inside = false;
+      var portrait = false;
       var w;
       var h;
       var left;
@@ -962,13 +1035,20 @@
         left = Math.max(8, Math.min(r.left, vw - w - 8));
         top = r.top;
       } else if (r.height > r.width * 1.1) {
-        // Web, portrait poster: the panel stays inside the poster's own outline, with the
-        // details over its lower part, so neighbouring posters are not covered.
-        inside = true;
-        w = Math.round(r.width);
-        h = Math.round(r.height);
-        left = r.left;
-        top = r.top;
+        // Web, portrait poster: the same kind of enlarged panel as for landscape cards, but
+        // with the portrait poster on top and the details below it.
+        portrait = true;
+        w = Math.round(r.width * 1.45);
+        h = Math.round(w * r.height / r.width);
+        var room = window.innerHeight - 16;
+        var infoGuess = 190;
+        if (h + infoGuess > room) {
+          // Keep the whole panel on screen on short windows.
+          h = Math.max(Math.round(r.height), room - infoGuess);
+          w = Math.round(h * r.width / r.height);
+        }
+        left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8));
+        top = Math.max(8, Math.min(r.top - (h - r.height) / 2, window.innerHeight - h - infoGuess - 8));
       } else {
         w = Math.max(320, Math.round(r.width * 1.6));
         h = Math.round(w / 1.78);
@@ -976,7 +1056,7 @@
         top = Math.max(8, r.top - (h - r.height) / 2);
       }
 
-      var box = el('div', 'jr-panel jr-panel--' + mode + (inside ? ' jr-panel--inside' : '') + ' jr-panel--loading');
+      var box = el('div', 'jr-panel jr-panel--' + mode + (portrait ? ' jr-panel--portrait' : '') + ' jr-panel--loading');
       box.style.left = Math.round(left) + 'px';
       box.style.top = Math.round(top) + 'px';
       box.style.width = w + 'px';
@@ -1008,7 +1088,7 @@
       }
 
       getItem(card.getAttribute('data-id')).then(function (item) {
-        if (panel === box) { fillPanel(box, item, w, inside); }
+        if (panel === box) { fillPanel(box, item, w, portrait); }
       }, function (err) {
         log('panel: could not load item', err);
         if (panel === box) { close(); }
@@ -1146,7 +1226,8 @@
     if (/^#[0-9a-fA-F]{3,8}$/.test(c.accentColor || '')) { root.setProperty('--jr-accent', c.accentColor); }
     if (/^#[0-9a-fA-F]{3,8}$/.test(c.accentColor2 || '')) { root.setProperty('--jr-accent-2', c.accentColor2); }
     var gap = parseInt(c.cardGapPx, 10);
-    if (gap >= 0 && gap <= 40) { root.setProperty('--jr-gap-tv', gap + 'px'); }
+    // One setting for the TV and the web (phones keep their own tighter spacing).
+    if (gap >= 0 && gap <= 40) { root.setProperty('--jr-gap-tv', gap + 'px'); root.setProperty('--jr-gap', gap + 'px'); }
   }
 
   function setClass(name, on) {

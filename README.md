@@ -6,7 +6,7 @@
 
 JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's files or the apps on your TV and phone, so Jellyfin updates install as usual. If anything goes wrong, switch JellyReel off from the Dashboard and Jellyfin looks stock again.
 
-> **Status: 0.5.2 (phases 1-4 of 6), testing.** The images below are **mockups** of the finished design. Real screenshots will replace them as each phase is tested.
+> **Status: 0.5.4 (phases 1-4 of 6), testing.** The images below are **mockups** of the finished design; they do not yet show the genre and collection rows. Real screenshots will replace them as each phase is tested.
 
 ---
 
@@ -86,10 +86,10 @@ You need to be signed in to Jellyfin as an administrator, in a web browser on a 
 | Blue-purple theme, tight card spacing | ✅ no blur effects | ✅ | ✅ readable text | **1** |
 | Settings page, safe mode, per-device switches | ✅ | ✅ | ✅ | **1** |
 | Home banner with a random title | Large framed banner | Wide banner | Poster card | **2** |
-| Genre boxes: 5-6 random genres from your server | ✅ | ✅ | ✅ swipe | **2** |
+| Genre boxes: random genres from your server (1 to 10, default 6) | ✅ | ✅ | ✅ swipe | **2** |
 | Collection boxes, in their own row at a random place on Home | ✅ | ✅ | ✅ swipe | **2** |
 | Series page: season buttons and episode list | ✅ | ✅ | ✅ | **3** |
-| Wide focus panel with synopsis | On remote focus | On mouse hover (inside the poster for portrait posters) | — | **4** |
+| Wide focus panel with synopsis | On remote focus | On mouse hover (portrait posters get an enlarged portrait panel) | — | **4** |
 | Preview clip maker (runs at night) | Server side | | | 5 |
 | Preview clips in the panel and banner, with sound | ✅ | — | — | 6 |
 
@@ -168,12 +168,12 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | TV apps / Web / Phone apps | Turn JellyReel on or off per device type | All on |
 | Use the JellyReel theme | Colours, spacing, focus style | On |
 | Main colour / Second colour | Accent colours | `#00A4DC` / `#AA5CC3` |
-| Gap between cards on the TV | Space between posters, in pixels | 8 |
+| Gap between cards on the TV and the web | Space between posters, in pixels (phones use their own tighter spacing) | 8 |
 | Show a random title at the top of Home | The home banner | On |
 | Only titles the person hasn't watched | Banner skips watched titles | Off |
 | Change title every N seconds | 0 = one title per visit | 0 |
 | Libraries for the banner | Which libraries the banner picks its random title from; none ticked = all movie and show libraries. Banner only; not an exclusion list | All |
-| Show a row of random genre boxes | 5-6 genres from this server's own metadata, new set each visit | On |
+| Show a row of random genre boxes | Genres from this server's own metadata (including ones you added), a new random set each visit | On |
 | Number of genre boxes | 1 to 10 | 6 |
 | Show a picture in each box | A picture from a random title in that genre | On |
 | Show a row of random collection boxes | Its own row; hidden when the server has no collections | On |
@@ -181,10 +181,10 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | Where the row goes | Random place among the Home rows (changes each visit), or always under the genre boxes | Random |
 | Show a picture in each box (collections) | The collection's own wide picture, or one from a title inside it | On |
 | Episode list with season buttons | Series pages list episodes directly instead of the "Seasons" row | On |
-| Hide the poster box on title pages | TV and web title pages lead with the backdrop and text | On |
-| Wide panel | Focused (TV) or hovered (web) cards open a wide panel with details | On |
+| Hide the poster box on title pages | TV and web title pages lead with the backdrop and text; only the poster box is hidden (collection items, cast and "More like this" stay) | On |
+| Wide panel | Focused (TV) or hovered (web) cards open a wide panel with details; on the web, portrait posters open an enlarged portrait panel | On |
 | Panel shape | Netflix size (about 1.8 : 1), extra wide (21 : 9) or standard wide (16 : 9) | Netflix size |
-| Show the synopsis in the panel | Two lines of synopsis under the panel | On |
+| Show the synopsis in the panel | Two lines of synopsis under the panel (three for portrait posters) | On |
 | Hide titles under cards on TV rows | The panel shows the title instead | On |
 | TV: open after focus stays | Wait before the panel opens, so fast scrolling stays smooth | 300 ms |
 | Web: open after the mouse rests | Wait before the hover panel opens | 500 ms |
@@ -202,6 +202,8 @@ After saving, reopen the app on each device (step 5 above) to see the change.
 
 **Nothing from JellyReel shows (versions 0.5.0 and 0.5.1).** Update to 0.5.2 or later, restart Jellyfin, then press Ctrl+F5 in the browser or fully close and reopen the app.
 
+**Collection pages show only "Movies" / "Series" headings with no titles, or cast and "More like this" are missing (versions 0.5.0 to 0.5.3, web and TV).** Update to 0.5.4 or later. Until then, untick **Hide the poster box on title pages** in JellyReel's settings.
+
 **Pages other than Home are blank (version 0.4.0 only).** Update to 0.5.2 or later. Until then, switch JellyReel off (**Dashboard → Plugins → JellyReel → Disable**) and restart Jellyfin; safe mode does not help for this one.
 
 **Something looks wrong or the TV feels slow.**
@@ -209,11 +211,15 @@ After saving, reopen the app on each device (step 5 above) to see the change.
 2. If the problem is gone, JellyReel caused it: please open an issue with a photo of the screen and your TV model.
 3. If the problem stays, JellyReel is not the cause.
 
+**Home feels slow to load.** Tick **Safe mode**, reopen Home and compare. If it is just as slow, the cause is elsewhere (other Home plugins, a large library or the server). If it is faster, try fewer genre and collection boxes, or switch their pictures off, and open an issue. From 0.5.4 the genre pictures need one server request instead of one per box.
+
+**Cards are far apart on the web.** A theme in Custom CSS can add its own spacing. From 0.5.4 JellyReel's **Gap between cards** setting wins over it; update and press Ctrl+F5.
+
 **Test one page without JellyReel (web only).** Add `?jellyreel=off` to the address, for example `https://YOUR-SERVER/web/?jellyreel=off#/home`.
 
 **The episode list or the panel doesn't appear, or appears in the wrong place.** Jellyfin's page layout can change between versions. Turn that feature off in JellyReel's settings and open an issue with a photo and your Jellyfin version.
 
-**Another theme is also installed (in Custom CSS).** JellyReel loads after it and wins where both style the same thing. For the cleanest result, remove the other theme from **Dashboard → General → Custom CSS** once you are happy with JellyReel.
+**Another theme is also installed (in Custom CSS).** JellyReel loads after it and wins where both style the same thing, including the gap between cards. For the cleanest result, remove the other theme from **Dashboard → General → Custom CSS** once you are happy with JellyReel.
 
 ---
 
@@ -290,7 +296,7 @@ src/Jellyfin.Plugin.JellyReel/
   Configuration/                    settings and the settings page
   Api/JellyReelController.cs        serves the script, theme and public settings
   Services/                         File Transformation registration and index.html change
-  Web/                              client.js, the theme files (base, tv, web, phone), banner, details and panel styles
+  Web/                              client.js, the theme files (base, tv, web, phone), banner, genre and collection boxes, details and panel styles
 .github/workflows/release.yml       build, zip and manifest on each release
 docs/images/                        README images
 docs/where-is-what.md               map of every file

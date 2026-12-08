@@ -57,8 +57,18 @@ html[data-jellyreel-theme="on"] .sectionTitle-cards {
 }
 
 /* ---- Cards: tight spacing, small rounded corners -------------------------- */
-html[data-jellyreel-theme="on"] .cardBox {
+/* Written with extra weight (.card .cardBox) so it also wins over themes in Custom CSS
+   (for example ElegantFin) that set their own wider card spacing. */
+html[data-jellyreel-theme="on"] .card .cardBox,
+html[data-jellyreel-theme="on"] .itemsContainer .card .cardBox {
   margin: calc(var(--jr-gap) / 2) !important;
+}
+html[data-jellyreel-theme="on"] .itemsContainer > .card,
+html[data-jellyreel-theme="on"] .scrollSlider > .card {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 html[data-jellyreel-theme="on"] .cardScalable,
 html[data-jellyreel-theme="on"] .cardImageContainer,
