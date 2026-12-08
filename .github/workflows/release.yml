@@ -45,6 +45,14 @@ jobs:
           cp out/Jellyfin.Plugin.JellyReel.dll pkg/
           (cd pkg && zip -9 "../jellyreel_${{ steps.v.outputs.version }}.zip" ./*)
 
+      - name: Release notes from CHANGELOG.md
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          # Lines under "## <version>" up to the next "## " heading.
+          awk -v v="$V" '/^## /{p = (index($0, "## " v " ") == 1 || $0 == "## " v); next} p' CHANGELOG.md > notes.md || true
+          if [ ! -s notes.md ]; then echo "See CHANGELOG.md." > notes.md; fi
+          cat notes.md
+
       - name: Make the plugin repository file (manifest.json)
         env:
           VERSION: ${{ steps.v.outputs.version }}
@@ -58,7 +66,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --title "JellyReel $GITHUB_REF_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" --title "JellyReel $GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
           fi
           gh release upload "$GITHUB_REF_NAME" "jellyreel_${{ steps.v.outputs.version }}.zip" manifest.json --clobber
 

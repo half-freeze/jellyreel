@@ -215,17 +215,29 @@ After saving, reopen the app on each device (step 5 above) to see the change.
 
 ---
 
-## For maintainers: building a release
+## For maintainers: making a release
 
-The main repository is on Gitea and is push-mirrored to GitHub. GitHub Actions builds every release; you don't need .NET on your computer.
+The main repository is on Gitea and is push-mirrored to GitHub. Releases are automatic: GitHub Actions builds the plugin and publishes the release; you don't need .NET on your computer.
 
-1. Push your changes to Gitea as usual. The mirror copies them to GitHub.
-2. In Gitea, open the repository → **Releases** → **New Release**.
-3. In **Tag name**, type the new version, for example `v0.1.1`. Leave the target as `main`.
-4. Title: `JellyReel v0.1.1`. Write what changed in the description, then click **Publish Release**.
-5. The mirror pushes the new tag to GitHub (open Gitea **Settings → Repository → Mirror Settings → Synchronize Now** if you don't want to wait).
-6. On GitHub, open the **Actions** tab and wait for **Build and release** to show a green tick (about 2 minutes).
-7. The GitHub release now holds `jellyreel_0.1.1.0.zip` and `manifest.json`. Jellyfin servers that added the repository see the update under **Dashboard → Plugins**.
+**One-time setup** in your copy of the repository (Windows: double-click or run in the folder):
+
+```cmd
+tools\setup-git.cmd
+```
+
+**Every release:**
+
+1. Add a new entry at the top of `CHANGELOG.md`:
+   ```markdown
+   ## 0.1.2 - 2026-12-10
+
+   - What changed, one line each.
+   ```
+2. Commit as usual. Git tags the commit `v0.1.2` by itself, using the CHANGELOG lines as the description.
+3. `git push`. The commit and the tag go to Gitea; the mirror passes them to GitHub (or click **Synchronize Now** in Gitea → Settings → Repository → Mirror Settings).
+4. GitHub Actions builds it (about 1 minute) and publishes **JellyReel v0.1.2** with `jellyreel_0.1.2.0.zip`, `manifest.json` and the CHANGELOG notes. Jellyfin servers that added the repository see the update under **Dashboard → Plugins**.
+
+Commits that don't add a new version at the top of `CHANGELOG.md` are normal commits: nothing is released.
 
 To check that the code builds without making a release: **Actions → Build and release → Run workflow**.
 

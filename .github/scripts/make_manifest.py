@@ -18,6 +18,11 @@ tag = os.environ.get("TAG", "v" + version)
 repo = os.environ["REPO"]
 owner = repo.split("/")[0]
 
+changelog = "See the GitHub release notes."
+if os.path.exists("notes.md"):
+    with open("notes.md", encoding="utf-8") as f:
+        changelog = f.read().strip() or changelog
+
 with open(zip_path, "rb") as f:
     checksum = hashlib.md5(f.read()).hexdigest()
 
@@ -32,7 +37,7 @@ manifest = [
         "versions": [
             {
                 "version": version,
-                "changelog": os.environ.get("CHANGELOG") or "See the GitHub release notes.",
+                "changelog": changelog,
                 "targetAbi": TARGET_ABI,
                 "sourceUrl": f"https://github.com/{repo}/releases/download/{tag}/{os.path.basename(zip_path)}",
                 "checksum": checksum,

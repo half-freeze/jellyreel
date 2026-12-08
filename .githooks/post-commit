@@ -1,0 +1,20 @@
+#!/bin/sh
+# JellyReel: tag a release automatically when the top of CHANGELOG.md has a new version.
+# Installed once with tools\setup-git.cmd (sets core.hooksPath to .githooks).
+
+[ -f CHANGELOG.md ] || exit 0
+
+version=$(grep -m1 -E '^## [0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | sed -E 's/^## ([0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/')
+[ -n "$version" ] || exit 0
+
+tag="v$version"
+if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+  exit 0
+fi
+
+# Release notes = the lines under the top "## " heading, up to the next one.
+notes=$(awk '/^## /{n++; next} n==1' CHANGELOG.md | sed -e '/./,$!d')
+
+git tag -a "$tag" -m "JellyReel $tag" -m "$notes"
+echo ""
+echo "JellyReel: tagged $tag. Run 'git push' to publish the release."
