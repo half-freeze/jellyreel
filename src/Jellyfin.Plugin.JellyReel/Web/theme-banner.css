@@ -1,0 +1,196 @@
+/*
+ * JellyReel home banner (phase 2).
+ * Loaded whenever the banner is switched on, even with the theme off.
+ * TV: large framed banner. Web: wide banner. Phone: tall poster card.
+ * No blur and no running animations: only a short fade when the picture arrives.
+ */
+
+.jr-banner {
+  position: relative;
+  overflow: hidden;
+  background: #141a2e;
+  color: #ffffff;
+  box-sizing: border-box;
+}
+
+.jr-banner__media,
+.jr-banner__shade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.jr-banner__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+.jr-banner__img.is-loaded {
+  opacity: 1;
+}
+
+.jr-banner__info {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.jr-banner__logo {
+  display: block;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left bottom;
+  margin-bottom: 0.6em;
+}
+
+.jr-banner__title {
+  margin: 0 0 0.3em;
+  font-weight: 800;
+  line-height: 1.05;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.jr-banner__meta {
+  font-weight: 600;
+  color: #e3e5ef;
+  margin-bottom: 0.6em;
+}
+
+.jr-banner__overview {
+  margin: 0 0 1em;
+  color: #e3e5ef;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.jr-banner__buttons {
+  display: flex;
+  gap: 0.6em;
+  flex-wrap: wrap;
+}
+
+.jr-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55em 1.5em;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+}
+.jr-btn--play {
+  background: #ffffff;
+  color: #0a0d18;
+}
+.jr-btn--secondary {
+  background: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+.jr-btn:focus,
+.jr-btn:hover {
+  box-shadow: 0 0 0 3px #00a4dc;
+}
+
+/* ---- TV: large framed banner, like the Netflix TV app ------------------- */
+.jr-banner--tv {
+  height: 68vh;
+  margin: 0.4em 1.2em 1.2em;
+  border-radius: 14px;
+  font-size: 1.25em;
+}
+.jr-banner--tv .jr-banner__shade {
+  background:
+    linear-gradient(90deg, rgba(10, 13, 24, 0.92) 0%, rgba(10, 13, 24, 0.6) 35%, rgba(10, 13, 24, 0) 65%),
+    linear-gradient(0deg, rgba(10, 13, 24, 0.7) 0%, rgba(10, 13, 24, 0) 40%);
+}
+.jr-banner--tv .jr-banner__info {
+  left: 4%;
+  bottom: 9%;
+  width: 44%;
+}
+.jr-banner--tv .jr-banner__logo {
+  max-height: 9em;
+}
+.jr-banner--tv .jr-banner__title {
+  font-size: 2.6em;
+}
+.jr-banner--tv .jr-btn:focus {
+  box-shadow: 0 0 0 4px #ffffff;
+  transform: scale(1.04);
+}
+
+/* ---- Web: wide banner across the top ------------------------------------ */
+.jr-banner--web {
+  height: 58vh;
+  min-height: 320px;
+  margin: 0 0 1.2em;
+  font-size: 1.05em;
+}
+.jr-banner--web .jr-banner__shade {
+  background:
+    linear-gradient(90deg, rgba(10, 13, 24, 0.85) 0%, rgba(10, 13, 24, 0.35) 40%, rgba(10, 13, 24, 0) 65%),
+    linear-gradient(0deg, rgba(10, 13, 24, 1) 0%, rgba(10, 13, 24, 0) 35%);
+}
+.jr-banner--web .jr-banner__info {
+  left: 4%;
+  bottom: 14%;
+  width: 40%;
+  min-width: 320px;
+}
+.jr-banner--web .jr-banner__logo {
+  max-height: 8em;
+}
+.jr-banner--web .jr-banner__title {
+  font-size: 2.6em;
+}
+
+/* ---- Phone: tall poster card -------------------------------------------- */
+.jr-banner--phone {
+  width: calc(100% - 2em);
+  max-width: 460px;
+  aspect-ratio: 2 / 3;
+  margin: 0.6em auto 1.2em;
+  border-radius: 14px;
+  font-size: 0.95em;
+}
+.jr-banner--phone .jr-banner__img {
+  object-position: center top;
+}
+.jr-banner--phone .jr-banner__shade {
+  background: linear-gradient(0deg, rgba(10, 13, 24, 0.95) 0%, rgba(10, 13, 24, 0.4) 35%, rgba(10, 13, 24, 0) 60%);
+  pointer-events: none;
+}
+.jr-banner--phone .jr-banner__info {
+  left: 6%;
+  right: 6%;
+  bottom: 5%;
+  text-align: center;
+}
+.jr-banner--phone .jr-banner__logo {
+  max-height: 6em;
+  margin-left: auto;
+  margin-right: auto;
+  object-position: center bottom;
+}
+.jr-banner--phone .jr-banner__title {
+  font-size: 2em;
+}
+.jr-banner--phone .jr-banner__buttons {
+  justify-content: center;
+}
+.jr-banner--phone .jr-btn {
+  flex: 1 1 0;
+  border-radius: 8px;
+}
+
+/* While the title loads: keep the space so the rows below don't jump. */
+.jr-banner--loading {
+  background: linear-gradient(135deg, #1c2448 0%, #2a2050 100%);
+}

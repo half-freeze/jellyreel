@@ -4,6 +4,15 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.4.0 - 2026-12-08
+
+Phases 2, 3 and 4 (released together).
+
+- Home banner with a random movie or series. TV: large framed banner. Web: wide banner. Phone: poster card with Play and My List. Picks titles through the signed-in person's account, so parental limits and hidden libraries are respected. Settings: on/off, unwatched only, change title every N seconds, which libraries.
+- Series pages: episode list with season buttons in place of the "Seasons" row, opening on the season of the next episode to watch; long seasons show 30 episodes at a time. Choosing an episode plays it. The poster box on title pages is hidden on TV and web.
+- Wide panel: on the TV, a focused card opens a panel about half the screen wide (Netflix size, 21:9 or 16:9 in settings) with synopsis, and the cards to its right slide over. On the web, resting the mouse on a card opens a floating panel with Play, My List and More Info. Titles under cards are hidden on TV rows.
+- README: Install now follows "What it looks like". New CONTRIBUTING.md (update checklist, testing, what not to do) and docs/where-is-what.md (map of every file).
+
 ## 0.1.1 - 2026-12-08
 
 - Releases are now automatic: a new version at the top of CHANGELOG.md is tagged when you commit, and pushing publishes the release.

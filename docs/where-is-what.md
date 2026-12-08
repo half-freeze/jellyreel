@@ -1,0 +1,53 @@
+# Where is what
+
+A map of the JellyReel repository: what each part does, and how a request travels from the server to the TV.
+
+## How it fits together
+
+1. **Server start**: Jellyfin loads `Jellyfin.Plugin.JellyReel.dll`. `PluginServiceRegistrator` starts `FileTransformationRegistrar`, which asks the File Transformation plugin to call `IndexHtmlTransform` whenever `index.html` is served.
+2. **An app opens Jellyfin** (TV, phone, browser): `IndexHtmlTransform` adds one line, `<script src="../JellyReel/client.js">`, to the page, in memory.
+3. **In the app**: `client.js` asks `/JellyReel/ClientConfig` for the settings, works out the device (tv / web / phone), sets `data-jellyreel="tv|web|phone"` on `<html>`, and loads only that device's style sheets.
+4. **Features** (banner and later phases) are modules inside `client.js`. Each checks its own switch in the settings first.
+
+## Files
+
+| Path | What it is | Change it when |
+| --- | --- | --- |
+| `src/Jellyfin.Plugin.JellyReel/Plugin.cs` | Plugin entry point: name, ID, settings page registration | Never change the ID (`PluginId`) after release |
+| `src/.../PluginServiceRegistrator.cs` | Starts background services at server start | Adding a new background service (phase 5 clip maker) |
+| `src/.../Configuration/PluginConfiguration.cs` | Every setting and its default | Adding or changing a setting |
+| `src/.../Configuration/configPage.html` | The settings page in Dashboard → Plugins → JellyReel | Adding or changing a setting the user can see |
+| `src/.../Api/JellyReelController.cs` | The plugin's own web address `/JellyReel/...`: script, style sheets, `ClientConfig` | Adding a new file to serve, or a setting the apps need |
+| `src/.../Services/FileTransformationRegistrar.cs` | Registers with File Transformation at start | File Transformation changes how it registers |
+| `src/.../Services/IndexHtmlTransform.cs` | Adds the script tag to `index.html` | Rarely |
+| `src/.../Web/client.js` | Everything that runs in the apps. Sections, in order: shared helpers, `Banner` (phase 2), `Episodes` (phase 3), `Panel` (phase 4), device detection, style sheet loading, start-up | Any change in how JellyReel looks or behaves in an app |
+| `src/.../Web/theme-base.css` | Theme rules shared by all devices | Colours, cards, buttons for every device |
+| `src/.../Web/theme-tv.css` | TV-only rules (no blur, focus outline, card gap) | TV look |
+| `src/.../Web/theme-web.css` | Browser-only rules (hover) | Web look |
+| `src/.../Web/theme-phone.css` | Phone-only rules (text size, spacing) | Phone look |
+| `src/.../Web/theme-banner.css` | Home banner layout for TV, web and phone | Banner look |
+| `src/.../Web/theme-details.css` | Title pages: episode list, season buttons, hidden poster | Series / movie page look |
+| `src/.../Web/theme-panel.css` | Wide panel (TV) and hover panel (web), sliding cards, hidden card titles | Panel look |
+| `src/.../Jellyfin.Plugin.JellyReel.csproj` | Build file: .NET version, Jellyfin packages, embedded files | Moving to a new Jellyfin version |
+| `CHANGELOG.md` | Version history; the top entry is the next release | Every release |
+| `.githooks/post-commit` | Tags a release when the top CHANGELOG entry has a new version | Rarely |
+| `tools/setup-git.cmd` | One-time setup of the hook and `push.followTags` | Rarely |
+| `.github/workflows/release.yml` | Builds on GitHub, creates the release, attaches zip + manifest | Changing how releases are built |
+| `.github/scripts/make_manifest.py` | Writes `manifest.json` for Jellyfin's plugin catalog | Changing the minimum Jellyfin version (`TARGET_ABI`) |
+| `docs/images/` | Pictures used in the README | Updating screenshots |
+| `README.md` | What users read first: features, install, settings, troubleshooting | See the checklist in `CONTRIBUTING.md` |
+| `CONTRIBUTING.md` | How to work on JellyReel and what to update | Changing how the project is run |
+
+`src/...` means `src/Jellyfin.Plugin.JellyReel`.
+
+## Names used in the code
+
+| Name | Meaning |
+| --- | --- |
+| `data-jellyreel` on `<html>` | Device JellyReel is running as: `tv`, `web` or `phone`. Missing = JellyReel off for this device |
+| `data-jellyreel-theme="on"` | The theme is applied; every theme rule starts with this |
+| `window.JellyReel` | Running state in the app: `device`, `version`, `config` |
+| `jr-` class prefix | Every element JellyReel creates (`jr-banner`, `jr-btn`, `jr-episodes`, `jr-ep`, `jr-panel`) |
+| `jr-hide-poster`, `jr-hide-card-titles` on `<html>` | Set by `client.js` from the settings; the details and panel style sheets key off them |
+| `jr-replaced` | Added to Jellyfin's "Seasons" row once the episode list replaces it (hidden by CSS) |
+| `?jellyreel=off` | Address trick to skip JellyReel for one page load |

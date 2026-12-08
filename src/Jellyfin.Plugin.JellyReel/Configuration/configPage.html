@@ -5,7 +5,7 @@
     <title>JellyReel</title>
 </head>
 <body>
-<div id="JellyReelConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+<div id="JellyReelConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
     <div data-role="content">
         <div class="content-primary">
             <form id="JellyReelConfigForm">
@@ -79,6 +79,83 @@
                     </div>
                 </div>
 
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Home banner</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="BannerEnabled" />
+                            <span>Show a random title at the top of Home</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">TV: large banner. Web: wide banner. Phone: poster card. Each person only sees titles their own account may see.</div>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="BannerUnwatchedOnly" />
+                            <span>Only titles the person hasn't watched</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="BannerRotateSeconds" min="0" max="600" label="Change title every N seconds (0 = one title per visit)" />
+                    </div>
+                    <div>
+                        <p style="margin-bottom:0.4em;">Pick from these libraries (none ticked = all movie and show libraries):</p>
+                        <div id="BannerLibraries"><em>Loading libraries...</em></div>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Title pages</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="EpisodesEnabled" />
+                            <span>Episode list with season buttons on series pages</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Replaces the "Seasons" row. Choosing an episode plays it.</div>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="HidePosterOnDetails" />
+                            <span>Hide the poster box on title pages (TV and web)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Wide panel</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PanelEnabled" />
+                            <span>Open a wide panel with details on the focused card (TV) or hovered card (web)</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Rows on Home and "More Like This". Not on phones.</div>
+                    </div>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="PanelRatio" label="Panel shape">
+                            <option value="1.8">Netflix size (about 1.8 : 1)</option>
+                            <option value="2.33">Extra wide (21 : 9)</option>
+                            <option value="1.78">Standard wide (16 : 9)</option>
+                        </select>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PanelShowSynopsis" />
+                            <span>Show the synopsis in the panel</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="HideCardTitlesTv" />
+                            <span>Hide titles under cards on TV rows (the panel shows them)</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="PanelFocusDelayMs" min="100" max="3000" label="TV: open after focus stays this long, in milliseconds (default 300)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="PanelHoverDelayMs" min="100" max="3000" label="Web: open after the mouse rests this long, in milliseconds (default 500)" />
+                    </div>
+                </div>
+
                 <div>
                     <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                         <span>Save</span>
@@ -91,9 +168,36 @@
     <script type="text/javascript">
         var JellyReelConfig = {
             pluginUniqueId: '2ecff2c1-7195-4cf3-a1f9-234f2e5bc81b',
-            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled'],
-            texts: ['AccentColor', 'AccentColor2', 'CardGapPx']
+            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'EpisodesEnabled', 'HidePosterOnDetails', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv'],
+            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'PanelRatio', 'PanelFocusDelayMs', 'PanelHoverDelayMs']
         };
+
+        // Lists movie and show libraries as tick boxes; ticked ones are saved as BannerLibraryIds.
+        function jrLoadLibraries(selectedIds) {
+            var box = document.querySelector('#BannerLibraries');
+            var selected = String(selectedIds || '').split(',').filter(function (x) { return x; });
+            ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')).then(function (folders) {
+                box.innerHTML = '';
+                (folders || []).filter(function (f) {
+                    return !f.CollectionType || f.CollectionType === 'movies' || f.CollectionType === 'tvshows' || f.CollectionType === 'mixed';
+                }).forEach(function (f) {
+                    var label = document.createElement('label');
+                    label.style.display = 'block';
+                    label.style.margin = '0.3em 0';
+                    var input = document.createElement('input');
+                    input.type = 'checkbox';
+                    input.className = 'jrLibrary';
+                    input.value = f.ItemId;
+                    input.checked = selected.indexOf(f.ItemId) >= 0;
+                    label.appendChild(input);
+                    label.appendChild(document.createTextNode(' ' + f.Name));
+                    box.appendChild(label);
+                });
+                if (!box.children.length) { box.textContent = 'No movie or show libraries found.'; }
+            }, function () {
+                box.textContent = 'Could not load libraries.';
+            });
+        }
 
         document.querySelector('#JellyReelConfigPage').addEventListener('pageshow', function () {
             Dashboard.showLoadingMsg();
@@ -104,6 +208,7 @@
                 JellyReelConfig.texts.forEach(function (key) {
                     document.querySelector('#' + key).value = config[key] == null ? '' : config[key];
                 });
+                jrLoadLibraries(config.BannerLibraryIds);
                 Dashboard.hideLoadingMsg();
             });
         });
@@ -119,6 +224,14 @@
                 config.AccentColor2 = document.querySelector('#AccentColor2').value.trim() || '#AA5CC3';
                 var gap = parseInt(document.querySelector('#CardGapPx').value, 10);
                 config.CardGapPx = isNaN(gap) ? 8 : Math.max(0, Math.min(40, gap));
+                var rotate = parseInt(document.querySelector('#BannerRotateSeconds').value, 10);
+                config.BannerRotateSeconds = isNaN(rotate) ? 0 : Math.max(0, Math.min(600, rotate));
+                var focusDelay = parseInt(document.querySelector('#PanelFocusDelayMs').value, 10);
+                config.PanelFocusDelayMs = isNaN(focusDelay) ? 300 : Math.max(100, Math.min(3000, focusDelay));
+                var hoverDelay = parseInt(document.querySelector('#PanelHoverDelayMs').value, 10);
+                config.PanelHoverDelayMs = isNaN(hoverDelay) ? 500 : Math.max(100, Math.min(3000, hoverDelay));
+                config.PanelRatio = document.querySelector('#PanelRatio').value || '1.8';
+                config.BannerLibraryIds = Array.prototype.map.call(document.querySelectorAll('.jrLibrary:checked'), function (i) { return i.value; }).join(',');
                 ApiClient.updatePluginConfiguration(JellyReelConfig.pluginUniqueId, config).then(function (result) {
                     Dashboard.processPluginConfigurationUpdateResult(result);
                 });

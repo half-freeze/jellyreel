@@ -4,7 +4,7 @@
 
 JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's files or the apps on your TV and phone, so Jellyfin updates install as usual. If anything goes wrong, switch JellyReel off from the Dashboard and Jellyfin looks stock again.
 
-> **Status: 0.1.0 (phase 1 of 6), testing.** The images below are **mockups** of the finished design. Real screenshots will replace them as each phase is tested.
+> **Status: 0.4.0 (phases 1-4 of 6), testing.** The images below are **mockups** of the finished design. Real screenshots will replace them as each phase is tested.
 
 ---
 
@@ -12,13 +12,13 @@ JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's 
 
 ### TV: home screen
 
-At the top of Home, a random title fills the screen. On the TV its preview clip starts after about 3 seconds.
+At the top of Home, a large banner shows a random title, with Play and More Info. From phase 6, its preview clip starts after about 3 seconds.
 
 ![TV home screen with the large banner](docs/images/tv-home-banner.svg)
 
 ### TV: browsing a row
 
-Press down, and the banner hides. The row you are on moves to the top, and the focused title opens into a panel about half the screen wide, with its synopsis underneath. Its preview clip starts after 2.5 seconds. Posters sit about 8 px apart.
+When focus rests on a card for a moment, it opens into a panel about half the screen wide, with its synopsis underneath; the cards to its right slide over. From phase 6, its preview clip starts after 2.5 seconds. Posters sit about 8 px apart.
 
 ![TV row with the wide focused panel](docs/images/tv-home-row.svg)
 
@@ -36,15 +36,56 @@ A tall poster card with Play and My List, then the usual rows. No video on phone
 
 ---
 
+## Install
+
+You need **Jellyfin 12.4 or later** and the **File Transformation** plugin (step 1 installs it). See [Requirements and other plugins](#requirements-and-other-plugins) for what works alongside JellyReel.
+
+You need to be signed in to Jellyfin as an administrator, in a web browser on a computer.
+
+### Step 1: Install File Transformation (skip if you already have it)
+
+1. Click the **☰ menu** (top-left) → **Dashboard**.
+2. In the left-side menu, click **Plugins**.
+3. Click **Manage Repositories** (top-right), then **+** / **New Repository**.
+4. Name: `IAmParadox27`. URL: `https://www.iamparadox.dev/jellyfin/plugins/manifest.json`. Click **Save**.
+5. Back on **Plugins**, click the **Available** filter, search for **File Transformation**, open it and click **Install**.
+
+### Step 2: Add the JellyReel repository
+
+1. **☰ menu → Dashboard → Plugins → Manage Repositories → + / New Repository**.
+2. Name: `JellyReel`.
+3. URL: `https://github.com/half-freeze/jellyreel/releases/latest/download/manifest.json`
+   (copy it exactly).
+4. Click **Save**.
+
+### Step 3: Install JellyReel
+
+1. On **Plugins**, click the **Available** filter and search for **JellyReel**.
+2. Open it and click **Install**.
+
+### Step 4: Restart Jellyfin
+
+1. **☰ menu → Dashboard**.
+2. On the main Dashboard page, click **Restart** and confirm.
+3. Wait about a minute, then refresh the page.
+
+### Step 5: Reopen the apps
+
+- **LG TV:** press the **Home** button on the remote, close Jellyfin from the app bar, then open it again.
+- **Phone:** swipe the Jellyfin app away from your recent apps, then open it again.
+- **Web:** refresh the page (**Ctrl + F5** on Windows, **Cmd + Shift + R** on Mac).
+
+---
+
 ## Features
 
 | Feature | TV (LG, Samsung) | Web | Phone | Phase |
 | --- | --- | --- | --- | --- |
-| Blue-purple theme, tight card spacing | ✅ no blur effects | ✅ | ✅ readable text | **1 (now)** |
-| Settings page, safe mode, per-device switches | ✅ | ✅ | ✅ | **1 (now)** |
-| Home banner with a random title | Full screen | Wide banner | Poster card | 2 |
-| Series page: season picker and episode list | ✅ | ✅ | ✅ | 3 |
-| Wide focus panel with synopsis | On remote focus | On mouse hover | — | 4 |
+| Blue-purple theme, tight card spacing | ✅ no blur effects | ✅ | ✅ readable text | **1** |
+| Settings page, safe mode, per-device switches | ✅ | ✅ | ✅ | **1** |
+| Home banner with a random title | Large framed banner | Wide banner | Poster card | **2** |
+| Series page: season buttons and episode list | ✅ | ✅ | ✅ | **3** |
+| Wide focus panel with synopsis | On remote focus | On mouse hover | — | **4** |
 | Preview clip maker (runs at night) | Server side | | | 5 |
 | Preview clips in the panel and banner, with sound | ✅ | — | — | 6 |
 
@@ -111,45 +152,6 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 
 ---
 
-## Install
-
-You need to be signed in to Jellyfin as an administrator, in a web browser on a computer.
-
-### Step 1: Install File Transformation (skip if you already have it)
-
-1. Click the **☰ menu** (top-left) → **Dashboard**.
-2. In the left-side menu, click **Plugins**.
-3. Click **Manage Repositories** (top-right), then **+** / **New Repository**.
-4. Name: `IAmParadox27`. URL: `https://www.iamparadox.dev/jellyfin/plugins/manifest.json`. Click **Save**.
-5. Back on **Plugins**, click the **Available** filter, search for **File Transformation**, open it and click **Install**.
-
-### Step 2: Add the JellyReel repository
-
-1. **☰ menu → Dashboard → Plugins → Manage Repositories → + / New Repository**.
-2. Name: `JellyReel`.
-3. URL: `https://github.com/half-freeze/jellyreel/releases/latest/download/manifest.json`
-   (copy it exactly).
-4. Click **Save**.
-
-### Step 3: Install JellyReel
-
-1. On **Plugins**, click the **Available** filter and search for **JellyReel**.
-2. Open it and click **Install**.
-
-### Step 4: Restart Jellyfin
-
-1. **☰ menu → Dashboard**.
-2. On the main Dashboard page, click **Restart** and confirm.
-3. Wait about a minute, then refresh the page.
-
-### Step 5: Reopen the apps
-
-- **LG TV:** press the **Home** button on the remote, close Jellyfin from the app bar, then open it again.
-- **Phone:** swipe the Jellyfin app away from your recent apps, then open it again.
-- **Web:** refresh the page (**Ctrl + F5** on Windows, **Cmd + Shift + R** on Mac).
-
----
-
 ## Settings
 
 **☰ menu → Dashboard → Plugins → JellyReel** (click the plugin, then its **Settings** tab if shown).
@@ -163,6 +165,18 @@ You need to be signed in to Jellyfin as an administrator, in a web browser on a 
 | Use the JellyReel theme | Colours, spacing, focus style | On |
 | Main colour / Second colour | Accent colours | `#00A4DC` / `#AA5CC3` |
 | Gap between cards on the TV | Space between posters, in pixels | 8 |
+| Show a random title at the top of Home | The home banner | On |
+| Only titles the person hasn't watched | Banner skips watched titles | Off |
+| Change title every N seconds | 0 = one title per visit | 0 |
+| Libraries for the banner | Which libraries it picks from; none ticked = all movie and show libraries | All |
+| Episode list with season buttons | Series pages list episodes directly instead of the "Seasons" row | On |
+| Hide the poster box on title pages | TV and web title pages lead with the backdrop and text | On |
+| Wide panel | Focused (TV) or hovered (web) cards open a wide panel with details | On |
+| Panel shape | Netflix size (about 1.8 : 1), extra wide (21 : 9) or standard wide (16 : 9) | Netflix size |
+| Show the synopsis in the panel | Two lines of synopsis under the panel | On |
+| Hide titles under cards on TV rows | The panel shows the title instead | On |
+| TV: open after focus stays | Wait before the panel opens, so fast scrolling stays smooth | 300 ms |
+| Web: open after the mouse rests | Wait before the hover panel opens | 500 ms |
 
 After saving, reopen the app on each device (step 5 above) to see the change.
 
@@ -181,6 +195,8 @@ After saving, reopen the app on each device (step 5 above) to see the change.
 3. If the problem stays, JellyReel is not the cause.
 
 **Test one page without JellyReel (web only).** Add `?jellyreel=off` to the address, for example `https://YOUR-SERVER/web/?jellyreel=off#/home`.
+
+**The episode list or the panel doesn't appear, or appears in the wrong place.** Jellyfin's page layout can change between versions. Turn that feature off in JellyReel's settings and open an issue with a photo and your Jellyfin version.
 
 **Another theme is also installed (in Custom CSS).** JellyReel loads after it and wins where both style the same thing. For the cleanest result, remove the other theme from **Dashboard → General → Custom CSS** once you are happy with JellyReel.
 
@@ -207,9 +223,9 @@ After saving, reopen the app on each device (step 5 above) to see the change.
 ## Roadmap
 
 1. ✅ **Phase 1**: plugin base, settings, device detection, theme
-2. Phase 2: home banner with a random title
-3. Phase 3: series page with season picker and episode list
-4. Phase 4: wide focus panel (TV) and hover panel (web)
+2. ✅ **Phase 2**: home banner with a random title (the TV preview clip in the banner comes with phase 6)
+3. ✅ **Phase 3**: series page with season buttons and episode list; poster box hidden on title pages
+4. ✅ **Phase 4**: wide focus panel (TV) and hover panel (web)
 5. Phase 5: preview clip maker (nightly, per-library, time window, own disk folder)
 6. Phase 6: preview clips on the TV, with sound
 
@@ -259,16 +275,23 @@ src/Jellyfin.Plugin.JellyReel/
   Configuration/                    settings and the settings page
   Api/JellyReelController.cs        serves the script, theme and public settings
   Services/                         File Transformation registration and index.html change
-  Web/                              client.js and the theme files (base, tv, web, phone)
+  Web/                              client.js, the theme files (base, tv, web, phone), banner, details and panel styles
 .github/workflows/release.yml       build, zip and manifest on each release
 docs/images/                        README images
+docs/where-is-what.md               map of every file
+CHANGELOG.md                        version history; top entry = next release
+.githooks/, tools/setup-git.cmd     automatic release tags
 ```
+
+For the full file map see [docs/where-is-what.md](docs/where-is-what.md).
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome. When reporting a problem, please include:
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: it covers what to update with each change (README, CHANGELOG, settings), testing on TV / web / phone, and what not to do.
+
+When reporting a problem, please include:
 
 - your Jellyfin version and JellyReel version,
 - the app and device (for example "official webOS app, LG 55UA7350PSB, webOS 25"),

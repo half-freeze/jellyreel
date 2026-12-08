@@ -1,0 +1,114 @@
+# Contributing to JellyReel
+
+Thanks for helping. This guide covers how the project is organised, what to update when you change something, and what not to do.
+
+For a map of every file, see [docs/where-is-what.md](docs/where-is-what.md).
+
+## Where the work happens
+
+- **Main repository:** Gitea, `mhars/jellyreel`. All commits, merges and releases happen there.
+- **GitHub, `half-freeze/jellyreel`:** a push mirror of Gitea. It builds the releases and is where people open issues.
+- **Never merge or commit directly on GitHub.** The mirror overwrites GitHub with Gitea's copy, so work done only on GitHub is lost.
+
+## First-time setup (once per computer)
+
+1. Clone the repository from Gitea.
+2. In the repository folder, run `tools\setup-git.cmd` (Windows). It turns on the automatic release tag and makes `git push` send tags.
+3. Set your commit name and email for this repository only (`git config user.name ...`, `git config user.email ...`).
+
+## Making a change
+
+1. Make the change.
+2. Test it (see **Testing** below).
+3. Go through the **update checklist** below.
+4. To release it, add a new entry at the top of `CHANGELOG.md`. Commit, then `git push`.
+
+## Update checklist: what else to change
+
+Before committing, find your kind of change in this table and update everything in its row.
+
+| You changed… | Also update |
+| --- | --- |
+| **Any feature users can see** | `CHANGELOG.md` (new entry); `README.md` Features table and Status table |
+| **A setting** (added, renamed, new default) | `PluginConfiguration.cs`, `configPage.html`, `JellyReelController.cs` `ClientConfig` (if the apps need it), `README.md` Settings table |
+| **Installation or requirements** (new required plugin, new Jellyfin version) | `README.md` Requirements and Install sections; `make_manifest.py` `TARGET_ABI`; the `.csproj` package versions |
+| **The release workflow or the hook** | `README.md` "For maintainers" section; this file's "Releasing" section |
+| **Supported apps or devices** | `README.md` "Which apps get JellyReel" table |
+| **A file added, moved or removed** | `docs/where-is-what.md` Files table |
+| **How it looks** (theme, banner) | Screenshots in `docs/images/` once tested on a real device; mark untested pictures "MOCKUP" |
+| **Something that can go wrong for users** | `README.md` Troubleshooting section |
+| **A new phase finished** | `README.md` Status and Roadmap; `CHANGELOG.md` |
+
+If the README describes something that no longer matches the code, the change isn't finished.
+
+## Testing
+
+Test on the devices your change affects, at least one real device each:
+
+- **TV:** LG webOS app (Samsung Tizen if you have one). Check that scrolling feels as smooth as without JellyReel.
+- **Web:** a desktop browser.
+- **Phone:** the official Jellyfin app.
+
+Also check:
+
+- **Safe mode** on → JellyReel does nothing in any app.
+- **Each device switch** off → JellyReel does nothing on that device.
+- **`?jellyreel=off`** in a browser → stock Jellyfin for that page.
+- No errors starting with `[JellyReel]` in the browser console (turn on **Debug messages** in settings).
+- Before installing a new build, a test build runs on GitHub: **Actions → Build and release → Run workflow**.
+
+## What not to do
+
+**Performance (the TV comes first)**
+
+- No blur or glass effects (`backdrop-filter`) on TV.
+- No work while the user scrolls fast: wait until focus stays put (300 ms or more).
+- No changing card sizes in a way that makes the page re-lay out; use transform and opacity.
+- One video element at a time, fully unloaded when focus moves.
+- No observers that watch the whole page; wait for the one element you need, with a time limit.
+- No libraries or files loaded from outside the Jellyfin server (no CDNs).
+
+**Safety**
+
+- Never stop Jellyfin from starting: server-side code catches its own errors and logs them.
+- Never change Jellyfin's files on disk; File Transformation only changes pages in memory.
+- Never change the plugin ID in `Plugin.cs`.
+- Fetch titles through the signed-in user's account (`ApiClient`), so parental limits and hidden libraries are respected.
+
+**Privacy and names**
+
+- No server addresses, API keys, passwords, user names or library names in the code, docs or screenshots. Settings come from the settings page.
+- No "Netflix" in names, and no Netflix logos, colours, fonts or artwork. Describe features in plain words.
+
+**Code**
+
+- `client.js` must run on older TV browsers: plain ES2017. No optional chaining (`?.`), no `??`, no modules, no build step.
+- Every element JellyReel adds uses the `jr-` class prefix; every theme rule starts with `html[data-jellyreel-theme="on"]` or `html[data-jellyreel="..."]`.
+- Each feature has its own on/off setting.
+
+## Releasing
+
+1. Add a new entry at the top of `CHANGELOG.md`:
+   ```markdown
+   ## 0.2.1 - 2026-12-12
+
+   - What changed, one line each.
+   ```
+2. Commit. The hook tags the commit `v0.2.1` and prints `JellyReel: tagged v0.2.1`.
+3. `git push`. The commit and tag go to Gitea; the mirror passes them to GitHub (or Gitea → Settings → Repository → Mirror Settings → **Synchronize Now**).
+4. GitHub Actions builds it and publishes the release with the CHANGELOG notes, the plugin zip and `manifest.json`.
+
+Version numbers: `0.MINOR.PATCH` until 1.0. A new phase or feature raises MINOR (0.2.0 → 0.3.0); fixes raise PATCH (0.2.0 → 0.2.1). Never reuse a version that was already released.
+
+## Reporting problems
+
+Open an issue on GitHub with:
+
+- Jellyfin version and JellyReel version
+- App and device (for example "official webOS app, LG 55UA7350PSB, webOS 25")
+- A photo or screenshot
+- Lines starting with `JellyReel` from **Dashboard → Logs**, and from the browser console if you can
+
+## Licence
+
+By contributing, you agree that your work is published under the GPL-3.0 licence of this project.

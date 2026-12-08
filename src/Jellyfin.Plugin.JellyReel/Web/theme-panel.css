@@ -1,0 +1,166 @@
+/*
+ * JellyReel wide panel (phase 4).
+ * TV: a large landscape panel over the focused card; cards to its right slide over.
+ * Web: a floating panel when the mouse rests on a card.
+ * Only transform and opacity animate, so the TV never re-lays out the page.
+ */
+
+.jr-panel {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  color: #ffffff;
+  animation: jr-panel-in 0.18s ease-out;
+}
+
+@keyframes jr-panel-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.jr-panel__media {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1c2448 0%, #2a2050 100%);
+}
+
+.jr-panel__img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.25s ease-out;
+}
+.jr-panel__img.is-loaded {
+  opacity: 1;
+}
+
+.jr-panel__shade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(0deg, rgba(10, 13, 24, 0.75) 0%, rgba(10, 13, 24, 0) 45%);
+}
+
+.jr-panel__logo {
+  position: absolute;
+  left: 5%;
+  bottom: 7%;
+  max-width: 55%;
+  max-height: 32%;
+  object-fit: contain;
+  object-position: left bottom;
+}
+
+.jr-panel__name {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 7%;
+  font-weight: 800;
+  font-size: 1.5em;
+  line-height: 1.1;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+.jr-panel__info {
+  padding: 0.6em 0.2em 0;
+}
+
+.jr-panel__epname {
+  font-weight: 700;
+  margin-bottom: 0.2em;
+}
+
+.jr-panel__meta {
+  font-weight: 700;
+  color: #f3f4f8;
+  margin-bottom: 0.3em;
+}
+
+.jr-panel__overview {
+  margin: 0;
+  color: #e3e5ef;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* ---- TV ------------------------------------------------------------------ */
+.jr-panel--tv {
+  pointer-events: none;   /* the remote keeps working on the card underneath */
+  font-size: 1.2em;
+}
+.jr-panel--tv .jr-panel__media {
+  box-shadow: 0 0 0 4px #ffffff;
+}
+.jr-panel--tv .jr-panel__info {
+  background: rgba(10, 13, 24, 0.94);
+  border-radius: 0 0 8px 8px;
+  padding: 0.6em 0.4em 0.7em;
+}
+
+/* Cards to the right of the panel slide over smoothly */
+html[data-jellyreel="tv"] .emby-scroller .card,
+html[data-jellyreel="tv"] .scrollX .card {
+  transition: transform 0.2s ease-out;
+}
+
+/* Titles under cards are hidden on TV rows; the panel shows them instead */
+html.jr-hide-card-titles .emby-scroller .cardFooter,
+html.jr-hide-card-titles .scrollX .cardFooter {
+  display: none !important;
+}
+
+/* ---- Web ----------------------------------------------------------------- */
+.jr-panel--web {
+  background: #141a2e;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  font-size: 0.95em;
+}
+.jr-panel--web .jr-panel__media {
+  border-radius: 8px 8px 0 0;
+  cursor: pointer;
+}
+.jr-panel--web .jr-panel__info {
+  padding: 0.7em 0.9em 0.9em;
+}
+
+.jr-panel__buttons {
+  display: flex;
+  gap: 0.5em;
+  margin-top: 0.7em;
+}
+
+.jr-round {
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.jr-round:hover {
+  border-color: #ffffff;
+}
+.jr-round--play {
+  background: #ffffff;
+  color: #0a0d18;
+  border-color: #ffffff;
+}

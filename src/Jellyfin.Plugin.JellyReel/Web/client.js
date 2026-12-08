@@ -1,7 +1,13 @@
 /*
- * JellyReel client loader (phase 1: device detection + theme).
- * Loaded into Jellyfin's web screens by the JellyReel server plugin through File Transformation.
- * Written in plain ES2017 so older TV browsers (Tizen, older webOS) can run it.
+ * JellyReel client: runs inside Jellyfin's web screens (LG / Samsung TV apps, phone apps, browsers).
+ * Loaded by the JellyReel server plugin through File Transformation.
+ *
+ *   Phase 1  device detection + theme
+ *   Phase 2  home banner with a random title
+ *   Phase 3  title pages: episode list with season picker, poster hidden
+ *   Phase 4  wide focus panel (TV) and hover panel (web)
+ *
+ * Plain ES2017 so older TV browsers (Tizen, older webOS) can run it: no ?. or ??, no modules.
  * Does nothing when the plugin is disabled, in safe mode, or switched off for this device.
  * Add ?jellyreel=off to the page address to skip it once for testing.
  */
@@ -37,7 +43,769 @@
     }
   }
 
-  // ---- Device detection -------------------------------------------------
+  // ---- Shared helpers ---------------------------------------------------------
+  function api() {
+    return window.ApiClient && typeof window.ApiClient.getCurrentUserId === 'function' ? window.ApiClient : null;
+  }
+
+  function hash() {
+    return window.location.hash || '';
+  }
+
+  function onHome() {
+    return /^#!?\/(home(\.html)?)?(\?|$)/.test(hash());
+  }
+
+  function detailsId() {
+    var m = /^#!?\/details\?(?:.*&)?id=([^&]+)/.exec(hash());
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  function visiblePage() {
+    var pages = document.querySelectorAll('.page:not(.hide)');
+    return pages.length ? pages[pages.length - 1] : null;
+  }
+
+  // Poll briefly for one element instead of watching the whole page: cheaper on TVs.
+  function waitFor(find, ms, done) {
+    var start = Date.now();
+    (function tick() {
+      var found = find();
+      if (found) { done(found); return; }
+      if (Date.now() - start < ms) { setTimeout(tick, 250); }
+    })();
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text != null) { e.textContent = text; }
+    return e;
+  }
+
+  function removeAll(selector) {
+    var list = document.querySelectorAll(selector);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].parentNode) { list[i].parentNode.removeChild(list[i]); }
+    }
+  }
+
+  // Image address on the Jellyfin server. type: Primary, Backdrop, Logo, Thumb.
+  function imageUrl(item, type, maxWidth) {
+    var a = api();
+    if (!a || !item) { return null; }
+    var id = item.Id;
+    var tag;
+    var path;
+    if (type === 'Backdrop') {
+      if (item.BackdropImageTags && item.BackdropImageTags.length) {
+        tag = item.BackdropImageTags[0];
+      } else if (item.ParentBackdropItemId && item.ParentBackdropImageTags && item.ParentBackdropImageTags.length) {
+        id = item.ParentBackdropItemId;
+        tag = item.ParentBackdropImageTags[0];
+      } else {
+        return null;
+      }
+      path = 'Items/' + id + '/Images/Backdrop/0';
+    } else if (type === 'Logo' && !(item.ImageTags && item.ImageTags.Logo) && item.ParentLogoItemId && item.ParentLogoImageTag) {
+      id = item.ParentLogoItemId;
+      tag = item.ParentLogoImageTag;
+      path = 'Items/' + id + '/Images/Logo';
+    } else {
+      if (!item.ImageTags || !item.ImageTags[type]) { return null; }
+      tag = item.ImageTags[type];
+      path = 'Items/' + id + '/Images/' + type;
+    }
+    return a.getUrl(path, { maxWidth: Math.round(maxWidth), tag: tag, quality: 85 });
+  }
+
+  function runtimeText(ticks) {
+    if (!ticks) { return ''; }
+    var mins = Math.round(ticks / 600000000);
+    return mins >= 60 ? Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm' : mins + 'm';
+  }
+
+  function metaLine(item) {
+    var parts = [];
+    if (item.Type === 'Episode') {
+      if (item.ParentIndexNumber != null && item.IndexNumber != null) {
+        parts.push('S' + item.ParentIndexNumber + ':E' + item.IndexNumber);
+      }
+    } else {
+      parts.push(item.Type === 'Series' ? 'Series' : 'Movie');
+    }
+    if (item.Genres && item.Genres.length && item.Type !== 'Episode') { parts.push(item.Genres.slice(0, 2).join(', ')); }
+    if (item.ProductionYear) {
+      var year = String(item.ProductionYear);
+      if (item.Type === 'Series') {
+        if (item.Status === 'Continuing') { year += ' - Present'; }
+        else if (item.EndDate) { year += ' - ' + String(item.EndDate).slice(0, 4); }
+      }
+      parts.push(year);
+    }
+    if (item.Type === 'Series' && item.ChildCount) {
+      parts.push(item.ChildCount + (item.ChildCount === 1 ? ' season' : ' seasons'));
+    } else if (item.RunTimeTicks) {
+      parts.push(runtimeText(item.RunTimeTicks));
+    }
+    if (item.OfficialRating) { parts.push(item.OfficialRating); }
+    return parts.join('  ·  ');
+  }
+
+  function openDetails(item) {
+    var a = api();
+    var serverId = a && typeof a.serverId === 'function' ? a.serverId() : '';
+    window.location.hash = '#/details?id=' + encodeURIComponent(item.Id) + (serverId ? '&serverId=' + encodeURIComponent(serverId) : '');
+  }
+
+  // Play: open the title's page and press its own Play button, so playback goes through
+  // Jellyfin's normal player (resume, audio and subtitle choices all apply).
+  var pendingPlayId = null;
+  function play(item) {
+    pendingPlayId = item.Id;
+    openDetails(item);
+    waitFor(function () {
+      var page = visiblePage();
+      if (!page || pendingPlayId !== item.Id || hash().indexOf(item.Id) < 0) { return null; }
+      return page.querySelector('.btnPlay:not(.hide)');
+    }, 8000, function (btn) {
+      pendingPlayId = null;
+      btn.click();
+    });
+  }
+
+  function toggleFavourite(item, button, labels) {
+    var a = api();
+    var fav = !(item.UserData && item.UserData.IsFavorite);
+    a.updateFavoriteStatus(a.getCurrentUserId(), item.Id, fav).then(function () {
+      item.UserData = item.UserData || {};
+      item.UserData.IsFavorite = fav;
+      button.textContent = fav ? labels[1] : labels[0];
+    });
+  }
+
+  // Item details, kept in memory for the session (up to 150 titles).
+  var itemCache = {};
+  var itemCacheOrder = [];
+  function getItem(id) {
+    if (itemCache[id]) { return Promise.resolve(itemCache[id]); }
+    var a = api();
+    if (!a) { return Promise.reject(new Error('no ApiClient')); }
+    return a.getItem(a.getCurrentUserId(), id).then(function (item) {
+      itemCache[id] = item;
+      itemCacheOrder.push(id);
+      if (itemCacheOrder.length > 150) { delete itemCache[itemCacheOrder.shift()]; }
+      return item;
+    });
+  }
+
+  // One listener for page changes, shared by all modules.
+  var viewHandlers = [];
+  var viewListening = false;
+  function onViewChange(fn) {
+    viewHandlers.push(fn);
+    if (!viewListening) {
+      viewListening = true;
+      var fire = function () {
+        for (var i = 0; i < viewHandlers.length; i++) {
+          try { viewHandlers[i](); } catch (e) { log('view handler failed', e); }
+        }
+      };
+      // Jellyfin fires "viewshow" each time a page is shown; hashchange covers older versions.
+      document.addEventListener('viewshow', fire);
+      window.addEventListener('hashchange', fire);
+    }
+  }
+
+  // ---- Phase 2: home banner -------------------------------------------------------
+  // One random movie or series at the top of Home, picked through the signed-in user's own
+  // account, so parental limits and hidden libraries are respected.
+  // TV: large framed banner. Web: wide banner. Phone: tall poster card.
+  var Banner = (function () {
+    var running = false;
+    var visit = 0;
+    var rotateTimer = null;
+
+    function homeContainer() {
+      var page = visiblePage();
+      return page ? page.querySelector('.homeSectionsContainer') : null;
+    }
+
+    function fill(box, item, device) {
+      box.innerHTML = '';
+      box.classList.remove('jr-banner--loading');
+
+      var media = el('div', 'jr-banner__media');
+      var src = device === 'phone'
+        ? (imageUrl(item, 'Primary', 720) || imageUrl(item, 'Backdrop', 720))
+        : imageUrl(item, 'Backdrop', device === 'tv' ? 1280 : 1600);
+      if (src) {
+        var img = el('img', 'jr-banner__img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.onload = function () { img.classList.add('is-loaded'); };
+        img.src = src;
+        media.appendChild(img);
+      }
+      box.appendChild(media);
+      box.appendChild(el('div', 'jr-banner__shade'));
+
+      var info = el('div', 'jr-banner__info');
+      var logo = imageUrl(item, 'Logo', 700);
+      if (logo) {
+        var l = el('img', 'jr-banner__logo');
+        l.alt = item.Name || '';
+        l.src = logo;
+        info.appendChild(l);
+      } else {
+        info.appendChild(el('h2', 'jr-banner__title', item.Name || ''));
+      }
+      info.appendChild(el('div', 'jr-banner__meta', metaLine(item)));
+      if (device !== 'phone' && item.Overview) {
+        info.appendChild(el('p', 'jr-banner__overview', item.Overview));
+      }
+
+      var buttons = el('div', 'jr-banner__buttons');
+      var playBtn = el('button', 'jr-btn jr-btn--play', '▶ Play');
+      playBtn.type = 'button';
+      playBtn.addEventListener('click', function () { play(item); });
+      buttons.appendChild(playBtn);
+
+      var second;
+      if (device === 'phone') {
+        second = el('button', 'jr-btn jr-btn--secondary', item.UserData && item.UserData.IsFavorite ? '✓ My List' : '+ My List');
+        second.addEventListener('click', function () { toggleFavourite(item, second, ['+ My List', '✓ My List']); });
+      } else {
+        second = el('button', 'jr-btn jr-btn--secondary', 'More Info');
+        second.addEventListener('click', function () { openDetails(item); });
+      }
+      second.type = 'button';
+      buttons.appendChild(second);
+      info.appendChild(buttons);
+      box.appendChild(info);
+
+      // Tapping the picture on a phone opens the title, like Netflix.
+      if (device === 'phone') {
+        media.addEventListener('click', function () { openDetails(item); });
+      }
+    }
+
+    function query() {
+      var c = state.config;
+      var ids = String(c.bannerLibraryIds || '').split(',').filter(function (x) { return x.trim(); });
+      var q = {
+        IncludeItemTypes: 'Movie,Series',
+        Recursive: true,
+        SortBy: 'Random',
+        Limit: 15,
+        ImageTypes: 'Backdrop',
+        Fields: 'Overview,Genres,ProductionYear,EndDate,Status,OfficialRating,RunTimeTicks,ChildCount',
+        EnableUserData: true,
+        EnableTotalRecordCount: false
+      };
+      if (ids.length) { q.ParentId = ids[Math.floor(Math.random() * ids.length)].trim(); }
+      if (c.bannerUnwatchedOnly) { q.IsPlayed = false; }
+      return q;
+    }
+
+    // Titles with a logo first, so the banner rarely falls back to plain text.
+    function order(items) {
+      var withLogo = items.filter(function (i) { return i.ImageTags && i.ImageTags.Logo; });
+      var without = items.filter(function (i) { return !(i.ImageTags && i.ImageTags.Logo); });
+      return withLogo.concat(without);
+    }
+
+    function render(container, myVisit) {
+      var a = api();
+      if (!a) { log('banner: ApiClient not available'); return; }
+      var page = container.parentNode;
+      var old = page.querySelector(':scope > .jr-banner');
+      if (old) { old.parentNode.removeChild(old); }
+      if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+
+      var device = state.device;
+      var box = el('div', 'jr-banner jr-banner--' + device + ' jr-banner--loading');
+      // Space is reserved straight away so the rows below don't jump when the picture arrives.
+      page.insertBefore(box, container);
+
+      a.getItems(a.getCurrentUserId(), query()).then(function (res) {
+        if (myVisit !== visit || !document.body.contains(box)) { return; }
+        var items = order((res && res.Items) || []);
+        if (!items.length) { box.parentNode.removeChild(box); log('banner: no titles found'); return; }
+        var index = 0;
+        fill(box, items[0], device);
+        var secs = parseInt(state.config.bannerRotateSeconds, 10);
+        if (secs >= 5 && items.length > 1) {
+          rotateTimer = setInterval(function () {
+            if (!document.body.contains(box)) { clearInterval(rotateTimer); rotateTimer = null; return; }
+            // Don't swap the title while a banner button has focus.
+            if (box.contains(document.activeElement)) { return; }
+            index = (index + 1) % items.length;
+            fill(box, items[index], device);
+          }, secs * 1000);
+        }
+      }, function (err) {
+        log('banner: could not load titles', err);
+        if (box.parentNode) { box.parentNode.removeChild(box); }
+      });
+    }
+
+    function onView() {
+      if (!running || !onHome()) { return; }
+      var myVisit = ++visit;
+      waitFor(homeContainer, 8000, function (container) {
+        if (myVisit !== visit || !onHome() || !running) { return; }
+        render(container, myVisit);
+      });
+    }
+
+    onViewChange(function () { onView(); });
+
+    return {
+      start: function () {
+        if (running) { return; }
+        running = true;
+        onView();
+      },
+      stop: function () {
+        if (!running) { return; }
+        running = false;
+        visit++;
+        if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+        removeAll('.jr-banner');
+      }
+    };
+  })();
+
+  // ---- Phase 3: series pages: episode list with a season picker ----------------------
+  // Replaces Jellyfin's "Seasons" row (posters you click into) with the episodes of one season,
+  // a row of season buttons above them, like Netflix. Choosing an episode plays it.
+  var Episodes = (function () {
+    var running = false;
+    var visit = 0;
+    var PAGE_SIZE = 30;
+
+    function seasonLabel(season) {
+      if (season.IndexNumber === 0) { return 'Specials'; }
+      return season.Name || ('Season ' + season.IndexNumber);
+    }
+
+    function episodeRow(ep, device) {
+      var row = el('button', 'jr-ep');
+      row.type = 'button';
+      if (ep.UserData && ep.UserData.Played) { row.classList.add('is-played'); }
+
+      var thumb = el('div', 'jr-ep__thumb');
+      var src = imageUrl(ep, 'Primary', device === 'phone' ? 320 : 400) || imageUrl(ep, 'Thumb', 400);
+      if (src) {
+        var img = el('img', 'jr-ep__img');
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.src = src;
+        thumb.appendChild(img);
+      }
+      thumb.appendChild(el('span', 'jr-ep__playicon', '▶'));
+      var pct = ep.UserData && ep.UserData.PlayedPercentage;
+      if (pct && pct > 0 && pct < 100) {
+        var bar = el('div', 'jr-ep__progress');
+        var fillBar = el('span');
+        fillBar.style.width = Math.round(pct) + '%';
+        bar.appendChild(fillBar);
+        thumb.appendChild(bar);
+      }
+      row.appendChild(thumb);
+
+      var text = el('div', 'jr-ep__text');
+      var head = el('div', 'jr-ep__head');
+      head.appendChild(el('span', 'jr-ep__num', ep.IndexNumber != null ? String(ep.IndexNumber) : ''));
+      head.appendChild(el('span', 'jr-ep__name', ep.Name || ''));
+      head.appendChild(el('span', 'jr-ep__time', runtimeText(ep.RunTimeTicks)));
+      if (ep.UserData && ep.UserData.Played) { head.appendChild(el('span', 'jr-ep__check', '✓')); }
+      text.appendChild(head);
+      if (ep.Overview) { text.appendChild(el('p', 'jr-ep__overview', ep.Overview)); }
+      row.appendChild(text);
+
+      row.addEventListener('click', function () { play(ep); });
+      return row;
+    }
+
+    function showSeason(section, series, season, device, myVisit) {
+      var a = api();
+      var list = section.querySelector('.jr-episodes__list');
+      list.innerHTML = '';
+      list.appendChild(el('div', 'jr-episodes__loading', 'Loading episodes...'));
+
+      var buttons = section.querySelectorAll('.jr-season');
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].classList.toggle('is-active', buttons[i].getAttribute('data-id') === season.Id);
+      }
+
+      a.getEpisodes(series.Id, {
+        seasonId: season.Id,
+        userId: a.getCurrentUserId(),
+        Fields: 'Overview,PrimaryImageAspectRatio',
+        EnableUserData: true
+      }).then(function (res) {
+        if (myVisit !== visit || !document.body.contains(section)) { return; }
+        var eps = (res && res.Items) || [];
+        list.innerHTML = '';
+        if (!eps.length) { list.appendChild(el('div', 'jr-episodes__loading', 'No episodes in this season.')); return; }
+        var shown = 0;
+        var more = el('button', 'jr-btn jr-btn--secondary jr-episodes__more', 'Show more episodes');
+        more.type = 'button';
+        // Long seasons (anime can have hundreds of episodes) are shown 30 at a time.
+        var showNext = function () {
+          var end = Math.min(eps.length, shown + PAGE_SIZE);
+          for (; shown < end; shown++) { list.insertBefore(episodeRow(eps[shown], device), more.parentNode ? more : null); }
+          if (shown >= eps.length && more.parentNode) { more.parentNode.removeChild(more); }
+        };
+        more.addEventListener('click', showNext);
+        showNext();
+        if (shown < eps.length) { list.appendChild(more); }
+      }, function (err) {
+        log('episodes: could not load', err);
+        list.innerHTML = '';
+        list.appendChild(el('div', 'jr-episodes__loading', 'Could not load episodes.'));
+      });
+    }
+
+    function render(page, series, myVisit) {
+      var a = api();
+      var device = state.device;
+      removeAll('.jr-episodes');
+
+      a.getSeasons(series.Id, { userId: a.getCurrentUserId(), Fields: 'ItemCounts' }).then(function (res) {
+        if (myVisit !== visit) { return; }
+        var seasons = (res && res.Items) || [];
+        if (!seasons.length) { return; }
+
+        var section = el('div', 'jr-episodes verticalSection jr-episodes--' + device);
+        var head = el('div', 'jr-episodes__head');
+        head.appendChild(el('h2', 'sectionTitle jr-episodes__title', 'Episodes'));
+        var picker = el('div', 'jr-seasons');
+        seasons.forEach(function (season) {
+          var b = el('button', 'jr-season', seasonLabel(season));
+          b.type = 'button';
+          b.setAttribute('data-id', season.Id);
+          b.addEventListener('click', function () { showSeason(section, series, season, device, myVisit); });
+          picker.appendChild(b);
+        });
+        head.appendChild(picker);
+        section.appendChild(head);
+        section.appendChild(el('div', 'jr-episodes__list'));
+
+        // Where to put it: in place of Jellyfin's "Seasons" row if we can find it,
+        // otherwise at the top of the page's content.
+        var seasonsRow = page.querySelector('#childrenCollapsible');
+        var anchor = seasonsRow || page.querySelector('.detailPageContent') || page.querySelector('.detailPagePrimaryContainer');
+        if (!anchor) { return; }
+        if (seasonsRow) {
+          seasonsRow.parentNode.insertBefore(section, seasonsRow);
+          seasonsRow.classList.add('jr-replaced');
+        } else if (anchor.classList.contains('detailPageContent')) {
+          anchor.insertBefore(section, anchor.firstChild);
+        } else {
+          anchor.parentNode.insertBefore(section, anchor.nextSibling);
+        }
+
+        // Start on the season of the next episode to watch; otherwise the first real season.
+        a.getNextUpEpisodes({ SeriesId: series.Id, UserId: a.getCurrentUserId(), Limit: 1 }).then(function (next) {
+          var nextEp = next && next.Items && next.Items[0];
+          var start = null;
+          if (nextEp && nextEp.SeasonId) {
+            start = seasons.filter(function (s) { return s.Id === nextEp.SeasonId; })[0] || null;
+          }
+          if (!start) { start = seasons.filter(function (s) { return s.IndexNumber !== 0; })[0] || seasons[0]; }
+          showSeason(section, series, start, device, myVisit);
+        }, function () {
+          showSeason(section, series, seasons[0], device, myVisit);
+        });
+      }, function (err) {
+        log('episodes: could not load seasons', err);
+      });
+    }
+
+    function onView() {
+      if (!running) { return; }
+      var id = detailsId();
+      if (!id) { return; }
+      var myVisit = ++visit;
+      getItem(id).then(function (item) {
+        if (myVisit !== visit || item.Type !== 'Series') { return; }
+        waitFor(function () {
+          var page = visiblePage();
+          if (!page || detailsId() !== id) { return null; }
+          return page.querySelector('#childrenCollapsible, .detailPageContent') ? page : null;
+        }, 8000, function (page) {
+          if (myVisit !== visit) { return; }
+          render(page, item, myVisit);
+        });
+      }, function (err) {
+        log('episodes: could not load item', err);
+      });
+    }
+
+    onViewChange(function () { onView(); });
+
+    return {
+      start: function () {
+        if (running) { return; }
+        running = true;
+        onView();
+      },
+      stop: function () {
+        if (!running) { return; }
+        running = false;
+        visit++;
+        removeAll('.jr-episodes');
+        var replaced = document.querySelectorAll('.jr-replaced');
+        for (var i = 0; i < replaced.length; i++) { replaced[i].classList.remove('jr-replaced'); }
+      }
+    };
+  })();
+
+  // ---- Phase 4: wide focus panel (TV) and hover panel (web) ---------------------------
+  // The real Jellyfin card is never resized. A separate panel is placed on top of it, and on the
+  // TV the cards to its right slide over (transform only), so the page is never re-laid out.
+  var Panel = (function () {
+    var running = false;
+    var mode = null;          // 'tv' or 'web'
+    var timer = null;
+    var hideTimer = null;
+    var panel = null;
+    var current = null;       // card the panel belongs to
+    var slid = [];
+
+    function cardFrom(node) {
+      while (node && node !== document && node.nodeType === 1) {
+        if (node.classList.contains('card') && node.getAttribute('data-id')) { return node; }
+        node = node.parentNode;
+      }
+      return null;
+    }
+
+    // Only cards in horizontal rows (home rows, "More Like This"), not library grids.
+    function inRow(card) {
+      return !!(card.closest && card.closest('.emby-scroller, .scrollX'));
+    }
+
+    function supported(card) {
+      var type = card.getAttribute('data-type');
+      return type === 'Movie' || type === 'Series' || type === 'Episode' || type === 'Season';
+    }
+
+    function close() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      for (var i = 0; i < slid.length; i++) { slid[i].style.transform = ''; }
+      slid = [];
+      if (panel && panel.parentNode) { panel.parentNode.removeChild(panel); }
+      panel = null;
+      current = null;
+    }
+
+    function ratio() {
+      var r = parseFloat(state.config.panelRatio);
+      return r >= 1.3 && r <= 2.6 ? r : 1.8;
+    }
+
+    function fillPanel(box, item, w) {
+      if (!box.parentNode) { return; }
+      box.classList.remove('jr-panel--loading');
+      var media = box.querySelector('.jr-panel__media');
+      var src = item.Type === 'Episode'
+        ? (imageUrl(item, 'Primary', w * 1.25) || imageUrl(item, 'Backdrop', w * 1.25))
+        : (imageUrl(item, 'Backdrop', w * 1.25) || imageUrl(item, 'Thumb', w * 1.25) || imageUrl(item, 'Primary', w * 1.25));
+      if (src) {
+        var img = el('img', 'jr-panel__img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.onload = function () { img.classList.add('is-loaded'); };
+        img.src = src;
+        media.appendChild(img);
+      }
+      media.appendChild(el('div', 'jr-panel__shade'));
+      var logo = imageUrl(item, 'Logo', Math.min(500, w * 0.6));
+      if (logo) {
+        var l = el('img', 'jr-panel__logo');
+        l.alt = '';
+        l.src = logo;
+        media.appendChild(l);
+      } else {
+        media.appendChild(el('div', 'jr-panel__name', item.Type === 'Episode' ? (item.SeriesName || item.Name) : item.Name));
+      }
+
+      var info = el('div', 'jr-panel__info');
+      if (item.Type === 'Episode') { info.appendChild(el('div', 'jr-panel__epname', item.Name || '')); }
+      info.appendChild(el('div', 'jr-panel__meta', metaLine(item)));
+      if (state.config.panelShowSynopsis && item.Overview) {
+        info.appendChild(el('p', 'jr-panel__overview', item.Overview));
+      }
+      if (mode === 'web') {
+        var buttons = el('div', 'jr-panel__buttons');
+        var p = el('button', 'jr-round jr-round--play', '▶');
+        p.type = 'button';
+        p.title = 'Play';
+        p.addEventListener('click', function (e) { e.stopPropagation(); close(); play(item); });
+        var f = el('button', 'jr-round', item.UserData && item.UserData.IsFavorite ? '✓' : '+');
+        f.type = 'button';
+        f.title = 'My List';
+        f.addEventListener('click', function (e) { e.stopPropagation(); toggleFavourite(item, f, ['+', '✓']); });
+        var m = el('button', 'jr-round', '⌄');
+        m.type = 'button';
+        m.title = 'More Info';
+        m.addEventListener('click', function (e) { e.stopPropagation(); close(); openDetails(item); });
+        buttons.appendChild(p);
+        buttons.appendChild(f);
+        buttons.appendChild(m);
+        info.appendChild(buttons);
+        media.addEventListener('click', function () { close(); openDetails(item); });
+      }
+      box.appendChild(info);
+    }
+
+    function open(card) {
+      var imgBox = card.querySelector('.cardScalable') || card;
+      var r = imgBox.getBoundingClientRect();
+      if (r.width < 20 || r.height < 20 || r.bottom < 0 || r.top > window.innerHeight) { return; }
+      var vw = window.innerWidth;
+      var w;
+      var h;
+      var left;
+      var top;
+      if (mode === 'tv') {
+        h = r.height;
+        w = Math.min(Math.round(h * ratio()), Math.round(vw * 0.62));
+        left = Math.max(8, Math.min(r.left, vw - w - 8));
+        top = r.top;
+      } else {
+        w = Math.max(320, Math.round(r.width * 1.6));
+        h = Math.round(w / 1.78);
+        left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8));
+        top = Math.max(8, r.top - (h - r.height) / 2);
+      }
+
+      var box = el('div', 'jr-panel jr-panel--' + mode + ' jr-panel--loading');
+      box.style.left = Math.round(left) + 'px';
+      box.style.top = Math.round(top) + 'px';
+      box.style.width = w + 'px';
+      var media = el('div', 'jr-panel__media');
+      media.style.height = h + 'px';
+      box.appendChild(media);
+      document.body.appendChild(box);
+      panel = box;
+      current = card;
+
+      if (mode === 'web') {
+        box.addEventListener('mouseleave', function () { scheduleHide(); });
+        box.addEventListener('mouseenter', function () { if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; } });
+      }
+
+      // TV: slide the cards to the right of the panel over, so nothing is hidden underneath.
+      if (mode === 'tv') {
+        var shift = Math.round(left + w - r.right);
+        if (shift > 0) {
+          var sib = card.nextElementSibling;
+          while (sib) {
+            if (sib.classList && sib.classList.contains('card')) {
+              sib.style.transform = 'translateX(' + shift + 'px)';
+              slid.push(sib);
+            }
+            sib = sib.nextElementSibling;
+          }
+        }
+      }
+
+      getItem(card.getAttribute('data-id')).then(function (item) {
+        if (panel === box) { fillPanel(box, item, w); }
+      }, function (err) {
+        log('panel: could not load item', err);
+        if (panel === box) { close(); }
+      });
+    }
+
+    function scheduleHide() {
+      if (hideTimer) { clearTimeout(hideTimer); }
+      hideTimer = setTimeout(close, 150);
+    }
+
+    // ---- TV: focus with the remote ----
+    function onFocusIn(e) {
+      var card = cardFrom(e.target);
+      if (card && card === current && panel) { return; }
+      close();
+      if (!card || !inRow(card) || !supported(card)) { return; }
+      var delay = parseInt(state.config.panelFocusDelayMs, 10);
+      timer = setTimeout(function () {
+        timer = null;
+        if (cardFrom(document.activeElement) === card) { open(card); }
+      }, delay >= 100 ? delay : 300);
+    }
+
+    // ---- Web: mouse hover ----
+    function onMouseOver(e) {
+      if (panel && panel.contains(e.target)) { return; }
+      var card = cardFrom(e.target);
+      if (card && inRow(card) && supported(card)) {
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        if (card === current && panel) { return; }
+        if (timer) { clearTimeout(timer); }
+        var delay = parseInt(state.config.panelHoverDelayMs, 10);
+        timer = setTimeout(function () {
+          timer = null;
+          close();
+          open(card);
+        }, delay >= 100 ? delay : 500);
+      } else {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (panel) { scheduleHide(); }
+      }
+    }
+
+    // The panel is placed by screen position, so any scrolling closes it.
+    function onScroll() {
+      if (!panel && !timer) { return; }
+      var card = current;
+      close();
+      if (mode === 'tv' && card && cardFrom(document.activeElement) === card) {
+        timer = setTimeout(function () {
+          timer = null;
+          if (cardFrom(document.activeElement) === card) { open(card); }
+        }, 250);
+      }
+    }
+
+    onViewChange(function () { close(); });
+
+    return {
+      start: function (device) {
+        var wanted = device === 'tv' ? 'tv' : (device === 'web' ? 'web' : null);
+        if (running && wanted === mode) { return; }
+        this.stop();
+        if (!wanted) { return; }
+        mode = wanted;
+        running = true;
+        if (mode === 'tv') {
+          document.addEventListener('focusin', onFocusIn, true);
+        } else {
+          document.addEventListener('mouseover', onMouseOver, true);
+        }
+        window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+      },
+      stop: function () {
+        if (!running) { return; }
+        running = false;
+        document.removeEventListener('focusin', onFocusIn, true);
+        document.removeEventListener('mouseover', onMouseOver, true);
+        window.removeEventListener('scroll', onScroll, { capture: true, passive: true });
+        close();
+        mode = null;
+      }
+    };
+  })();
+
+  // ---- Device detection -------------------------------------------------------------
   // tv:    LG webOS / Samsung Tizen apps, or anyone who picked Jellyfin's TV layout
   // phone: Jellyfin's mobile layout (phone apps, small touch screens)
   // web:   everything else (desktop browsers, Jellyfin Media Player)
@@ -64,7 +832,7 @@
     return c.webEnabled;
   }
 
-  // ---- Theme ------------------------------------------------------------
+  // ---- Style sheets -----------------------------------------------------------------
   function setLink(id, href) {
     var link = document.getElementById(id);
     if (!href) {
@@ -91,6 +859,10 @@
     if (gap >= 0 && gap <= 40) { root.setProperty('--jr-gap-tv', gap + 'px'); }
   }
 
+  function setClass(name, on) {
+    document.documentElement.classList.toggle(name, !!on);
+  }
+
   function apply() {
     var c = state.config;
     var html = document.documentElement;
@@ -105,15 +877,20 @@
     if (!on) {
       html.removeAttribute('data-jellyreel');
       html.removeAttribute('data-jellyreel-theme');
-      setLink('jellyreel-theme-base', null);
-      setLink('jellyreel-theme-device', null);
+      ['jellyreel-theme-base', 'jellyreel-theme-device', 'jellyreel-banner', 'jellyreel-details', 'jellyreel-panel'].forEach(function (id) { setLink(id, null); });
+      setClass('jr-hide-poster', false);
+      setClass('jr-hide-card-titles', false);
+      Banner.stop();
+      Episodes.stop();
+      Panel.stop();
       return;
     }
 
     html.setAttribute('data-jellyreel', device);
+    var v = '?v=' + encodeURIComponent(state.version || '0');
+
     if (c.themeEnabled) {
       html.setAttribute('data-jellyreel-theme', 'on');
-      var v = '?v=' + encodeURIComponent(state.version || '0');
       setLink('jellyreel-theme-base', BASE + 'theme/base.css' + v);
       setLink('jellyreel-theme-device', BASE + 'theme/' + device + '.css' + v);
     } else {
@@ -121,15 +898,33 @@
       setLink('jellyreel-theme-base', null);
       setLink('jellyreel-theme-device', null);
     }
+
+    if (c.bannerEnabled) {
+      setLink('jellyreel-banner', BASE + 'theme/banner.css' + v);
+      Banner.start();
+    } else {
+      setLink('jellyreel-banner', null);
+      Banner.stop();
+    }
+
+    var detailsOn = c.episodesEnabled || c.hidePosterOnDetails;
+    setLink('jellyreel-details', detailsOn ? BASE + 'theme/details.css' + v : null);
+    setClass('jr-hide-poster', c.hidePosterOnDetails && device !== 'phone');
+    if (c.episodesEnabled) { Episodes.start(); } else { Episodes.stop(); }
+
+    var panelOn = c.panelEnabled && device !== 'phone';
+    setLink('jellyreel-panel', panelOn ? BASE + 'theme/panel.css' + v : null);
+    setClass('jr-hide-card-titles', panelOn && device === 'tv' && c.hideCardTitlesTv);
+    if (panelOn) { Panel.start(device); } else { Panel.stop(); }
   }
 
   // Jellyfin sets layout-tv / layout-mobile / layout-desktop on <html> after start-up,
   // and changes it when the user picks another layout: follow those changes.
   function watchLayout() {
     if (!window.MutationObserver) { return; }
-    var last = document.documentElement.className;
+    var last = detectDevice();
     new MutationObserver(function () {
-      var now = document.documentElement.className;
+      var now = detectDevice();
       if (now !== last) {
         last = now;
         apply();
