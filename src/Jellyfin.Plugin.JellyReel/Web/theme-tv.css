@@ -1,0 +1,55 @@
+/*
+ * JellyReel theme: TV (LG webOS, Samsung Tizen, or Jellyfin's TV layout).
+ * Rule of thumb: no blur, no shadows that animate, nothing that makes the TV redraw the page.
+ */
+
+/* No blur or glass effects anywhere on the TV: they are the main cause of slow scrolling. */
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Cards almost touching, as on Netflix (gap set in plugin settings, default 8 px) */
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .cardBox {
+  margin: calc(var(--jr-gap-tv) / 2) !important;
+}
+
+/* Rows start at the same left edge as their titles */
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .sectionTitleContainer,
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .sectionTitle {
+  padding-left: 0 !important;
+}
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .sectionTitle {
+  font-size: 1.45em;
+  margin-bottom: 0.35em;
+}
+
+/* Focus: a clean white outline instead of Jellyfin's large zoom.
+   Only transform and box-shadow change, which the TV draws without re-laying out the row. */
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .cardBox-focustransform {
+  transition: transform 0.15s ease-out !important;
+}
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .card:focus .cardBox-focustransform,
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .card.show-focus:focus .cardBox-focustransform {
+  transform: scale(1.05) !important;
+}
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .card:focus .cardScalable,
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .card.show-focus:focus .cardScalable {
+  box-shadow: 0 0 0 3px #ffffff !important;
+}
+/* Jellyfin's own focus border is replaced by the outline above */
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .card:focus .cardContent::after,
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .card.show-focus:focus .cardContent::after {
+  border: 0 !important;
+}
+
+/* Card titles smaller and quieter (phase 4 moves them into the wide panel) */
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .cardText {
+  font-size: 0.85em;
+}
+
+/* Buttons on the movie page: clear focus ring for the remote */
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .detailButton:focus,
+html[data-jellyreel="tv"][data-jellyreel-theme="on"] .emby-button:focus {
+  box-shadow: 0 0 0 3px #ffffff !important;
+}

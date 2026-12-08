@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="hero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2448"/><stop offset="1" stop-color="#3a2457"/></linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.6" stop-color="#0a0d18" stop-opacity="0"/><stop offset="1" stop-color="#0a0d18"/></linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#26406a"/><stop offset="1" stop-color="#2d2250"/></linearGradient>
+  </defs>
+  <rect width="1280" height="800" fill="#0a0d18"/>
+  <rect width="1280" height="470" fill="url(#hero)"/>
+  <rect width="1280" height="470" fill="url(#fade)"/>
+  <circle cx="44" cy="36" r="13" fill="none" stroke="#aa5cc3" stroke-width="3"/>
+  <text x="80" y="43" fill="#f3f4f8" font-size="17" font-weight="600">Home</text>
+  <text x="140" y="43" fill="#a7acc4" font-size="17">Favourites</text>
+  <text x="1150" y="43" fill="#a7acc4" font-size="17">Search</text>
+  <text x="60" y="270" fill="#ffffff" font-size="54" font-weight="800">TITLE LOGO</text>
+  <text x="62" y="308" fill="#d7dae8" font-size="18" font-weight="600">Series · Drama · 2024 · 2 seasons · 16+</text>
+  <text x="62" y="340" fill="#d7dae8" font-size="17">A short synopsis of the random title, two or three lines long.</text>
+  <rect x="60" y="364" width="130" height="44" rx="22" fill="#ffffff"/>
+  <text x="125" y="393" fill="#0a0d18" font-size="18" font-weight="700" text-anchor="middle">▶ Play</text>
+  <rect x="202" y="364" width="150" height="44" rx="22" fill="#ffffff" fill-opacity="0.28"/>
+  <text x="277" y="393" fill="#ffffff" font-size="18" font-weight="600" text-anchor="middle">More Info</text>
+  <text x="840" y="200" fill="#ffffff" fill-opacity="0.45" font-size="18" text-anchor="middle">Backdrop (picture only on the web)</text>
+  <text x="60" y="510" fill="#f3f4f8" font-size="22" font-weight="700">Continue Watching</text>
+  <g fill="url(#card)"><rect x="60" y="526" width="226" height="128" rx="6"/><rect x="294" y="526" width="226" height="128" rx="6"/><rect x="762" y="526" width="226" height="128" rx="6"/><rect x="996" y="526" width="226" height="128" rx="6"/></g>
+  <rect x="470" y="496" width="340" height="290" rx="8" fill="#141a2e" stroke="#ffffff" stroke-opacity="0.85" stroke-width="2"/>
+  <rect x="470" y="496" width="340" height="170" rx="8" fill="url(#card)"/>
+  <text x="640" y="586" fill="#ffffff" fill-opacity="0.5" font-size="15" text-anchor="middle">Hover panel after 0.5 s</text>
+  <circle cx="500" cy="694" r="16" fill="#ffffff"/><path d="M495 686 L507 694 L495 702 Z" fill="#0a0d18"/>
+  <circle cx="540" cy="694" r="16" fill="none" stroke="#a7acc4" stroke-width="2"/><text x="540" y="700" fill="#f3f4f8" font-size="18" text-anchor="middle">+</text>
+  <text x="488" y="736" fill="#f3f4f8" font-size="15" font-weight="700">Title · 2005 · 2h · Action</text>
+  <text x="488" y="760" fill="#a7acc4" font-size="14">Two-line synopsis, no video on the web.</text>
+  <rect x="1130" y="70" width="120" height="30" rx="6" fill="#00a4dc" fill-opacity="0.2" stroke="#00a4dc"/>
+  <text x="1190" y="91" fill="#00a4dc" font-size="16" font-weight="700" text-anchor="middle">MOCKUP</text>
+</svg>

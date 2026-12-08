@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2448"/><stop offset="1" stop-color="#3a2457"/></linearGradient>
+    <linearGradient id="p1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26406a"/><stop offset="1" stop-color="#1a2240"/></linearGradient>
+    <linearGradient id="p2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2c5e"/><stop offset="1" stop-color="#1e1a38"/></linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="#0a0d18"/>
+  <circle cx="62" cy="50" r="17" fill="none" stroke="#aa5cc3" stroke-width="3"/>
+  <text x="440" y="58" fill="#a7acc4" font-size="22" text-anchor="middle">Search</text>
+  <rect x="492" y="30" width="92" height="38" rx="19" fill="#ffffff" fill-opacity="0.16"/>
+  <text x="538" y="58" fill="#f3f4f8" font-size="22" text-anchor="middle" font-weight="600">Home</text>
+  <text x="634" y="58" fill="#a7acc4" font-size="22" text-anchor="middle">Shows</text>
+  <text x="730" y="58" fill="#a7acc4" font-size="22" text-anchor="middle">Movies</text>
+  <text x="834" y="58" fill="#a7acc4" font-size="22" text-anchor="middle">My List</text>
+  <text x="60" y="128" fill="#f3f4f8" font-size="30" font-weight="700">Recently Added Movies</text>
+  <rect x="60" y="148" width="620" height="336" rx="10" fill="url(#panel)" stroke="#ffffff" stroke-width="4"/>
+  <text x="370" y="320" fill="#ffffff" fill-opacity="0.5" font-size="22" text-anchor="middle">Backdrop, then preview clip after 2.5 s</text>
+  <text x="88" y="456" fill="#ffffff" font-size="38" font-weight="800">TITLE LOGO</text>
+  <rect x="690" y="148" width="205" height="336" rx="8" fill="url(#p1)"/>
+  <rect x="903" y="148" width="205" height="336" rx="8" fill="url(#p2)"/>
+  <rect x="1116" y="148" width="205" height="336" rx="8" fill="url(#p1)"/>
+  <text x="792" y="138" fill="#a7acc4" font-size="16" text-anchor="middle">posters about 8 px apart</text>
+  <text x="62" y="526" fill="#f3f4f8" font-size="22" font-weight="700">Movie · Action · 2005 · 2h · 16+</text>
+  <text x="62" y="564" fill="#e3e5ef" font-size="24">A two-line synopsis appears under the focused panel,</text>
+  <text x="62" y="596" fill="#e3e5ef" font-size="24">large enough to read from the sofa.</text>
+  <text x="60" y="658" fill="#a7acc4" font-size="24" font-weight="700">Because You Watched…</text>
+  <g fill="#232a4a"><rect x="60" y="674" width="205" height="60" rx="8"/><rect x="273" y="674" width="205" height="60" rx="8"/><rect x="486" y="674" width="205" height="60" rx="8"/><rect x="699" y="674" width="205" height="60" rx="8"/><rect x="912" y="674" width="205" height="60" rx="8"/><rect x="1125" y="674" width="205" height="60" rx="8"/></g>
+  <rect x="1130" y="24" width="120" height="30" rx="6" fill="#00a4dc" fill-opacity="0.2" stroke="#00a4dc"/>
+  <text x="1190" y="45" fill="#00a4dc" font-size="16" font-weight="700" text-anchor="middle">MOCKUP</text>
+</svg>

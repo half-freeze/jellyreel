@@ -1,0 +1,71 @@
+name: Build and release
+
+# Main repository: Gitea (git.mhars.my/mhars/jellyreel), push-mirrored to GitHub.
+# Making a release with a tag like v0.1.0 in Gitea pushes that tag here through the mirror;
+# this workflow then builds the plugin and creates the GitHub release with the zip and manifest.json.
+# "Run workflow" on the Actions tab builds without releasing, to check that the code compiles.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Work out the version
+        id: v
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            V="${GITHUB_REF_NAME#v}"
+          else
+            V="0.0.0"
+          fi
+          # Jellyfin plugin versions have four parts: 0.1.0 -> 0.1.0.0
+          DOTS=$(echo "$V" | tr -cd '.' | wc -c)
+          if [ "$DOTS" -lt 3 ]; then V="$V.0"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: dotnet publish src/Jellyfin.Plugin.JellyReel -c Release -o out -p:Version=${{ steps.v.outputs.version }}
+
+      - name: Package
+        run: |
+          mkdir -p pkg
+          cp out/Jellyfin.Plugin.JellyReel.dll pkg/
+          (cd pkg && zip -9 "../jellyreel_${{ steps.v.outputs.version }}.zip" ./*)
+
+      - name: Make the plugin repository file (manifest.json)
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: python3 .github/scripts/make_manifest.py "jellyreel_${VERSION}.zip"
+
+      - name: Create the GitHub release and attach the files
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "JellyReel $GITHUB_REF_NAME" --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" "jellyreel_${{ steps.v.outputs.version }}.zip" manifest.json --clobber
+
+      - name: Keep the build for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: jellyreel_${{ steps.v.outputs.version }}
+          path: |
+            jellyreel_*.zip
+            manifest.json

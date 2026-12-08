@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="hero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2448"/><stop offset="1" stop-color="#3a2457"/></linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a0d18" stop-opacity="0.85"/><stop offset="0.55" stop-color="#0a0d18" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="#0a0d18"/>
+  <circle cx="62" cy="50" r="17" fill="none" stroke="#aa5cc3" stroke-width="3"/>
+  <text x="440" y="58" fill="#a7acc4" font-size="22" text-anchor="middle">Search</text>
+  <rect x="492" y="30" width="92" height="38" rx="19" fill="#ffffff" fill-opacity="0.16"/>
+  <text x="538" y="58" fill="#f3f4f8" font-size="22" text-anchor="middle" font-weight="600">Home</text>
+  <text x="634" y="58" fill="#a7acc4" font-size="22" text-anchor="middle">Shows</text>
+  <text x="730" y="58" fill="#a7acc4" font-size="22" text-anchor="middle">Movies</text>
+  <text x="834" y="58" fill="#a7acc4" font-size="22" text-anchor="middle">My List</text>
+  <rect x="40" y="90" width="1200" height="540" rx="18" fill="url(#hero)"/>
+  <rect x="40" y="90" width="1200" height="540" rx="18" fill="url(#fade)"/>
+  <text x="790" y="330" fill="#ffffff" fill-opacity="0.45" font-size="24" text-anchor="middle">Backdrop · preview clip plays here with sound after about 3 s</text>
+  <text x="90" y="460" fill="#ffffff" font-size="56" font-weight="800">TITLE LOGO</text>
+  <text x="92" y="502" fill="#d7dae8" font-size="22" font-weight="600">Movie · Comedy · 2026 · 2h 2m · 13+</text>
+  <text x="92" y="538" fill="#d7dae8" font-size="20">A short synopsis of the random title picked for this visit.</text>
+  <rect x="90" y="560" width="150" height="48" rx="24" fill="#ffffff"/>
+  <path d="M118 572 L136 584 L118 596 Z" fill="#0a0d18"/>
+  <text x="186" y="592" fill="#0a0d18" font-size="22" font-weight="700" text-anchor="middle">Play</text>
+  <rect x="256" y="560" width="170" height="48" rx="24" fill="#ffffff" fill-opacity="0.28"/>
+  <text x="341" y="592" fill="#ffffff" font-size="22" font-weight="600" text-anchor="middle">More Info</text>
+  <text x="60" y="668" fill="#f3f4f8" font-size="24" font-weight="700">Recently Added Movies</text>
+  <g fill="#232a4a"><rect x="60" y="684" width="200" height="60" rx="8"/><rect x="270" y="684" width="200" height="60" rx="8"/><rect x="480" y="684" width="200" height="60" rx="8"/><rect x="690" y="684" width="200" height="60" rx="8"/><rect x="900" y="684" width="200" height="60" rx="8"/><rect x="1110" y="684" width="200" height="60" rx="8"/></g>
+  <rect x="1130" y="24" width="120" height="30" rx="6" fill="#00a4dc" fill-opacity="0.2" stroke="#00a4dc"/>
+  <text x="1190" y="45" fill="#00a4dc" font-size="16" font-weight="700" text-anchor="middle">MOCKUP</text>
+</svg>

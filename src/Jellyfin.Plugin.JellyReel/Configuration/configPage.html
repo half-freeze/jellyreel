@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JellyReel</title>
+</head>
+<body>
+<div id="JellyReelConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="JellyReelConfigForm">
+                <div class="verticalSection">
+                    <h2 class="sectionTitle">JellyReel</h2>
+                    <p>Netflix-style look for the official Jellyfin apps. After saving, fully close and reopen the app on each device to see the change.</p>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">General</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="Enabled" />
+                            <span>Enable JellyReel</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Untick to switch everything off without uninstalling.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="SafeMode" />
+                            <span>Safe mode</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">JellyReel stays installed but does nothing in any app. Use it to check whether JellyReel causes a problem.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="DebugLogging" />
+                            <span>Debug messages in the browser console</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Devices</h3>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="TvEnabled" />
+                            <span>TV apps (LG webOS, Samsung Tizen)</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="WebEnabled" />
+                            <span>Web browsers and Jellyfin Media Player</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PhoneEnabled" />
+                            <span>Phone apps</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Theme</h3>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="ThemeEnabled" />
+                            <span>Use the JellyReel theme</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="AccentColor" label="Main colour (default #00A4DC, Jellyfin blue)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="AccentColor2" label="Second colour (default #AA5CC3, Jellyfin purple)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="CardGapPx" min="0" max="40" label="Gap between cards on the TV, in pixels (default 8)" />
+                    </div>
+                </div>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                        <span>Save</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        var JellyReelConfig = {
+            pluginUniqueId: '2ecff2c1-7195-4cf3-a1f9-234f2e5bc81b',
+            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled'],
+            texts: ['AccentColor', 'AccentColor2', 'CardGapPx']
+        };
+
+        document.querySelector('#JellyReelConfigPage').addEventListener('pageshow', function () {
+            Dashboard.showLoadingMsg();
+            ApiClient.getPluginConfiguration(JellyReelConfig.pluginUniqueId).then(function (config) {
+                JellyReelConfig.checkboxes.forEach(function (key) {
+                    document.querySelector('#' + key).checked = !!config[key];
+                });
+                JellyReelConfig.texts.forEach(function (key) {
+                    document.querySelector('#' + key).value = config[key] == null ? '' : config[key];
+                });
+                Dashboard.hideLoadingMsg();
+            });
+        });
+
+        document.querySelector('#JellyReelConfigForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            Dashboard.showLoadingMsg();
+            ApiClient.getPluginConfiguration(JellyReelConfig.pluginUniqueId).then(function (config) {
+                JellyReelConfig.checkboxes.forEach(function (key) {
+                    config[key] = document.querySelector('#' + key).checked;
+                });
+                config.AccentColor = document.querySelector('#AccentColor').value.trim() || '#00A4DC';
+                config.AccentColor2 = document.querySelector('#AccentColor2').value.trim() || '#AA5CC3';
+                var gap = parseInt(document.querySelector('#CardGapPx').value, 10);
+                config.CardGapPx = isNaN(gap) ? 8 : Math.max(0, Math.min(40, gap));
+                ApiClient.updatePluginConfiguration(JellyReelConfig.pluginUniqueId, config).then(function (result) {
+                    Dashboard.processPluginConfigurationUpdateResult(result);
+                });
+            });
+            return false;
+        });
+    </script>
+</div>
+</body>
+</html>

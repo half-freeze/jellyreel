@@ -1,0 +1,9 @@
+bin/
+obj/
+out/
+pkg/
+*.zip
+manifest.json
+.vs/
+.vscode/
+*.user

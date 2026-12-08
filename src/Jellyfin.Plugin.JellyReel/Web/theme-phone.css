@@ -1,0 +1,22 @@
+/*
+ * JellyReel theme: phone apps (Jellyfin's mobile layout).
+ */
+
+/* Fixes the tiny card text: a "vw" font size in Custom CSS shrinks it on narrow screens */
+html[data-jellyreel="phone"][data-jellyreel-theme="on"] .card {
+  font-size: 13px !important;
+}
+
+/* Tighter rows so more posters fit on screen */
+html[data-jellyreel="phone"][data-jellyreel-theme="on"] .cardBox {
+  margin: 3px !important;
+}
+
+html[data-jellyreel="phone"][data-jellyreel-theme="on"] .sectionTitle {
+  font-size: 1.2em;
+}
+
+/* No hover effects on touch screens: they stick after a tap */
+html[data-jellyreel="phone"][data-jellyreel-theme="on"] .card:hover .cardScalable {
+  transform: none !important;
+}

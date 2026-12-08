@@ -1,0 +1,21 @@
+/*
+ * JellyReel theme: web browsers and Jellyfin Media Player.
+ */
+
+/* Gentle grow on mouse hover (phase 4 replaces this with the wide hover panel) */
+html[data-jellyreel="web"][data-jellyreel-theme="on"] .cardScalable {
+  transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+html[data-jellyreel="web"][data-jellyreel-theme="on"] .card:hover .cardScalable {
+  transform: scale(1.04);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* Readable card text whatever the window width (overrides a "vw" size in Custom CSS) */
+html[data-jellyreel="web"][data-jellyreel-theme="on"] .card {
+  font-size: 14px !important;
+}
+
+html[data-jellyreel="web"][data-jellyreel-theme="on"] .sectionTitle {
+  font-size: 1.35em;
+}

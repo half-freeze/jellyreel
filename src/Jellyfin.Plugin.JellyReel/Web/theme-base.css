@@ -1,0 +1,117 @@
+/*
+ * JellyReel theme, shared by TV, web and phone.
+ * Netflix-style layout in Jellyfin's blue and purple.
+ * Every rule starts with html[data-jellyreel-theme="on"], so switching the theme off
+ * (or safe mode) removes all of it at once.
+ */
+
+html[data-jellyreel-theme="on"] {
+  --jr-accent: #00a4dc;
+  --jr-accent-2: #aa5cc3;
+  --jr-bg: #0a0d18;
+  --jr-bg-raised: #141a2e;
+  --jr-text: #f3f4f8;
+  --jr-text-muted: #a7acc4;
+  --jr-radius: 6px;
+  --jr-gap: 8px;
+  --jr-gap-tv: 8px;
+  --jr-gradient: linear-gradient(90deg, var(--jr-accent-2), var(--jr-accent));
+}
+
+/* ---- Page background: plain dark navy, like Netflix's near-black ---------- */
+html[data-jellyreel-theme="on"],
+html[data-jellyreel-theme="on"] body,
+html[data-jellyreel-theme="on"] .backgroundContainer {
+  background-color: var(--jr-bg) !important;
+  color: var(--jr-text);
+}
+
+/* Library backdrops behind pages stay, but much fainter so cards stand out. */
+html[data-jellyreel-theme="on"] .backdropContainer {
+  opacity: 0.22;
+}
+
+/* ---- Top bar: fades into the page instead of a solid block --------------- */
+html[data-jellyreel-theme="on"] .skinHeader {
+  background: linear-gradient(to bottom, rgba(10, 13, 24, 0.96) 0%, rgba(10, 13, 24, 0.7) 70%, rgba(10, 13, 24, 0) 100%) !important;
+  box-shadow: none !important;
+}
+
+/* Tabs and the Home / Favourites buttons as pills */
+html[data-jellyreel-theme="on"] .emby-tab-button {
+  border-radius: 999px;
+  color: var(--jr-text-muted);
+}
+html[data-jellyreel-theme="on"] .emby-tab-button.emby-tab-button-active,
+html[data-jellyreel-theme="on"] .emby-tab-button:focus {
+  color: var(--jr-text) !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* ---- Row titles: bold, left-aligned with the cards ------------------------ */
+html[data-jellyreel-theme="on"] .sectionTitle,
+html[data-jellyreel-theme="on"] .sectionTitle-cards {
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--jr-text);
+}
+
+/* ---- Cards: tight spacing, small rounded corners -------------------------- */
+html[data-jellyreel-theme="on"] .cardBox {
+  margin: calc(var(--jr-gap) / 2) !important;
+}
+html[data-jellyreel-theme="on"] .cardScalable,
+html[data-jellyreel-theme="on"] .cardImageContainer,
+html[data-jellyreel-theme="on"] .cardContent,
+html[data-jellyreel-theme="on"] .cardOverlayContainer {
+  border-radius: var(--jr-radius) !important;
+}
+html[data-jellyreel-theme="on"] .cardText {
+  color: var(--jr-text);
+}
+html[data-jellyreel-theme="on"] .cardText-secondary {
+  color: var(--jr-text-muted);
+}
+
+/* Progress bars and "new" counts in Jellyfin colours */
+html[data-jellyreel-theme="on"] .itemProgressBarForeground {
+  background: var(--jr-accent) !important;
+}
+html[data-jellyreel-theme="on"] .countIndicator,
+html[data-jellyreel-theme="on"] .playedIndicator {
+  background: var(--jr-accent) !important;
+}
+
+/* Hide the row scrollbars; rows still scroll with remote, mouse wheel and touch */
+html[data-jellyreel-theme="on"] .emby-scroller,
+html[data-jellyreel-theme="on"] .scrollX {
+  scrollbar-width: none;
+}
+html[data-jellyreel-theme="on"] .emby-scroller::-webkit-scrollbar,
+html[data-jellyreel-theme="on"] .scrollX::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---- Buttons: white Play, grey secondary, like Netflix ------------------- */
+html[data-jellyreel-theme="on"] .detailButton.btnPlay,
+html[data-jellyreel-theme="on"] .button-submit {
+  background: #ffffff !important;
+  color: #0a0d18 !important;
+  border-radius: 999px !important;
+  font-weight: 700;
+}
+html[data-jellyreel-theme="on"] .button-submit:focus,
+html[data-jellyreel-theme="on"] .detailButton.btnPlay:focus {
+  box-shadow: 0 0 0 3px var(--jr-accent) !important;
+}
+
+/* Links, toggles and selected items in Jellyfin blue */
+html[data-jellyreel-theme="on"] a,
+html[data-jellyreel-theme="on"] .button-link {
+  color: var(--jr-accent);
+}
+html[data-jellyreel-theme="on"] .emby-checkbox:checked + span + .checkboxOutline,
+html[data-jellyreel-theme="on"] .mdl-switch__input:checked + .mdl-switch__trackContainer .mdl-switch__track {
+  background-color: var(--jr-accent) !important;
+  border-color: var(--jr-accent) !important;
+}

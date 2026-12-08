@@ -1,0 +1,273 @@
+# JellyReel
+
+**A Netflix-style experience for the official Jellyfin apps, in Jellyfin's own blue and purple.**
+
+JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's files or the apps on your TV and phone, so Jellyfin updates install as usual. If anything goes wrong, switch JellyReel off from the Dashboard and Jellyfin looks stock again.
+
+> **Status: 0.1.0 (phase 1 of 6), testing.** The images below are **mockups** of the finished design. Real screenshots will replace them as each phase is tested.
+
+---
+
+## What it looks like
+
+### TV: home screen
+
+At the top of Home, a random title fills the screen. On the TV its preview clip starts after about 3 seconds.
+
+![TV home screen with the large banner](docs/images/tv-home-banner.svg)
+
+### TV: browsing a row
+
+Press down, and the banner hides. The row you are on moves to the top, and the focused title opens into a panel about half the screen wide, with its synopsis underneath. Its preview clip starts after 2.5 seconds. Posters sit about 8 px apart.
+
+![TV row with the wide focused panel](docs/images/tv-home-row.svg)
+
+### Web browser
+
+A wide banner at the top (picture only), and a panel with details when the mouse rests on a card.
+
+![Web home page with banner and hover panel](docs/images/web-home.svg)
+
+### Phone
+
+A tall poster card with Play and My List, then the usual rows. No video on phones.
+
+<img src="docs/images/phone-home.svg" alt="Phone home screen with the poster card banner" width="300">
+
+---
+
+## Features
+
+| Feature | TV (LG, Samsung) | Web | Phone | Phase |
+| --- | --- | --- | --- | --- |
+| Blue-purple theme, tight card spacing | ✅ no blur effects | ✅ | ✅ readable text | **1 (now)** |
+| Settings page, safe mode, per-device switches | ✅ | ✅ | ✅ | **1 (now)** |
+| Home banner with a random title | Full screen | Wide banner | Poster card | 2 |
+| Series page: season picker and episode list | ✅ | ✅ | ✅ | 3 |
+| Wide focus panel with synopsis | On remote focus | On mouse hover | — | 4 |
+| Preview clip maker (runs at night) | Server side | | | 5 |
+| Preview clips in the panel and banner, with sound | ✅ | — | — | 6 |
+
+Each family member only sees titles their own Jellyfin account may see; parental limits and hidden libraries are respected.
+
+---
+
+## Which apps get JellyReel
+
+JellyReel reaches every app that loads Jellyfin's screens from your server.
+
+| App | Devices | JellyReel |
+| --- | --- | --- |
+| Jellyfin for webOS (official) | LG TVs | ✅ TV layout |
+| Jellyfin for Tizen (official) | Samsung TVs | ✅ TV layout (needs testing) |
+| Jellyfin app (official) | Android phones, iPhone | ✅ Phone layout |
+| Jellyfin Media Player | Windows, Mac, Linux | ✅ Web layout |
+| Any web browser | PC, phone, TV browser | ✅ Web layout |
+| Jellyfin for Android TV (official) | Android TV, Google TV, Fire TV, Nvidia Shield | ❌ draws its own screens |
+| Swiftfin, Findroid, Infuse, Kodi | Various | ❌ draw their own screens |
+
+**Android TV users:** use the TV's own LG or Samsung Jellyfin app if it has one, or open Jellyfin in the TV's web browser.
+
+---
+
+## Requirements and other plugins
+
+JellyReel needs **only one other plugin**. Everything else below is optional or a note about plugins that overlap with it.
+
+### Required
+
+| What | Why | Where to get it |
+| --- | --- | --- |
+| **Jellyfin 12.4** or later | JellyReel is built for this version | — |
+| **File Transformation** plugin | Adds JellyReel's script to Jellyfin's pages without changing any file on disk | Repository `https://www.iamparadox.dev/jellyfin/plugins/manifest.json` (install steps below) |
+
+Nothing else needs installing. Preview clips (phase 5) are made with the ffmpeg that already comes with Jellyfin.
+
+### Recommended (optional)
+
+| Plugin | What it adds to JellyReel |
+| --- | --- |
+| **TMDb** (comes with Jellyfin, keep it on) | Backdrops and title logos for the banner and wide panel |
+| **Fanart.tv** (official Jellyfin catalog) | More title logos, so fewer banners fall back to plain text titles |
+| **Home Screen Sections** | Extra home rows such as "Because You Watched" and genre rows; JellyReel restyles them |
+
+After installing a metadata plugin, refresh your libraries (**Dashboard → Libraries → Scan All Libraries**) so the new images are fetched.
+
+### Works alongside
+
+| Plugin | Notes |
+| --- | --- |
+| **Jellyfin Enhanced** | Its extras (Request More, ratings, "Also available on") stay and are restyled to match |
+| **Intro Skipper** | No overlap; JellyReel's clip maker waits until Intro Skipper's scans finish |
+| **InPlayer Episode Preview** | Works only inside the video player; no overlap |
+
+### Overlaps: pick one
+
+| Plugin or theme | Why |
+| --- | --- |
+| **HoverTrailer** or other hover-preview plugins | Two preview systems would play at once; uninstall the other one |
+| **Media Bar** or other home-banner plugins | Two banners on Home; turn off one of them (JellyReel's banner can be switched off in its settings from phase 2) |
+| **Themes in Custom CSS** (ElegantFin, JellyFlix, Ultrachromic…) | JellyReel wins where both style the same thing, but the mix can look odd; remove the other theme from **Dashboard → General → Custom CSS** once you're happy with JellyReel |
+
+---
+
+## Install
+
+You need to be signed in to Jellyfin as an administrator, in a web browser on a computer.
+
+### Step 1: Install File Transformation (skip if you already have it)
+
+1. Click the **☰ menu** (top-left) → **Dashboard**.
+2. In the left-side menu, click **Plugins**.
+3. Click **Manage Repositories** (top-right), then **+** / **New Repository**.
+4. Name: `IAmParadox27`. URL: `https://www.iamparadox.dev/jellyfin/plugins/manifest.json`. Click **Save**.
+5. Back on **Plugins**, click the **Available** filter, search for **File Transformation**, open it and click **Install**.
+
+### Step 2: Add the JellyReel repository
+
+1. **☰ menu → Dashboard → Plugins → Manage Repositories → + / New Repository**.
+2. Name: `JellyReel`.
+3. URL: `https://github.com/half-freeze/jellyreel/releases/latest/download/manifest.json`
+   (copy it exactly).
+4. Click **Save**.
+
+### Step 3: Install JellyReel
+
+1. On **Plugins**, click the **Available** filter and search for **JellyReel**.
+2. Open it and click **Install**.
+
+### Step 4: Restart Jellyfin
+
+1. **☰ menu → Dashboard**.
+2. On the main Dashboard page, click **Restart** and confirm.
+3. Wait about a minute, then refresh the page.
+
+### Step 5: Reopen the apps
+
+- **LG TV:** press the **Home** button on the remote, close Jellyfin from the app bar, then open it again.
+- **Phone:** swipe the Jellyfin app away from your recent apps, then open it again.
+- **Web:** refresh the page (**Ctrl + F5** on Windows, **Cmd + Shift + R** on Mac).
+
+---
+
+## Settings
+
+**☰ menu → Dashboard → Plugins → JellyReel** (click the plugin, then its **Settings** tab if shown).
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| Enable JellyReel | Master switch | On |
+| Safe mode | Stays installed but does nothing in any app | Off |
+| Debug messages | Shows JellyReel messages in the browser console | Off |
+| TV apps / Web / Phone apps | Turn JellyReel on or off per device type | All on |
+| Use the JellyReel theme | Colours, spacing, focus style | On |
+| Main colour / Second colour | Accent colours | `#00A4DC` / `#AA5CC3` |
+| Gap between cards on the TV | Space between posters, in pixels | 8 |
+
+After saving, reopen the app on each device (step 5 above) to see the change.
+
+---
+
+## Troubleshooting
+
+**Nothing changed after installing.**
+1. Check that **File Transformation** shows **Active** under **Dashboard → Plugins**.
+2. Restart Jellyfin, then fully close and reopen the app (step 4 and 5).
+3. In a browser, open `https://YOUR-SERVER/JellyReel/ClientConfig`. You should see a short list of settings. If you see an error, JellyReel is not running: check **Dashboard → Logs** for lines starting with `JellyReel`.
+
+**Something looks wrong or the TV feels slow.**
+1. Turn on **Safe mode** in JellyReel's settings and reopen the app.
+2. If the problem is gone, JellyReel caused it: please open an issue with a photo of the screen and your TV model.
+3. If the problem stays, JellyReel is not the cause.
+
+**Test one page without JellyReel (web only).** Add `?jellyreel=off` to the address, for example `https://YOUR-SERVER/web/?jellyreel=off#/home`.
+
+**Another theme is also installed (in Custom CSS).** JellyReel loads after it and wins where both style the same thing. For the cleanest result, remove the other theme from **Dashboard → General → Custom CSS** once you are happy with JellyReel.
+
+---
+
+## Uninstall
+
+1. **☰ menu → Dashboard → Plugins**, click **JellyReel**, then **Uninstall**.
+2. Restart Jellyfin and reopen the apps. Everything returns to normal.
+
+---
+
+## How it works
+
+![How JellyReel connects the server to the apps](docs/images/how-it-works.svg)
+
+- **On the server**, JellyReel adds a settings page and a small address (`/JellyReel/...`) that sends its script and theme files.
+- **File Transformation** adds one script tag to Jellyfin's page as it is sent to each app, in memory. No file on disk changes.
+- **In each app**, the script checks which device it runs on (TV, web or phone) and loads only that device's layout. Web and phone never load video code.
+- **Later phases:** a clip maker cuts a short 720p preview from each title at night, one at a time at low priority, and only the TV plays them.
+
+---
+
+## Roadmap
+
+1. ✅ **Phase 1**: plugin base, settings, device detection, theme
+2. Phase 2: home banner with a random title
+3. Phase 3: series page with season picker and episode list
+4. Phase 4: wide focus panel (TV) and hover panel (web)
+5. Phase 5: preview clip maker (nightly, per-library, time window, own disk folder)
+6. Phase 6: preview clips on the TV, with sound
+
+---
+
+## For maintainers: building a release
+
+The main repository is on Gitea and is push-mirrored to GitHub. GitHub Actions builds every release; you don't need .NET on your computer.
+
+1. Push your changes to Gitea as usual. The mirror copies them to GitHub.
+2. In Gitea, open the repository → **Releases** → **New Release**.
+3. In **Tag name**, type the new version, for example `v0.1.1`. Leave the target as `main`.
+4. Title: `JellyReel v0.1.1`. Write what changed in the description, then click **Publish Release**.
+5. The mirror pushes the new tag to GitHub (open Gitea **Settings → Repository → Mirror Settings → Synchronize Now** if you don't want to wait).
+6. On GitHub, open the **Actions** tab and wait for **Build and release** to show a green tick (about 2 minutes).
+7. The GitHub release now holds `jellyreel_0.1.1.0.zip` and `manifest.json`. Jellyfin servers that added the repository see the update under **Dashboard → Plugins**.
+
+To check that the code builds without making a release: **Actions → Build and release → Run workflow**.
+
+To build on your own machine with Docker (no .NET install needed):
+
+```bash
+docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 \
+  dotnet publish src/Jellyfin.Plugin.JellyReel -c Release -o out
+```
+
+The plugin is `out/Jellyfin.Plugin.JellyReel.dll`.
+
+### Project layout
+
+```
+src/Jellyfin.Plugin.JellyReel/
+  Plugin.cs                         plugin entry point
+  PluginServiceRegistrator.cs       starts background services
+  Configuration/                    settings and the settings page
+  Api/JellyReelController.cs        serves the script, theme and public settings
+  Services/                         File Transformation registration and index.html change
+  Web/                              client.js and the theme files (base, tv, web, phone)
+.github/workflows/release.yml       build, zip and manifest on each release
+docs/images/                        README images
+```
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome. When reporting a problem, please include:
+
+- your Jellyfin version and JellyReel version,
+- the app and device (for example "official webOS app, LG 55UA7350PSB, webOS 25"),
+- a photo or screenshot, and any lines starting with `JellyReel` from **Dashboard → Logs**.
+
+Please keep the TV fast: no blur effects, no work while the user scrolls quickly, one video at a time.
+
+---
+
+## Licence
+
+GPL-3.0.
+
+JellyReel is an independent project. It is not affiliated with Netflix, Inc. and uses none of its names, logos or artwork. "Netflix" is a trademark of Netflix, Inc.
