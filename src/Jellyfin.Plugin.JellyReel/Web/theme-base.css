@@ -105,11 +105,9 @@ html[data-jellyreel-theme="on"] .detailButton.btnPlay:focus {
   box-shadow: 0 0 0 3px var(--jr-accent) !important;
 }
 
-/* Links, toggles and selected items in Jellyfin blue */
-html[data-jellyreel-theme="on"] a,
-html[data-jellyreel-theme="on"] .button-link {
-  color: var(--jr-accent);
-}
+/* Toggles and selected items in Jellyfin blue.
+   (Links are left in Jellyfin's own colours: colouring every link blue made button text
+   invisible on blue buttons and turned card titles and the sidebar blue - fixed in 0.5.0.) */
 html[data-jellyreel-theme="on"] .emby-checkbox:checked + span + .checkboxOutline,
 html[data-jellyreel-theme="on"] .mdl-switch__input:checked + .mdl-switch__trackContainer .mdl-switch__track {
   background-color: var(--jr-accent) !important;

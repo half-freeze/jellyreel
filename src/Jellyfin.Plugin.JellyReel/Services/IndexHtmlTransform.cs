@@ -25,9 +25,15 @@ public static class IndexHtmlTransform
 
         // index.html is served from /web/, so "../JellyReel/..." reaches the plugin's own address,
         // also behind a reverse proxy on a sub-path.
-        string tag = "<script defer src=\"../JellyReel/client.js?v=" + Plugin.VersionText + "\"></script>";
+        // Only ever change a real HTML page: if there is no </head>, return the file untouched.
         int head = contents.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
-        return head >= 0 ? contents.Insert(head, tag) : contents + tag;
+        if (head < 0)
+        {
+            return contents;
+        }
+
+        string tag = "<script defer src=\"../JellyReel/client.js?v=" + Plugin.VersionText + "\"></script>";
+        return contents.Insert(head, tag);
     }
 
     private static string ReadContents(object? payload)

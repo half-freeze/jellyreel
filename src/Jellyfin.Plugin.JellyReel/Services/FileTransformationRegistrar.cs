@@ -63,7 +63,9 @@ public class FileTransformationRegistrar : IHostedService
         string json = JsonSerializer.Serialize(new Dictionary<string, string>
         {
             ["id"] = TransformationId,
-            ["fileNamePattern"] = "index.html",
+            // A regular expression: anchored and escaped, so it matches only "index.html" itself and not
+            // Jellyfin's page files such as "session-login-index-html.<hash>.chunk.js" (0.4.0 bug).
+            ["fileNamePattern"] = "(^|/)index\\.html$",
             ["callbackAssembly"] = typeof(IndexHtmlTransform).Assembly.FullName ?? string.Empty,
             ["callbackClass"] = typeof(IndexHtmlTransform).FullName ?? string.Empty,
             ["callbackMethod"] = nameof(IndexHtmlTransform.Transform)

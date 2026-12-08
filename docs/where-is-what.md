@@ -20,12 +20,13 @@ A map of the JellyReel repository: what each part does, and how a request travel
 | `src/.../Api/JellyReelController.cs` | The plugin's own web address `/JellyReel/...`: script, style sheets, `ClientConfig` | Adding a new file to serve, or a setting the apps need |
 | `src/.../Services/FileTransformationRegistrar.cs` | Registers with File Transformation at start | File Transformation changes how it registers |
 | `src/.../Services/IndexHtmlTransform.cs` | Adds the script tag to `index.html` | Rarely |
-| `src/.../Web/client.js` | Everything that runs in the apps. Sections, in order: shared helpers, `Banner` (phase 2), `Episodes` (phase 3), `Panel` (phase 4), device detection, style sheet loading, start-up | Any change in how JellyReel looks or behaves in an app |
+| `src/.../Web/client.js` | Everything that runs in the apps. Sections, in order: shared helpers, `Banner` (phase 2), `Genres` (home genre boxes), `Collections` (home collection boxes), `Episodes` (phase 3), `Panel` (phase 4), device detection, style sheet loading, start-up | Any change in how JellyReel looks or behaves in an app |
 | `src/.../Web/theme-base.css` | Theme rules shared by all devices | Colours, cards, buttons for every device |
 | `src/.../Web/theme-tv.css` | TV-only rules (no blur, focus outline, card gap) | TV look |
 | `src/.../Web/theme-web.css` | Browser-only rules (hover) | Web look |
 | `src/.../Web/theme-phone.css` | Phone-only rules (text size, spacing) | Phone look |
 | `src/.../Web/theme-banner.css` | Home banner layout for TV, web and phone | Banner look |
+| `src/.../Web/theme-genres.css` | Home genre boxes and collection boxes (one shared look, two separate rows) | Box look |
 | `src/.../Web/theme-details.css` | Title pages: episode list, season buttons, hidden poster | Series / movie page look |
 | `src/.../Web/theme-panel.css` | Wide panel (TV) and hover panel (web), sliding cards, hidden card titles | Panel look |
 | `src/.../Jellyfin.Plugin.JellyReel.csproj` | Build file: .NET version, Jellyfin packages, embedded files | Moving to a new Jellyfin version |
@@ -35,6 +36,7 @@ A map of the JellyReel repository: what each part does, and how a request travel
 | `.github/workflows/release.yml` | Builds on GitHub, creates the release, attaches zip + manifest | Changing how releases are built |
 | `.github/scripts/make_manifest.py` | Writes `manifest.json` for Jellyfin's plugin catalog | Changing the minimum Jellyfin version (`TARGET_ABI`) |
 | `docs/images/` | Pictures used in the README | Updating screenshots |
+| `docs/images/jellyreel-logo.svg`, `jellyreel-thumb.png` | Logo; the PNG is the plugin's picture in Jellyfin's catalog (`imageUrl` in `make_manifest.py`) | Changing the logo: edit the SVG, then render the PNG at 1280 x 720 |
 | `README.md` | What users read first: features, install, settings, troubleshooting | See the checklist in `CONTRIBUTING.md` |
 | `CONTRIBUTING.md` | How to work on JellyReel and what to update | Changing how the project is run |
 

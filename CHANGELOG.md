@@ -4,6 +4,21 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.5.1 - 2026-12-08
+
+- New: collection boxes on Home, in their own row (never mixed with the genre boxes). Random collections from this server, each with a picture; choosing one opens the collection. The row is hidden when the server has no collections. By default it appears at a random place among the Home rows on each visit; it can also be fixed under the genre boxes.
+- Settings: collection boxes on/off, how many (1 to 10), where the row goes, pictures on/off. The genre box limit is now 1 to 10.
+- Fixed: a title page could stop loading its episode list if Jellyfin returned no details for the title.
+
+## 0.5.0 - 2026-12-08
+
+- Fixed: title pages, library pages and the login page were blank (also "More Info" on the banner). JellyReel's script line was being added to Jellyfin's page files whose names contain "index-html", not only to index.html. It now matches index.html only, and never changes a file without a </head>.
+- Fixed: button text was invisible on blue buttons (for example the plugin's Settings button), and the sidebar and card titles turned blue. JellyReel no longer recolours links.
+- New: genre boxes on Home, below the banner: 5-6 genres picked at random from this server's own genres on each visit, each with a picture from a random title; choosing one opens Jellyfin's list for that genre. Settings: on/off, number of boxes, pictures on/off.
+- Changed: on the web, hovering a portrait poster now shows the details inside the poster's own outline instead of a wider pop-up over the neighbouring posters. Landscape cards keep the wider panel.
+- New: JellyReel appears in the Dashboard's left menu, and has a logo in the plugin catalog.
+- Fixed: the Play symbol showed as a blue emoji on iPhone.
+
 ## 0.4.0 - 2026-12-08
 
 Phases 2, 3 and 4 (released together).

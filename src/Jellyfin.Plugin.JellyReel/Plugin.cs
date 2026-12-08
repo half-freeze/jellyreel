@@ -45,7 +45,11 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             new PluginPageInfo
             {
                 Name = "JellyReel",
-                EmbeddedResourcePath = GetType().Namespace + ".Configuration.configPage.html"
+                DisplayName = "JellyReel",
+                EmbeddedResourcePath = GetType().Namespace + ".Configuration.configPage.html",
+                // Shows JellyReel in the Dashboard's left menu under Plugins, like other plugins.
+                EnableInMainMenu = true,
+                MenuIcon = "movie"
             }
         };
     }

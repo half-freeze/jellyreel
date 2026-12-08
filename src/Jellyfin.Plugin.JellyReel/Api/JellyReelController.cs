@@ -23,6 +23,7 @@ public class JellyReelController : ControllerBase
         ["theme-phone.css"] = ("theme-phone.css", "text/css"),
         ["theme-banner.css"] = ("theme-banner.css", "text/css"),
         ["theme-details.css"] = ("theme-details.css", "text/css"),
+        ["theme-genres.css"] = ("theme-genres.css", "text/css"),
         ["theme-panel.css"] = ("theme-panel.css", "text/css")
     };
 
@@ -34,7 +35,7 @@ public class JellyReelController : ControllerBase
     public ActionResult GetClient() => ServeFile("client.js");
 
     /// <summary>Gets one of the theme style sheets.</summary>
-    /// <param name="name">base, tv, web, phone, banner, details or panel.</param>
+    /// <param name="name">base, tv, web, phone, banner, genres, details or panel.</param>
     /// <returns>The style sheet.</returns>
     [HttpGet("theme/{name}.css")]
     [AllowAnonymous]
@@ -69,6 +70,13 @@ public class JellyReelController : ControllerBase
             bannerLibraryIds = c?.BannerLibraryIds ?? string.Empty,
             bannerUnwatchedOnly = c?.BannerUnwatchedOnly ?? false,
             bannerRotateSeconds = c?.BannerRotateSeconds ?? 0,
+            genresEnabled = c?.GenresEnabled ?? false,
+            genreCount = c?.GenreCount ?? 6,
+            genreImages = c?.GenreImages ?? true,
+            collectionsEnabled = c?.CollectionsEnabled ?? false,
+            collectionCount = c?.CollectionCount ?? 6,
+            collectionImages = c?.CollectionImages ?? true,
+            collectionPosition = c?.CollectionPosition ?? "random",
             episodesEnabled = c?.EpisodesEnabled ?? false,
             hidePosterOnDetails = c?.HidePosterOnDetails ?? false,
             panelEnabled = c?.PanelEnabled ?? false,

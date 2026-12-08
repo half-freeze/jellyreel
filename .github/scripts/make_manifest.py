@@ -34,6 +34,8 @@ manifest = [
         "overview": "Home banner, wide focus panel, episode lists and TV previews for LG webOS, Samsung Tizen, web and phone.",
         "owner": owner,
         "category": "General",
+        # Picture shown on the plugin's card in Jellyfin's catalog.
+        "imageUrl": f"https://raw.githubusercontent.com/{repo}/{tag}/docs/images/jellyreel-thumb.png",
         "versions": [
             {
                 "version": version,

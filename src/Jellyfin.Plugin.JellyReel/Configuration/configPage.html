@@ -104,6 +104,52 @@
                 </div>
 
                 <div class="verticalSection">
+                    <h3 class="sectionTitle">Genre boxes on Home</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="GenresEnabled" />
+                            <span>Show a row of random genre boxes below the banner</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Genres come from this server's own metadata, including genres you added yourself. A new random set on each visit.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="GenreCount" min="1" max="10" label="Number of genre boxes, 1 to 10 (default 6)" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="GenreImages" />
+                            <span>Show a picture from a random title in each box</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Collection boxes on Home</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="CollectionsEnabled" />
+                            <span>Show a row of random collection boxes</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Its own row, never mixed with the genre boxes. Not shown when the server has no collections.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="CollectionCount" min="1" max="10" label="Number of collection boxes, 1 to 10 (default 6)" />
+                    </div>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="CollectionPosition" label="Where the row goes">
+                            <option value="random">Random place among the Home rows (changes each visit)</option>
+                            <option value="top">Always under the genre boxes</option>
+                        </select>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="CollectionImages" />
+                            <span>Show a picture in each box</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
                     <h3 class="sectionTitle">Title pages</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -168,8 +214,8 @@
     <script type="text/javascript">
         var JellyReelConfig = {
             pluginUniqueId: '2ecff2c1-7195-4cf3-a1f9-234f2e5bc81b',
-            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'EpisodesEnabled', 'HidePosterOnDetails', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv'],
-            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'PanelRatio', 'PanelFocusDelayMs', 'PanelHoverDelayMs']
+            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'GenresEnabled', 'GenreImages', 'CollectionsEnabled', 'CollectionImages', 'EpisodesEnabled', 'HidePosterOnDetails', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv'],
+            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'GenreCount', 'CollectionCount', 'CollectionPosition', 'PanelRatio', 'PanelFocusDelayMs', 'PanelHoverDelayMs']
         };
 
         // Lists movie and show libraries as tick boxes; ticked ones are saved as BannerLibraryIds.
@@ -226,6 +272,11 @@
                 config.CardGapPx = isNaN(gap) ? 8 : Math.max(0, Math.min(40, gap));
                 var rotate = parseInt(document.querySelector('#BannerRotateSeconds').value, 10);
                 config.BannerRotateSeconds = isNaN(rotate) ? 0 : Math.max(0, Math.min(600, rotate));
+                var genreCount = parseInt(document.querySelector('#GenreCount').value, 10);
+                config.GenreCount = isNaN(genreCount) ? 6 : Math.max(1, Math.min(10, genreCount));
+                var collectionCount = parseInt(document.querySelector('#CollectionCount').value, 10);
+                config.CollectionCount = isNaN(collectionCount) ? 6 : Math.max(1, Math.min(10, collectionCount));
+                config.CollectionPosition = document.querySelector('#CollectionPosition').value === 'top' ? 'top' : 'random';
                 var focusDelay = parseInt(document.querySelector('#PanelFocusDelayMs').value, 10);
                 config.PanelFocusDelayMs = isNaN(focusDelay) ? 300 : Math.max(100, Math.min(3000, focusDelay));
                 var hoverDelay = parseInt(document.querySelector('#PanelHoverDelayMs').value, 10);

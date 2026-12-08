@@ -72,6 +72,9 @@ Also check:
 
 - Never stop Jellyfin from starting: server-side code catches its own errors and logs them.
 - Never change Jellyfin's files on disk; File Transformation only changes pages in memory.
+- File Transformation's `fileNamePattern` is a regular expression: anchor and escape it (`(^|/)index\.html$`). The loose pattern `index.html` also matched Jellyfin's page files (`...-index-html.<hash>.chunk.js`) and blanked every page except Home in 0.4.0.
+- A transformation only changes a file that is what it expects (index.html must contain `</head>`); otherwise it returns the file untouched.
+- Never recolour all links (`a { color: ... }`): Jellyfin draws many buttons as links, and their text disappears.
 - Never change the plugin ID in `Plugin.cs`.
 - Fetch titles through the signed-in user's account (`ApiClient`), so parental limits and hidden libraries are respected.
 

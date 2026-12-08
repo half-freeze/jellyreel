@@ -52,6 +52,31 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how often the banner changes title, in seconds. 0 = one title per visit.</summary>
     public int BannerRotateSeconds { get; set; }
 
+    // ---- Home genre boxes ----
+
+    /// <summary>Gets or sets a value indicating whether Home shows a row of random genre boxes.</summary>
+    public bool GenresEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets how many genre boxes are shown (1 to 10).</summary>
+    public int GenreCount { get; set; } = 6;
+
+    /// <summary>Gets or sets a value indicating whether each genre box shows a picture from a random title in that genre.</summary>
+    public bool GenreImages { get; set; } = true;
+
+    // ---- Home collection boxes ----
+
+    /// <summary>Gets or sets a value indicating whether Home shows a row of random collection boxes (only when the server has collections).</summary>
+    public bool CollectionsEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets how many collection boxes are shown (1 to 10).</summary>
+    public int CollectionCount { get; set; } = 6;
+
+    /// <summary>Gets or sets a value indicating whether each collection box shows a picture.</summary>
+    public bool CollectionImages { get; set; } = true;
+
+    /// <summary>Gets or sets where the collection row goes: "random" (a random place among Home's rows on each visit) or "top" (under the genre boxes).</summary>
+    public string CollectionPosition { get; set; } = "random";
+
     // ---- Title pages (phase 3) ----
 
     /// <summary>Gets or sets a value indicating whether series pages show the episode list with a season picker.</summary>

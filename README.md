@@ -1,10 +1,12 @@
 # JellyReel
 
+<img src="docs/images/jellyreel-thumb.png" alt="JellyReel" width="480">
+
 **A Netflix-style experience for the official Jellyfin apps, in Jellyfin's own blue and purple.**
 
 JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's files or the apps on your TV and phone, so Jellyfin updates install as usual. If anything goes wrong, switch JellyReel off from the Dashboard and Jellyfin looks stock again.
 
-> **Status: 0.4.0 (phases 1-4 of 6), testing.** The images below are **mockups** of the finished design. Real screenshots will replace them as each phase is tested.
+> **Status: 0.5.1 (phases 1-4 of 6), testing.** The images below are **mockups** of the finished design. Real screenshots will replace them as each phase is tested.
 
 ---
 
@@ -84,8 +86,10 @@ You need to be signed in to Jellyfin as an administrator, in a web browser on a 
 | Blue-purple theme, tight card spacing | ✅ no blur effects | ✅ | ✅ readable text | **1** |
 | Settings page, safe mode, per-device switches | ✅ | ✅ | ✅ | **1** |
 | Home banner with a random title | Large framed banner | Wide banner | Poster card | **2** |
+| Genre boxes: 5-6 random genres from your server | ✅ | ✅ | ✅ swipe | **2** |
+| Collection boxes, in their own row at a random place on Home | ✅ | ✅ | ✅ swipe | **2** |
 | Series page: season buttons and episode list | ✅ | ✅ | ✅ | **3** |
-| Wide focus panel with synopsis | On remote focus | On mouse hover | — | **4** |
+| Wide focus panel with synopsis | On remote focus | On mouse hover (inside the poster for portrait posters) | — | **4** |
 | Preview clip maker (runs at night) | Server side | | | 5 |
 | Preview clips in the panel and banner, with sound | ✅ | — | — | 6 |
 
@@ -154,7 +158,7 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 
 ## Settings
 
-**☰ menu → Dashboard → Plugins → JellyReel** (click the plugin, then its **Settings** tab if shown).
+**☰ menu → Dashboard → JellyReel** (in the left menu, from 0.5.0), or **☰ menu → Dashboard → Plugins → JellyReel** (click the plugin, then its **Settings** tab if shown).
 
 | Setting | What it does | Default |
 | --- | --- | --- |
@@ -169,6 +173,13 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | Only titles the person hasn't watched | Banner skips watched titles | Off |
 | Change title every N seconds | 0 = one title per visit | 0 |
 | Libraries for the banner | Which libraries it picks from; none ticked = all movie and show libraries | All |
+| Show a row of random genre boxes | 5-6 genres from this server's own metadata, new set each visit | On |
+| Number of genre boxes | 1 to 10 | 6 |
+| Show a picture in each box | A picture from a random title in that genre | On |
+| Show a row of random collection boxes | Its own row; hidden when the server has no collections | On |
+| Number of collection boxes | 1 to 10 | 6 |
+| Where the row goes | Random place among the Home rows (changes each visit), or always under the genre boxes | Random |
+| Show a picture in each box (collections) | The collection's own wide picture, or one from a title inside it | On |
 | Episode list with season buttons | Series pages list episodes directly instead of the "Seasons" row | On |
 | Hide the poster box on title pages | TV and web title pages lead with the backdrop and text | On |
 | Wide panel | Focused (TV) or hovered (web) cards open a wide panel with details | On |
@@ -188,6 +199,8 @@ After saving, reopen the app on each device (step 5 above) to see the change.
 1. Check that **File Transformation** shows **Active** under **Dashboard → Plugins**.
 2. Restart Jellyfin, then fully close and reopen the app (step 4 and 5).
 3. In a browser, open `https://YOUR-SERVER/JellyReel/ClientConfig`. You should see a short list of settings. If you see an error, JellyReel is not running: check **Dashboard → Logs** for lines starting with `JellyReel`.
+
+**Pages other than Home are blank (version 0.4.0 only).** Update to 0.5.0 or later. Until then, switch JellyReel off (**Dashboard → Plugins → JellyReel → Disable**) and restart Jellyfin; safe mode does not help for this one.
 
 **Something looks wrong or the TV feels slow.**
 1. Turn on **Safe mode** in JellyReel's settings and reopen the app.
@@ -223,7 +236,7 @@ After saving, reopen the app on each device (step 5 above) to see the change.
 ## Roadmap
 
 1. ✅ **Phase 1**: plugin base, settings, device detection, theme
-2. ✅ **Phase 2**: home banner with a random title (the TV preview clip in the banner comes with phase 6)
+2. ✅ **Phase 2**: home banner with a random title, genre boxes and collection boxes (the TV preview clip in the banner comes with phase 6)
 3. ✅ **Phase 3**: series page with season buttons and episode list; poster box hidden on title pages
 4. ✅ **Phase 4**: wide focus panel (TV) and hover panel (web)
 5. Phase 5: preview clip maker (nightly, per-library, time window, own disk folder)
