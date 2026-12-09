@@ -4,6 +4,10 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.7.2 - 2026-12-09
+
+- Fixed: on the web, title pages (movies, series, collections) had no picture behind them: JellyReel dims Jellyfin's own background picture on every page so cards stand out on Home, and that also hid it on title pages. The full-screen title picture now works on the web as well as the TV (setting renamed "Full-screen picture behind title pages (TV and web)"). Phones keep Jellyfin's own header picture.
+
 ## 0.7.1 - 2026-12-09
 
 - Fixed: clips did not play (on the TV and with ▶ in the Clip list). JellyReel passed the sign-in key the old way (`api_key`), which Jellyfin 12 ignores unless legacy sign-in is switched on; it now uses `ApiKey`.

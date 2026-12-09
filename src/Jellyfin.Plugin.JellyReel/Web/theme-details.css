@@ -248,7 +248,7 @@ html.jr-hide-poster.layout-tv .itemDetailPage .itemDetailsGroup {
   max-width: 52vw;
 }
 
-/* ---- TV: full-screen picture behind title pages ------------------------------------------- */
+/* ---- TV and web: full-screen picture behind title pages ------------------------------------------- */
 .jr-detail-bg {
   position: fixed;
   top: 0;

@@ -6,7 +6,7 @@
 
 JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's files or the apps on your TV and phone, so Jellyfin updates install as usual. If anything goes wrong, switch JellyReel off from the Dashboard and Jellyfin looks stock again.
 
-> **Status: 0.7.1 (all 6 phases), testing.** The TV now plays the preview clips in the focus panel and the home banner. The images below are **mockups** of the finished design; they do not yet show the genre and collection rows. Real screenshots will replace them as each phase is tested.
+> **Status: 0.7.2 (all 6 phases), testing.** The TV now plays the preview clips in the focus panel and the home banner. The images below are **mockups** of the finished design; they do not yet show the genre and collection rows. Real screenshots will replace them as each phase is tested.
 
 **Contents:** [What it looks like](#what-it-looks-like) · [Install](#install) · [Set up JellyReel](#set-up-jellyreel) · [Preview clips](#preview-clips) · [Clip list](#clip-list) · [Features](#features) · [Which apps](#which-apps-get-jellyreel) · [Other plugins](#requirements-and-other-plugins) · [All settings](#settings) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
 
@@ -144,7 +144,7 @@ Tip: a collection with an empty poster box on its own page has no picture in Jel
 
 - **Episode list with season buttons**: series pages list the episodes directly, with a button per season, instead of a "Seasons" row.
 - **Hide the poster box on title pages**: the page leads with the picture and the text starts at the left edge (TV and web).
-- **TV: full-screen picture behind title pages**: Netflix style; the title's picture fills the screen behind the name, buttons and synopsis.
+- **Full-screen picture behind title pages (TV and web)**: Netflix style; the title's picture fills the screen behind the name, buttons and synopsis.
 
 ### 7. Wide panel (tab: Wide panel & TV cards)
 
@@ -184,7 +184,7 @@ Only one clip plays at a time. It stops the moment focus moves, the page changes
 | Genre boxes: random genres from your server (1 to 10, default 6) | ✅ | ✅ | ✅ swipe | **2** |
 | Collection boxes, in their own row at a random place on Home | ✅ | ✅ | ✅ swipe | **2** |
 | Series page: season buttons and episode list | ✅ | ✅ | ✅ | **3** |
-| Netflix-style title page: picture fills the screen, text on the left | ✅ | Text on the left | — | **3** |
+| Netflix-style title page: picture fills the screen, text on the left | ✅ | ✅ | — | **3** |
 | Bigger TV cards: about two rows on screen | ✅ | — | — | **4** |
 | Wide focus panel with synopsis | On remote focus (portrait posters open into a landscape picture; details inside the picture) | On mouse hover (portrait posters get an enlarged portrait panel) | — | **4** |
 | Preview clip maker (runs at the time you choose, see [Preview clips](#preview-clips)) | Server side | | | **5** |
@@ -279,7 +279,7 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | Show a picture in each box (collections) | The collection's own wide picture, or one from a title inside it | On |
 | Episode list with season buttons | Series pages list episodes directly instead of the "Seasons" row | On |
 | Hide the poster box on title pages | TV and web title pages lead with the backdrop and text, starting at the left edge; only the poster box is hidden (collection items, cast and "More like this" stay) | On |
-| TV: full-screen picture behind title pages | The title's picture fills the screen behind the name, buttons and synopsis, like Netflix; collections without a picture use one from a title inside them | On |
+| Full-screen picture behind title pages (TV and web) | The title's picture fills the screen behind the name, buttons and synopsis, like Netflix; collections without a picture use one from a title inside them | On |
 | Wide panel | Focused (TV) or hovered (web) cards open a wide panel with details; on the web, portrait posters open an enlarged portrait panel | On |
 | Panel shape | Netflix size (about 1.8 : 1), extra wide (21 : 9) or standard wide (16 : 9) | Netflix size |
 | Show the synopsis in the panel | Two lines of synopsis: inside the picture on the TV, under the panel on the web (three lines for portrait posters) | On |

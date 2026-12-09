@@ -881,7 +881,7 @@
     };
   })();
 
-  // ---- Title pages: full-screen picture behind the page (TV) ------------------------
+  // ---- Title pages: full-screen picture behind the page (TV and web) ----------------
   // Netflix-style title page on the TV: the title's wide picture fills the screen on the right,
   // fading into the dark background on the left where the name, buttons and synopsis sit.
   // JellyReel draws this picture itself, so it shows even when Jellyfin's own backdrops are off,
@@ -1578,7 +1578,8 @@
     if (c.genresEnabled) { Genres.start(); } else { Genres.stop(); }
     if (c.collectionsEnabled) { Collections.start(); } else { Collections.stop(); }
 
-    var detailBgOn = c.detailsBackdrop && device === 'tv';
+    // TV and web (phones keep Jellyfin's own header picture, which already works there).
+    var detailBgOn = c.detailsBackdrop && device !== 'phone';
     var detailsOn = c.episodesEnabled || c.hidePosterOnDetails || detailBgOn;
     setLink('jellyreel-details', detailsOn ? BASE + 'theme/details.css' + v : null);
     if (detailBgOn) { DetailBg.start(); } else { DetailBg.stop(); }

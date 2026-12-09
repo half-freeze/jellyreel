@@ -85,7 +85,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether the separate poster box is hidden on title pages (TV and web).</summary>
     public bool HidePosterOnDetails { get; set; } = true;
 
-    /// <summary>Gets or sets a value indicating whether TV title pages show the title's picture full screen behind the page (Netflix style).</summary>
+    /// <summary>Gets or sets a value indicating whether TV and web title pages show the title's picture full screen behind the page (Netflix style).</summary>
     public bool DetailsBackdrop { get; set; } = true;
 
     // ---- Wide panel (phase 4) ----
