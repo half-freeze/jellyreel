@@ -131,9 +131,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how long after the banner appears its clip plays, in milliseconds.</summary>
     public int PreviewBannerDelayMs { get; set; } = 3000;
 
-    // ---- Phase 5: preview clips, made at night ----
+    // ---- Phase 5: preview clips, made at the time the user chooses ----
 
-    /// <summary>Gets or sets a value indicating whether JellyReel makes preview clips at night.</summary>
+    /// <summary>Gets or sets a value indicating whether JellyReel makes preview clips (at the clip-making time).</summary>
     public bool ClipsEnabled { get; set; }
 
     /// <summary>Gets or sets the folder the clips are saved in (put it on the big hard disk, not the system disk).</summary>

@@ -291,12 +291,12 @@
                 </div>
 
                 <div class="verticalSection jr-tab" data-jr-tab="clips">
-                    <h3 class="sectionTitle">Preview clips (made at night)</h3>
-                    <div class="fieldDescription" style="margin-bottom:1em;">JellyReel cuts a 25-30 second clip from each movie (and from episode 1 of each series) with Jellyfin's own ffmpeg: one clip at a time, at the lowest priority, only inside the clip-making time you choose, and never while a Jellyfin backup, Intro Skipper or another heavy task is running. Clips are 720p with stereo sound, about 4-6 MB each. You choose when (any time of day); it works at most 4 hours per time. The TV plays them in phase 6.</div>
+                    <h3 class="sectionTitle">Preview clips (made at the time you choose)</h3>
+                    <div class="fieldDescription" style="margin-bottom:1em;">JellyReel cuts a 25-30 second clip from each movie (and from episode 1 of each series) with Jellyfin's own ffmpeg: one clip at a time, at the lowest priority, only inside the clip-making time you choose, and never while a Jellyfin backup, Intro Skipper or another heavy task is running. Clips are 720p with stereo sound, about 4-6 MB each. You choose when (any time of day, morning, afternoon or night); it works at most 4 hours per time. The TV plays them (TV previews tab).</div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="ClipsEnabled" />
-                            <span>Make preview clips at night</span>
+                            <span>Make preview clips</span>
                         </label>
                     </div>
                     <div class="inputContainer">
@@ -314,7 +314,7 @@
                     <div class="inputContainer">
                         <label for="ClipPriorityPaths" style="display:block;margin-bottom:0.3em;">Do these folders first, one per line (optional)</label>
                         <textarea id="ClipPriorityPaths" rows="2" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.5em;font:inherit;" placeholder="/mnt/movies"></textarea>
-                        <div class="fieldDescription">Titles in these folders get their clips before the rest. Within each group the most recently added titles always come first, so new downloads get a clip on the first night.</div>
+                        <div class="fieldDescription">Titles in these folders get their clips before the rest. Within each group the most recently added titles always come first, so new downloads get a clip at the next clip-making time.</div>
                         <div class="fieldDescription">To skip one movie or series, add the tag <b>jellyreel-nopreview</b> to it: open the title, ⋮ → Edit metadata → Tags → +.</div>
                     </div>
                     <div class="inputContainer">
@@ -389,7 +389,7 @@
 
                 <div class="verticalSection jr-tab" data-jr-tab="cliplist">
                     <h3 class="sectionTitle">Clip list</h3>
-                    <div class="fieldDescription" style="margin-bottom:0.8em;">Every clip JellyReel has made. <b>▶</b> plays it here. <b>Keep</b> protects a clip: "Delete all" and "Delete these clips" leave it alone and it is not remade. <b>Delete</b> removes the clip; it is made again on a coming night unless you also tick "never make one again".</div>
+                    <div class="fieldDescription" style="margin-bottom:0.8em;">Every clip JellyReel has made. <b>▶</b> plays it here. <b>Keep</b> protects a clip: "Delete all" and "Delete these clips" leave it alone and it is not remade. <b>Delete</b> removes the clip; it is made again at the next clip-making time unless you also tick "never make one again".</div>
                     <div style="display:flex;flex-wrap:wrap;gap:0.6em;align-items:center;margin-bottom:0.8em;">
                         <input type="search" id="jrClipSearch" placeholder="Search titles..." autocomplete="off" style="flex:1 1 220px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:inherit;padding:0.5em 0.8em;font:inherit;" />
                         <label>Show:
@@ -627,7 +627,7 @@
             if (act === 'play') {
                 var video = document.querySelector('#jrClipVideo');
                 document.querySelector('#jrClipPlayerTitle').textContent = b.getAttribute('data-name');
-                video.src = ApiClient.getUrl('JellyReel/Clip/' + id, { api_key: ApiClient.accessToken() });
+                video.src = ApiClient.getUrl('JellyReel/Clip/' + id, { ApiKey: ApiClient.accessToken() });
                 document.querySelector('#jrClipPlayer').style.display = 'block';
                 try { video.play(); } catch (err) { }
                 window.scrollTo(0, 0);
@@ -638,7 +638,7 @@
             } else if (act === 'delete') {
                 var name = b.getAttribute('data-name');
                 if (!confirm('Delete the clip of "' + name + '"?')) { return; }
-                var never = confirm('Never make a clip for "' + name + '" again?\n\nOK = never again (you can undo under Show: Skipped)\nCancel = a new clip is made on a coming night');
+                var never = confirm('Never make a clip for "' + name + '" again?\n\nOK = never again (you can undo under Show: Skipped)\nCancel = a new clip is made at the next clip-making time');
                 jrListAction('JellyReel/Clips/Item/' + id + '/Delete', { neverAgain: never }, jrClipStatus);
             }
         });
@@ -714,7 +714,7 @@
                 if (ov) { ov.textContent = s.ok ? ' · ' + s.made + ' made, ' + jrSize(s.totalBytes) : ' · not set up'; }
                 Array.prototype.forEach.call(box.querySelectorAll('.jrClipDeleteLib'), function (b) {
                     b.addEventListener('click', function () {
-                        if (!confirm('Delete all clips of ' + b.getAttribute('data-name') + '? They are made again on the next nights.')) { return; }
+                        if (!confirm('Delete all clips of ' + b.getAttribute('data-name') + '? They are made again at the next clip-making times.')) { return; }
                         jrClipPost('JellyReel/Clips/Delete', { libraryId: b.getAttribute('data-id') });
                     });
                 });
@@ -738,7 +738,7 @@
         document.querySelector('#btnClipTest').addEventListener('click', function () { jrClipPost('JellyReel/Clips/MakeTest'); });
         document.querySelector('#btnClipRebuild').addEventListener('click', function () { jrClipPost('JellyReel/Clips/RebuildIndex'); });
         document.querySelector('#btnClipDeleteAll').addEventListener('click', function () {
-            if (!confirm('Delete ALL preview clips? They are made again on the next nights.')) { return; }
+            if (!confirm('Delete ALL preview clips? They are made again at the next clip-making times.')) { return; }
             jrClipPost('JellyReel/Clips/Delete');
         });
 

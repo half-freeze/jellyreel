@@ -254,7 +254,8 @@
 
     function clipUrl(id) {
       var a = api();
-      return a.getUrl('JellyReel/Clip/' + id, { api_key: a.accessToken() });
+      // "ApiKey": Jellyfin 12 ignores the old "api_key" unless legacy sign-in is switched on.
+      return a.getUrl('JellyReel/Clip/' + id, { ApiKey: a.accessToken() });
     }
 
     function stop(owner) {
@@ -731,12 +732,27 @@
 
     // Jellyfin's Home rows: every visible element directly inside the rows container
     // (Jellyfin's own rows and those added by plugins such as Home Screen Sections).
+    // Plugins such as Home Screen Sections can wrap their rows in an extra box, so the rows are
+    // found at any depth: every row section that is not inside another row (0.5.x-0.7.0 only
+    // looked at direct children, saw one wrapper and kept placing the row at the top).
     function rows(container) {
-      return Array.prototype.filter.call(container.children, function (n) {
-        if (!n.classList || n.classList.contains('jr-collections')) { return false; }
-        if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.hidden) { return false; }
-        return n.offsetHeight > 0 || n.classList.contains('verticalSection');
-      });
+      var all = container.querySelectorAll('.verticalSection, .homeSection, [class*="section"]');
+      var list = [];
+      for (var i = 0; i < all.length; i++) {
+        var n = all[i];
+        if (n.classList.contains('jr-collections') || n.closest('.jr-collections')) { continue; }
+        if (!/(^|\s)(verticalSection|homeSection|section\d+)(\s|$)/.test(n.className)) { continue; }
+        if (n.hidden) { continue; }
+        var parentRow = n.parentNode && n.parentNode.closest ? n.parentNode.closest('.verticalSection, .homeSection') : null;
+        if (parentRow && container.contains(parentRow)) { continue; } // a row inside a row
+        list.push(n);
+      }
+      if (!list.length) {
+        list = Array.prototype.filter.call(container.children, function (n) {
+          return n.classList && !n.classList.contains('jr-collections') && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE' && !n.hidden;
+        });
+      }
+      return list;
     }
 
     function place(section, container) {
@@ -747,8 +763,17 @@
         return;
       }
       var list = rows(container);
-      var at = Math.floor(Math.random() * (list.length + 1));
-      container.insertBefore(section, list[at] || null);
+      if (!list.length) { container.appendChild(section); return; }
+      // A random place among the rows, but never straight under the genre boxes (that is what
+      // the "Always under the genre boxes" option is for): before row 2, 3, ... or after the last.
+      var at = list.length === 1 ? 1 : 1 + Math.floor(Math.random() * list.length);
+      if (at >= list.length) {
+        var last = list[list.length - 1];
+        last.parentNode.insertBefore(section, last.nextSibling);
+      } else {
+        list[at].parentNode.insertBefore(section, list[at]);
+      }
+      log('collections: placed at row ' + at + ' of ' + list.length);
     }
 
     function stopWatching() {
@@ -800,6 +825,10 @@
             }, 1000);
           });
           watcher.observe(container, { childList: true });
+          // Also watch the box the row was put in, when that is a wrapper inside the container.
+          if (section.parentNode && section.parentNode !== container) {
+            watcher.observe(section.parentNode, { childList: true });
+          }
         }
       }, function (err) {
         log('collections: could not load', err);

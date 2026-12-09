@@ -230,7 +230,7 @@ public class JellyReelController : ControllerBase
     public ActionResult UnskipClip([FromRoute] string itemId)
         => Ok(new { message = _clips.Unskip(itemId) });
 
-    /// <summary>Makes one clip now, outside the night window, to test the settings.</summary>
+    /// <summary>Makes one clip now, outside the clip-making time, to test the settings.</summary>
     /// <returns>A short message; the result shows in the summary when it is done.</returns>
     [HttpPost("Clips/MakeTest")]
     [Authorize(Policy = Policies.RequiresElevation)]

@@ -4,6 +4,12 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.7.1 - 2026-12-09
+
+- Fixed: clips did not play (on the TV and with ▶ in the Clip list). JellyReel passed the sign-in key the old way (`api_key`), which Jellyfin 12 ignores unless legacy sign-in is switched on; it now uses `ApiKey`.
+- Fixed: the collection row still always appeared right under the genre boxes. With Home Screen Sections the Home rows sit inside an extra box, so JellyReel saw only one row. It now finds the rows at any depth and puts the collection row at a random place among them (never directly under the genre boxes; choose "Always under the genre boxes" for that).
+- Changed: wording now that clips can be made at any time of day: the tab is "Preview clips (made at the time you choose)", the switch is "Make preview clips", and messages say "at the next clip-making time" instead of "night".
+
 ## 0.7.0 - 2026-12-09
 
 - New: phase 6, preview clips on the TV. When a card stays focused, its clip plays inside the focus panel after 2.5 seconds, under the title and synopsis; the home banner plays its clip after 3 seconds (and does not change title while it plays). With sound, which can be switched off. Only one clip plays at a time, and it stops the moment focus moves, the page changes or the app goes to the background; the TV's video memory is freed straight away. Titles without a clip just show their picture, and the TV asks once per title whether a clip exists, so it never requests a missing one. Web and phones never play clips. New "TV previews" tab: on/off, sound, panel, banner, and both delays.

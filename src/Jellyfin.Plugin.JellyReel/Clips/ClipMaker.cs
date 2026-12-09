@@ -62,7 +62,7 @@ public sealed class ClipMaker : IDisposable
     /// <summary>Gets a value indicating whether a run is going on now.</summary>
     public bool IsRunning => _runningSince.HasValue;
 
-    // ------------------------------------------------------------------ the night run
+    // ------------------------------------------------------------------ the clip-making run
 
     /// <summary>
     /// Makes clips for titles that do not have one yet, one at a time, until everything is done,
@@ -238,7 +238,7 @@ public sealed class ClipMaker : IDisposable
         }
 
         // Titles in the priority folders first; within each group the most recently added first,
-        // so new downloads get their clip on the first night after they arrive.
+        // so new downloads get their clip at the first clip-making time after they arrive.
         var ordered = candidates
             .GroupBy(x => x.Title.Id)
             .Select(g => g.First())
@@ -968,7 +968,7 @@ public sealed class ClipMaker : IDisposable
             SaveIndex(folder, index);
             return neverAgain
                 ? "Deleted. No clip will be made for " + name + " again (undo under Show: Skipped)."
-                : "Deleted. A new clip for " + name + " is made on a coming night.";
+                : "Deleted. A new clip for " + name + " is made at the next clip-making time.";
         }
     }
 
@@ -1018,7 +1018,7 @@ public sealed class ClipMaker : IDisposable
             SaveIndex(folder, index);
         }
 
-        return "Allowed again. Its clip is made on a coming night.";
+        return "Allowed again. Its clip is made at the next clip-making time.";
     }
 
     private static string NormaliseId(string id)

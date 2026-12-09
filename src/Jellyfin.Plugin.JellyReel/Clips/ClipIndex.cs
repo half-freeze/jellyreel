@@ -49,7 +49,7 @@ public class ClipEntry
 }
 
 /// <summary>
-/// What the last night's run did, shown on the settings page.
+/// What the last run did, shown on the settings page.
 /// </summary>
 public class ClipRunInfo
 {
@@ -77,7 +77,7 @@ public class ClipRunInfo
 
 /// <summary>
 /// The clip index: a small JSON file in the clip folder listing every clip and where it came from.
-/// It lets each night skip titles that already have a clip, so after the first batch only new
+/// It lets each run skip titles that already have a clip, so after the first batch only new
 /// titles are processed.
 /// </summary>
 public class ClipIndex

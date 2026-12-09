@@ -79,6 +79,8 @@ Also check:
 - Clip making must not overlap heavy Jellyfin tasks (backups, Intro Skipper, trickplay, scans): keep `ClipWaitForTasks` and `BusyTask()` working.
 - Never run ffmpeg without the 3-minute limit, the lowest priority and one clip at a time; never outside the night window from the scheduled task. Playback always comes first.
 - Clip serving (`/JellyReel/Clip/...`) is called often: no disk writes or folder write-tests there.
+- Media URLs that a `<video>` loads cannot send headers: pass the token as `ApiKey=` (Jellyfin 12 ignores the old `api_key` unless legacy sign-in is on).
+- Home rows can sit inside a plugin's wrapper box (Home Screen Sections): find rows at any depth, not only direct children of `.homeSectionsContainer`.
 - Never recolour all links (`a { color: ... }`): Jellyfin draws many buttons as links, and their text disappears.
 - Never change the plugin ID in `Plugin.cs`.
 - Fetch titles through the signed-in user's account (`ApiClient`), so parental limits and hidden libraries are respected.
