@@ -101,7 +101,13 @@ public class JellyReelController : ControllerBase
             panelShowSynopsis = c?.PanelShowSynopsis ?? true,
             hideCardTitlesTv = c?.HideCardTitlesTv ?? false,
             tvCardSize = c?.TvCardSize ?? "default",
-            clipsEnabled = (c?.Enabled ?? false) && (c?.ClipsEnabled ?? false)
+            clipsEnabled = (c?.Enabled ?? false) && (c?.ClipsEnabled ?? false),
+            previewsEnabled = c?.PreviewsEnabled ?? false,
+            previewSound = c?.PreviewSound ?? true,
+            previewPanel = c?.PreviewPanel ?? true,
+            previewBanner = c?.PreviewBanner ?? true,
+            previewPanelDelayMs = c?.PreviewPanelDelayMs ?? 2500,
+            previewBannerDelayMs = c?.PreviewBannerDelayMs ?? 3000
         });
     }
 
@@ -178,6 +184,51 @@ public class JellyReelController : ControllerBase
     [Authorize(Policy = Policies.RequiresElevation)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult RebuildClipIndex() => Ok(new { message = _clips.RebuildIndex() });
+
+    /// <summary>Lists clips for the settings page (search and paging).</summary>
+    /// <param name="search">Part of a title's name.</param>
+    /// <param name="status">all, ok, failed, kept or skipped.</param>
+    /// <param name="start">First row.</param>
+    /// <param name="limit">Rows per page (max 200).</param>
+    /// <returns>The page.</returns>
+    [HttpGet("Clips/List")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    [Produces(MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult ListClips([FromQuery] string? search, [FromQuery] string? status, [FromQuery] int start = 0, [FromQuery] int limit = 50)
+    {
+        Response.Headers.CacheControl = "no-cache";
+        return Ok(_clips.List(search, status, start, limit));
+    }
+
+    /// <summary>Deletes one title's clip.</summary>
+    /// <param name="itemId">The title's id.</param>
+    /// <param name="neverAgain">Never make a clip for it again.</param>
+    /// <returns>A short message.</returns>
+    [HttpPost("Clips/Item/{itemId}/Delete")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult DeleteOneClip([FromRoute] string itemId, [FromQuery] bool neverAgain = false)
+        => Ok(new { message = _clips.DeleteOne(itemId, neverAgain) });
+
+    /// <summary>Keeps (or stops keeping) one clip.</summary>
+    /// <param name="itemId">The title's id.</param>
+    /// <param name="keep">Keep it.</param>
+    /// <returns>A short message.</returns>
+    [HttpPost("Clips/Item/{itemId}/Keep")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult KeepClip([FromRoute] string itemId, [FromQuery] bool keep = true)
+        => Ok(new { message = _clips.SetKeep(itemId, keep) });
+
+    /// <summary>Takes a title off the skip list.</summary>
+    /// <param name="itemId">The title's id.</param>
+    /// <returns>A short message.</returns>
+    [HttpPost("Clips/Item/{itemId}/Unskip")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult UnskipClip([FromRoute] string itemId)
+        => Ok(new { message = _clips.Unskip(itemId) });
 
     /// <summary>Makes one clip now, outside the night window, to test the settings.</summary>
     /// <returns>A short message; the result shows in the summary when it is done.</returns>

@@ -6,9 +6,9 @@
 
 JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's files or the apps on your TV and phone, so Jellyfin updates install as usual. If anything goes wrong, switch JellyReel off from the Dashboard and Jellyfin looks stock again.
 
-> **Status: 0.6.0 (phases 1-5 of 6), testing.** Preview clips are made from this version; the TV plays them from phase 6. The images below are **mockups** of the finished design; they do not yet show the genre and collection rows. Real screenshots will replace them as each phase is tested.
+> **Status: 0.7.0 (all 6 phases), testing.** The TV now plays the preview clips in the focus panel and the home banner. The images below are **mockups** of the finished design; they do not yet show the genre and collection rows. Real screenshots will replace them as each phase is tested.
 
-**Contents:** [What it looks like](#what-it-looks-like) · [Install](#install) · [Set up JellyReel](#set-up-jellyreel) · [Preview clips](#preview-clips) · [Features](#features) · [Which apps](#which-apps-get-jellyreel) · [Other plugins](#requirements-and-other-plugins) · [All settings](#settings) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
+**Contents:** [What it looks like](#what-it-looks-like) · [Install](#install) · [Set up JellyReel](#set-up-jellyreel) · [Preview clips](#preview-clips) · [Clip list](#clip-list) · [Features](#features) · [Which apps](#which-apps-get-jellyreel) · [Other plugins](#requirements-and-other-plugins) · [All settings](#settings) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
 
 ---
 
@@ -16,13 +16,13 @@ JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's 
 
 ### TV: home screen
 
-At the top of Home, a large banner shows a random title, with Play and More Info. From phase 6, its preview clip starts after about 3 seconds.
+At the top of Home, a large banner shows a random title, with Play and More Info. Its preview clip starts after about 3 seconds (once the clip maker has made it).
 
 ![TV home screen with the large banner](docs/images/tv-home-banner.svg)
 
 ### TV: browsing a row
 
-When focus rests on a card for a moment, it opens into a panel about half the screen wide, with its synopsis underneath; the cards to its right slide over. From phase 6, its preview clip starts after 2.5 seconds. Posters sit about 8 px apart.
+When focus rests on a card for a moment, it opens into a panel about half the screen wide, with its synopsis underneath; the cards to its right slide over. Its preview clip starts after 2.5 seconds. Posters sit about 8 px apart.
 
 ![TV row with the wide focused panel](docs/images/tv-home-row.svg)
 
@@ -93,16 +93,17 @@ JellyReel works straight after installing, with sensible defaults. This section 
 2. Click the **☰ menu** (top-left) → **Dashboard**.
 3. In the left-side menu, under **Plugins**, click **JellyReel**.
    (Or: **Dashboard → Plugins**, click **JellyReel**, then **Settings**.)
-4. Change what you want, then click **Save** at the very bottom of the page.
-5. Reopen the apps to see the change (see [Step 5: Reopen the apps](#step-5-reopen-the-apps)).
+4. The page has **tabs down the left side**: **Overview** (what is on or off; click a card to jump to it), **General & devices**, **Theme**, **Home banner**, **Genre boxes**, **Collection boxes**, **Title pages**, **Wide panel & TV cards**, **TV previews**, **Preview clips**, **Clip list**, and **Help & releases**. The **Search settings** box at the top finds any setting across all tabs.
+5. Change what you want, then click **Save settings** (the round button that stays at the bottom of the screen).
+6. Reopen the apps to see the change (see [Step 5: Reopen the apps](#step-5-reopen-the-apps)).
 
-### 1. General and devices
+### 1. General and devices (tab: General & devices)
 
 - **Enable JellyReel**: the master switch. Untick it to switch everything off without uninstalling.
 - **Safe mode**: JellyReel stays installed but does nothing. Use it to check whether a problem comes from JellyReel.
 - **TV apps / Web browsers / Phone apps**: switch JellyReel on or off for each kind of device. For example, untick **Phone apps** to keep phones stock.
 
-### 2. Theme and card size
+### 2. Theme and card size (tabs: Theme, Wide panel & TV cards)
 
 - **Use the JellyReel theme**: Jellyfin's blue and purple, tight spacing and a clear focus outline.
 - **Main colour / Second colour**: leave the defaults (`#00A4DC`, `#AA5CC3`) for Jellyfin's own colours.
@@ -111,7 +112,7 @@ JellyReel works straight after installing, with sensible defaults. This section 
 
 If you also have a theme pasted in **Dashboard → General → Custom CSS** (ElegantFin, JellyFlix and similar), JellyReel wins where both style the same thing. Once you are happy with JellyReel, remove the other theme from Custom CSS.
 
-### 3. Home banner
+### 3. Home banner (tab: Home banner)
 
 The large picture at the top of Home with a random title, **Play** and **More Info**.
 
@@ -120,7 +121,7 @@ The large picture at the top of Home with a random title, **Play** and **More In
 - **Change title every N seconds**: `0` keeps one title per visit.
 - **Libraries the banner picks its random title from**: tick only the libraries you want in the banner, for example tick **Movies** and **Shows** to keep **Recordings** out. Leave all unticked to use every movie and show library. This only affects the banner.
 
-### 4. Genre boxes
+### 4. Genre boxes (tab: Genre boxes)
 
 A row of boxes under the banner, each a genre from your own library (including genres you added yourself), in a new random order each visit. Choosing a box opens that genre.
 
@@ -128,7 +129,7 @@ A row of boxes under the banner, each a genre from your own library (including g
 - **Number of genre boxes**: 1 to 10 (default 6).
 - **Show a picture in each box**: a picture from a random title in that genre.
 
-### 5. Collection boxes
+### 5. Collection boxes (tab: Collection boxes)
 
 A separate row of your collections (box sets), never mixed with the genre boxes. Hidden when the server has no collections. Choosing a box opens the collection.
 
@@ -139,13 +140,13 @@ A separate row of your collections (box sets), never mixed with the genre boxes.
 
 Tip: a collection with an empty poster box on its own page has no picture in Jellyfin. To add one: open the collection, **⋮ → Edit Images**, click the **search** icon next to **Primary** (or **Backdrop**) and pick a picture.
 
-### 6. Title pages
+### 6. Title pages (tab: Title pages)
 
 - **Episode list with season buttons**: series pages list the episodes directly, with a button per season, instead of a "Seasons" row.
 - **Hide the poster box on title pages**: the page leads with the picture and the text starts at the left edge (TV and web).
 - **TV: full-screen picture behind title pages**: Netflix style; the title's picture fills the screen behind the name, buttons and synopsis.
 
-### 7. Wide panel (TV focus, web hover)
+### 7. Wide panel (tab: Wide panel & TV cards)
 
 When focus (TV) or the mouse (web) rests on a card, it opens into a bigger panel with the title, details and synopsis.
 
@@ -155,9 +156,21 @@ When focus (TV) or the mouse (web) rests on a card, it opens into a bigger panel
 - **Hide titles under cards on TV rows**: the panel shows the title instead, like Netflix.
 - **TV: open after focus stays** (default 300 ms) and **Web: open after the mouse rests** (default 500 ms): raise these if the panel opens too eagerly while scrolling.
 
-### 8. Preview clips
+### 8. Preview clips (tab: Preview clips)
 
-Short clips cut from your own movies and series at night, played on the TV from phase 6. They are **off** until you choose a folder for them. See [Preview clips](#preview-clips) below for where they are stored and how to set them up.
+Short clips cut from your own movies and series at the time you choose. They are **off** until you choose a folder for them. See [Preview clips](#preview-clips) below for where they are stored and how to set them up, and [Clip list](#clip-list) to see, play, keep or delete them.
+
+### 9. TV previews (tab: TV previews)
+
+Once clips exist, the TV plays them, Netflix-style:
+
+- **Play preview clips on the TV**: on or off. Web and phones never play clips.
+- **With sound**: untick for silent previews. (If a TV refuses to start sound by itself, JellyReel plays that clip silently.)
+- **In the focus panel**: the clip starts when a card stays focused (default **2.5 seconds** after focus lands), under the title and synopsis.
+- **In the home banner**: the banner's clip starts after **3 seconds**. The banner does not change title while its clip plays.
+- **Panel / Banner delays**: how long to wait, in milliseconds.
+
+Only one clip plays at a time. It stops the moment focus moves, the page changes or the app goes to the background, and the TV's video memory is freed straight away. Titles that have no clip yet just show their picture.
 
 ---
 
@@ -175,7 +188,7 @@ Short clips cut from your own movies and series at night, played on the TV from 
 | Bigger TV cards: about two rows on screen | ✅ | — | — | **4** |
 | Wide focus panel with synopsis | On remote focus (portrait posters open into a landscape picture; details inside the picture) | On mouse hover (portrait posters get an enlarged portrait panel) | — | **4** |
 | Preview clip maker (runs at night, see [Preview clips](#preview-clips)) | Server side | | | **5** |
-| Preview clips in the panel and banner, with sound | ✅ | — | — | 6 |
+| Preview clips in the panel and banner, with sound (see [TV previews](#9-tv-previews-tab-tv-previews)) | ✅ | — | — | **6** |
 
 Each family member only sees titles their own Jellyfin account may see; parental limits and hidden libraries are respected.
 
@@ -277,9 +290,15 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | Make preview clips at night | Switches the clip maker on (see [Preview clips](#preview-clips)) | Off |
 | Clip folder | Folder on the hard disk for the clips; not inside a library folder | (empty) |
 | Libraries to make clips for | Only ticked libraries get clips; none ticked = no clips | None |
-| Folders that never get clips | One per line, for example `/mnt/remote_media` | (empty) |
+| Do these folders first | Optional. One per line; titles there get clips before the rest (newest first within each group) | (empty) |
+| Folders that never get clips | Optional. One per line; only needed for a folder inside a ticked library (unticked libraries are skipped already) | (empty) |
+| Pause while these Jellyfin tasks run | Words from task names, one per line; clip making waits while such a task runs | backup, intro, credit, segment, trickplay, chapter, keyframe, scan media library |
 | Clip length | 25 to 30 seconds | 28 |
-| Night window | Start and stop hour, server time | 2 to 6 |
+| Play preview clips on the TV | TV only; clips play in the panel and banner | On |
+| With sound | Previews play with sound | On |
+| In the focus panel / In the home banner | Where clips play | Both on |
+| Panel / Banner clip delay | Wait before the clip starts, in ms (panel: counted from focus) | 2500 / 3000 |
+| Clip-making time | From / to, any time of day in server time (for example 02:00 to 04:00, or 12:00 to 14:00). Clip making works at most 4 hours per time, however long you set it | 02:00 to 06:00 |
 | Size limit | All clips together, in GB | 20 |
 | Stop below free space | Free space that must stay on the clip disk, in GB | 50 |
 
@@ -293,10 +312,11 @@ From 0.6.0 JellyReel can cut a short preview clip from each movie and series. It
 
 ### What it does
 
-- Every night between **02:00 and 06:00** (you can change the hours) it makes **one clip at a time**, 25-30 seconds long, 720p with stereo sound (about 4-6 MB each).
+- Every day at the **clip-making time you choose** (02:00 to 06:00 unless you change it; any time of day works, for example 02:00 to 04:00 or 12:00 to 14:00 when nobody watches) it makes **one clip at a time**, 25-30 seconds long, 720p with stereo sound (about 4-6 MB each).
+- It works **at most 4 hours per clip-making time**, however long you set it, so Jellyfin is never busy with it for long. Only the time spent making clips counts, not time spent waiting for other tasks.
 - Movies: the clip starts about 12% into the film, after the opening titles. Series: from season 1 episode 1, about 20% in.
 - It uses the ffmpeg that comes with Jellyfin, at the **lowest priority**, so playback always comes first. A clip that takes longer than 3 minutes is stopped and tried once more on a later night.
-- It **waits while Intro Skipper is scanning**, so the two never run at the same time.
+- It **waits while a Jellyfin backup, Intro Skipper, trickplay, chapter images or a library scan is running**, and carries on when they end. You can change that list (setting **Pause while these Jellyfin tasks run**). Backups made outside Jellyfin (for example Proxmox or TrueNAS backups at night) cannot be seen by Jellyfin: set the night window so it does not overlap them.
 - After the first nights, only **new titles** are processed. A replaced video file gets a new clip; a deleted title's clip is deleted.
 - It stops when the clips reach the **size limit** (20 GB by default) or the clip disk has **less than 50 GB free**.
 
@@ -309,6 +329,8 @@ Clips go into **one folder that you choose**, not next to the movies and not wit
 - **Where they should go:** a new folder on the **same big hard disk as your movies, next to the movie folder**. For example, if your movies are in `/mnt/movies`:
   - ✅ `/mnt/jellyreel-clips` (next to it, on the same disk)
   - ❌ `/mnt/movies/clips` (inside the library)
+
+**Careful when the movie folder is a mount point** (common in Proxmox LXCs and Docker): if `/mnt/movies` is the hard disk mounted into Jellyfin's container, a new folder `/mnt/jellyreel-clips` would be on the container's **own system disk**, not on the hard disk. Check with `df -h /mnt/movies /mnt/jellyreel-clips` in Jellyfin's console: both lines must show the same big disk. If they don't, give the clips their own mount from the hard disk (see the Proxmox LXC steps below).
 
 All clips sit flat in that folder, named by Jellyfin's ID of each title (for example `3f2a...c1.mp4`), with one small index file, `jellyreel-clips.json`, that records which clip belongs to which title. With the default limit they use at most 20 GB.
 
@@ -324,7 +346,17 @@ Use the path as **Jellyfin** sees it (inside its container or LXC, if it runs in
 
 The folder must exist and Jellyfin's user must be allowed to write in it. Pick the way Jellyfin is installed:
 
-- **Jellyfin in a Proxmox LXC (for example a community-scripts install):** Proxmox web page → click the Jellyfin container → **Console** → sign in, then type (change the path to yours):
+- **Jellyfin in a Proxmox LXC whose movie folder is a mount point** (Proxmox → the container → **Resources** shows a line like `Mount Point (mp0)  /mnt/pve/<storage>/data/movies,mp=/mnt/movies`):
+  1. Proxmox → click the node (for example **pve**) → **Shell**, and create the clip folder next to the movie folder on the host (use your own path from the Resources line):
+     ```
+     mkdir -p /mnt/pve/<storage>/data/jellyreel-clips
+     ```
+  2. In the same Shell, add it to the container as the next free mount point (here the container is 101 and `mp3` is free; Proxmox's **Add → Mount Point** button cannot do this for an existing folder):
+     ```
+     pct set 101 -mp3 /mnt/pve/<storage>/data/jellyreel-clips,mp=/mnt/jellyreel-clips
+     ```
+  3. Restart the container (the container → **Reboot**; Jellyfin is away for about a minute), then type `/mnt/jellyreel-clips` as the clip folder.
+- **Jellyfin in a Proxmox LXC where the hard disk is already a normal folder inside the container:** Proxmox web page → click the Jellyfin container → **Console** → sign in, then type (change the path to yours):
   ```
   mkdir -p /mnt/jellyreel-clips
   chown jellyfin:jellyfin /mnt/jellyreel-clips
@@ -337,18 +369,29 @@ The folder must exist and Jellyfin's user must be allowed to write in it. Pick t
 ### Set it up
 
 1. Create the clip folder as above.
-2. **☰ menu → Dashboard → JellyReel**, scroll to **Preview clips (made at night)**.
+2. **☰ menu → Dashboard → JellyReel**, click the **Preview clips** tab on the left.
 3. Tick **Make preview clips at night**, type the folder's path into **Clip folder**.
 4. Under **Libraries to make clips for**, tick the libraries you want. Leave remote or network libraries unticked.
-5. If some folders must never get clips (for example a remote library), add them under **Folders that never get clips**, one per line.
+5. Optional: if a folder **inside a ticked library** must never get clips, add it under **Folders that never get clips**, one per line. Libraries you leave unticked are skipped already. The library list comes from Jellyfin itself; a new library shows up here automatically, unticked.
 6. Click **Save** at the bottom.
 7. Click **Make one test clip now**, wait up to 3 minutes, then click **Refresh summary**. You should see **Clips made: 1**.
 
-The summary box shows the space used and free, clips made / still to make / failed / excluded, the size per library, the last night's run and recent failures. **Rebuild index** tidies up after files were moved or deleted by hand; **Delete these** (per library) and **Delete all clips** free the space; clips are made again on the next nights.
+The summary box shows the space used and free, clips made / still to make / failed / excluded, the size per library, the last night's run and recent failures. **Rebuild index** tidies up after files were moved or deleted by hand; **Delete these clips** (next to each library) and **Delete all clips** free the space; clips are made again on the next nights.
+
+### Clip list
+
+**☰ menu → Dashboard → JellyReel → Clip list** (tab on the left) shows every clip, newest first, 50 per page:
+
+- **Search titles…** finds a title by name; **Show** picks All, Made, Failed, Kept or Skipped.
+- **▶** plays the clip right on the page, so you can check it.
+- **☆ Keep** protects a clip: **Delete all clips** and **Delete these clips** leave it alone, and it is not remade even if the video file changes. Click **★ Kept** to undo.
+- **Delete** removes the clip. A second question asks whether to **never make one again** for that title (OK) or to make a new one on a coming night (Cancel). Titles you never want clips for are listed under **Show: Skipped**, with **Allow again** to undo.
+
+**Order:** clips are made for all ticked libraries together, **most recently added first**, so a new download gets its clip on the first night. To put some folders ahead of the rest, list them under **Do these folders first** in the **Preview clips** tab (for example `/mnt/movies` before `/mnt/tv`).
 
 To keep **one movie or series** without a clip: open it, **⋮ → Edit metadata**, under **Tags** click **+**, type `jellyreel-nopreview`, then **Save**.
 
-The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make preview clips**. It checks every hour and only works inside the night window, so you never need to change its schedule; change the hours in JellyReel's settings instead.
+The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make preview clips**. It checks every 15 minutes and only works inside the clip-making time (at most 4 hours per time), so you never need to change its schedule; change the hours in JellyReel's settings instead.
 
 ---
 
@@ -380,9 +423,13 @@ The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make previ
 
 **TV title pages look dark or faded with no picture (0.5.4 and earlier).** Update to 0.6.0 or later, which draws the title's picture full screen. If a title still has no picture, it has no backdrop in Jellyfin: add one with **⋮ → Edit Images** on a computer.
 
+**The TV shows no preview clip.** Check: **TV previews** tab → **Play preview clips on the TV** is ticked; the title has a clip (**Clip list** tab, search for it; new titles get theirs at the next clip-making time); the **Wide panel** (for cards) or **Home banner** is on. Then fully close and reopen the TV app.
+
+**The preview plays without sound.** Some TVs refuse to start sound on their own; JellyReel then plays the clip silently rather than not at all. Check **With sound** is ticked and the TV is not muted.
+
 **Clip summary says "Not ready".** The message says why: no folder set, the folder is inside a library, or Jellyfin cannot write there. Jellyfin runs as its own user (`jellyfin`), so that user needs write access to the folder (on Linux: `chown -R jellyfin:jellyfin /path/to/folder`, run on the Jellyfin server).
 
-**No clips are made at night.** Check that **Make preview clips at night** is ticked, at least one library is ticked, and the hours are right (server time). The summary's **Last run** line says why the last run stopped (window ended, size limit, low disk, nothing to do).
+**No clips are made at night.** Check that **Make preview clips at night** is ticked, at least one library is ticked, and the **Clip-making time** is right (server time). If the summary says **4 hours of clip making reached**, the rest continue at the next clip-making time. The summary's **Last run** line says why the last run stopped (window ended, size limit, low disk, nothing to do).
 
 **Some clips failed.** **Recent failures** shows the reason. Failed titles are tried once more on a later night; **Rebuild index** lets every failed title try again.
 
@@ -408,18 +455,18 @@ The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make previ
 - **On the server**, JellyReel adds a settings page and a small address (`/JellyReel/...`) that sends its script and theme files.
 - **File Transformation** adds one script tag to Jellyfin's page as it is sent to each app, in memory. No file on disk changes.
 - **In each app**, the script checks which device it runs on (TV, web or phone) and loads only that device's layout. Web and phone never load video code.
-- **Preview clips:** a scheduled task cuts a short 720p preview from each title at night with Jellyfin's own ffmpeg, one at a time at the lowest priority, and records it in a small index file in the clip folder. The clips are served at `/JellyReel/Clip/<id>` to signed-in users only. From phase 6 only the TV plays them.
+- **Preview clips:** a scheduled task cuts a short 720p preview from each title at night with Jellyfin's own ffmpeg, one at a time at the lowest priority, and records it in a small index file in the clip folder. The clips are served at `/JellyReel/Clip/<id>` to signed-in users only, and only the TV plays them: after a short wait one `<video>` is placed under the panel's or banner's text, and removed as soon as focus moves.
 
 ---
 
 ## Roadmap
 
 1. ✅ **Phase 1**: plugin base, settings, device detection, theme
-2. ✅ **Phase 2**: home banner with a random title, genre boxes and collection boxes (the TV preview clip in the banner comes with phase 6)
+2. ✅ **Phase 2**: home banner with a random title, genre boxes and collection boxes
 3. ✅ **Phase 3**: series page with season buttons and episode list; poster box hidden on title pages
 4. ✅ **Phase 4**: wide focus panel (TV) and hover panel (web)
 5. ✅ **Phase 5**: preview clip maker (nightly, per library, time window, own disk folder, storage summary)
-6. Phase 6: preview clips on the TV, with sound
+6. ✅ **Phase 6**: preview clips on the TV in the focus panel and the home banner, with sound
 
 ---
 

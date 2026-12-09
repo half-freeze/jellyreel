@@ -43,6 +43,9 @@ public class ClipEntry
 
     /// <summary>Gets or sets when the clip was made or last tried (UTC).</summary>
     public DateTime Updated { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user chose to keep this clip: "Delete all" and "Delete these clips" leave it alone, and it is not remade when the video file changes.</summary>
+    public bool Keep { get; set; }
 }
 
 /// <summary>
@@ -94,6 +97,15 @@ public class ClipIndex
     /// <summary>Gets or sets the last run's summary.</summary>
     public ClipRunInfo LastRun { get; set; } = new();
 
+    /// <summary>Gets or sets the window (its start date, yyyy-MM-dd) that <see cref="WorkSeconds"/> counts.</summary>
+    public string WorkDay { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets how long clip making has worked in that window, in seconds (capped at 4 hours).</summary>
+    public double WorkSeconds { get; set; }
+
+    /// <summary>Gets or sets titles the user chose never to make a clip for (item id → name).</summary>
+    public Dictionary<string, string> Skip { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Reads the index from the clip folder; an empty index if there is none or it is damaged.</summary>
     /// <param name="folder">The clip folder.</param>
     /// <returns>The index.</returns>
@@ -110,6 +122,7 @@ public class ClipIndex
             var index = JsonSerializer.Deserialize<ClipIndex>(System.IO.File.ReadAllText(path), JsonOptions) ?? new ClipIndex();
             index.Clips = new Dictionary<string, ClipEntry>(index.Clips ?? new Dictionary<string, ClipEntry>(), StringComparer.OrdinalIgnoreCase);
             index.LastRun ??= new ClipRunInfo();
+            index.Skip = new Dictionary<string, string>(index.Skip ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
             return index;
         }
         catch (Exception)

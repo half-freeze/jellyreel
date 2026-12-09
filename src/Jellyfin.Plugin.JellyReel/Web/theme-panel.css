@@ -196,3 +196,22 @@ html.jr-hide-card-titles .itemsContainer:not(.vertical-wrap):not(.vertical-list)
 .jr-panel--portrait .jr-panel__overview {
   -webkit-line-clamp: 3;
 }
+
+/* ---- Phase 6: preview clip (TV) --------------------------------------------------------
+   The clip lies over the picture and under the dark fade and the text. It fades in only once
+   it is really playing, and fades back to the picture when it ends. Opacity only: cheap on TVs. */
+.jr-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+  pointer-events: none;
+}
+.jr-preview.is-playing {
+  opacity: 1;
+}

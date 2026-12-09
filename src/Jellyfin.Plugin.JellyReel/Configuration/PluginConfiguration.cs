@@ -111,6 +111,26 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether titles under cards are hidden on TV rows (the panel shows them).</summary>
     public bool HideCardTitlesTv { get; set; } = true;
 
+    // ---- Phase 6: preview clips played on the TV ----
+
+    /// <summary>Gets or sets a value indicating whether the TV plays preview clips (needs clips made by the clip maker).</summary>
+    public bool PreviewsEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether previews play with sound.</summary>
+    public bool PreviewSound { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the focus panel plays the clip.</summary>
+    public bool PreviewPanel { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the home banner plays the clip.</summary>
+    public bool PreviewBanner { get; set; } = true;
+
+    /// <summary>Gets or sets how long focus must stay on a card before its clip plays, in milliseconds (counted from the focus).</summary>
+    public int PreviewPanelDelayMs { get; set; } = 2500;
+
+    /// <summary>Gets or sets how long after the banner appears its clip plays, in milliseconds.</summary>
+    public int PreviewBannerDelayMs { get; set; } = 3000;
+
     // ---- Phase 5: preview clips, made at night ----
 
     /// <summary>Gets or sets a value indicating whether JellyReel makes preview clips at night.</summary>
@@ -125,10 +145,26 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets folders whose titles never get a clip, one per line (for example /mnt/remote_media).</summary>
     public string ClipExcludedPaths { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets folders whose titles get their clips first, one per line (for example /mnt/movies). Empty = all ticked libraries alike, newest first.</summary>
+    public string ClipPriorityPaths { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets words that name Jellyfin tasks clip making must never overlap, one per line.
+    /// While a scheduled task whose name contains one of them is running (a backup, Intro Skipper,
+    /// trickplay…), clip making waits.
+    /// </summary>
+    public string ClipWaitForTasks { get; set; } = "backup\nintro\ncredit\nsegment\ntrickplay\nchapter\nkeyframe\nscan media library";
+
     /// <summary>Gets or sets the clip length in seconds (25 to 30).</summary>
     public int ClipSeconds { get; set; } = 28;
 
-    /// <summary>Gets or sets the hour clips may start being made (0-23, server time).</summary>
+    /// <summary>Gets or sets when clip making may start, "HH:mm" in server time (any time of day, for example "02:00" or "12:00"). Empty = use the older hour setting.</summary>
+    public string ClipWindowStart { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets when clip making stops, "HH:mm" in server time. Clip making also stops after 4 hours of work per window, however long the window is.</summary>
+    public string ClipWindowEnd { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the hour clips may start being made (0-23, server time). Kept for settings saved by 0.6.0; ClipWindowStart wins when set.</summary>
     public int ClipWindowStartHour { get; set; } = 2;
 
     /// <summary>Gets or sets the hour clip making stops (0-23, server time).</summary>

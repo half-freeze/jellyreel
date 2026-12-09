@@ -217,6 +217,123 @@
     }
   }
 
+  // ---- Phase 6: preview clips on the TV ---------------------------------------------
+  // Plays the title's pre-made clip (from the clip maker, phase 5) inside the focus panel or the
+  // home banner after a short wait, Netflix-style. TV only. Exactly one video exists at a time; it
+  // is removed (and its decoder freed) as soon as focus moves, the page changes, or it ends.
+  var Preview = (function () {
+    var current = null;   // { owner, timer, video }
+    var has = {};         // item id -> true / false / Promise
+    var hasOrder = [];
+
+    function enabled() {
+      var c = state.config;
+      return state.device === 'tv' && !!c.clipsEnabled && c.previewsEnabled !== false;
+    }
+
+    // Asks the server once per title whether it has a clip, so the TV never requests a clip
+    // that does not exist.
+    function check(id) {
+      if (has[id] === true || has[id] === false) { return Promise.resolve(has[id]); }
+      if (has[id]) { return has[id]; }
+      var a = api();
+      if (!a) { return Promise.resolve(false); }
+      var p = a.getJSON(a.getUrl('JellyReel/Clips/Has', { ids: id })).then(function (list) {
+        var yes = !!(list && list.length);
+        has[id] = yes;
+        return yes;
+      }, function () {
+        delete has[id];
+        return false;
+      });
+      has[id] = p;
+      hasOrder.push(id);
+      if (hasOrder.length > 400) { delete has[hasOrder.shift()]; }
+      return p;
+    }
+
+    function clipUrl(id) {
+      var a = api();
+      return a.getUrl('JellyReel/Clip/' + id, { api_key: a.accessToken() });
+    }
+
+    function stop(owner) {
+      if (!current || (owner && current.owner !== owner)) { return; }
+      var cur = current;
+      current = null;
+      if (cur.timer) { clearTimeout(cur.timer); }
+      var v = cur.video;
+      if (v) {
+        try { v.pause(); } catch (e) { }
+        v.removeAttribute('src');
+        try { v.load(); } catch (e) { } // frees the TV's video decoder straight away
+        if (v.parentNode) { v.parentNode.removeChild(v); }
+      }
+    }
+
+    function start(token, holder, id, before) {
+      var v = document.createElement('video');
+      v.className = 'jr-preview';
+      v.setAttribute('playsinline', '');
+      v.setAttribute('preload', 'auto');
+      v.muted = state.config.previewSound === false;
+      v.addEventListener('playing', function () { v.classList.add('is-playing'); });
+      v.addEventListener('ended', function () {
+        // Fade back to the picture, then free the video.
+        v.classList.remove('is-playing');
+        setTimeout(function () { if (current === token) { stop(); } }, 500);
+      });
+      v.addEventListener('error', function () { if (current === token) { stop(); } });
+      v.src = clipUrl(id);
+      token.video = v;
+      if (before && before.parentNode === holder) { holder.insertBefore(v, before); } else { holder.appendChild(v); }
+      var p = v.play();
+      if (p && p.catch) {
+        p.catch(function () {
+          // Some TVs refuse sound without a key press; try once without sound.
+          if (current !== token) { return; }
+          if (!v.muted) {
+            v.muted = true;
+            var again = v.play();
+            if (again && again.catch) { again.catch(function () { if (current === token) { stop(); } }); }
+          } else {
+            stop();
+          }
+        });
+      }
+    }
+
+    // Plays the clip of item `id` inside `holder` after `delay` ms, unless something else
+    // happens first. `owner` is "panel" or "banner"; `before` is the element the video goes
+    // under (the dark fade), so the text stays on top.
+    function schedule(owner, holder, id, delay, beforeSelector) {
+      stop();
+      if (!enabled() || !holder || !id) { return; }
+      var token = { owner: owner, timer: null, video: null };
+      current = token;
+      check(id); // ask early, during the wait
+      token.timer = setTimeout(function () {
+        token.timer = null;
+        check(id).then(function (yes) {
+          if (current !== token || !yes || !document.body.contains(holder)) {
+            if (current === token && !yes) { current = null; }
+            return;
+          }
+          start(token, holder, id, beforeSelector ? holder.querySelector(beforeSelector) : null);
+        });
+      }, Math.max(300, delay));
+    }
+
+    function playing(owner) {
+      return !!(current && current.video && (!owner || current.owner === owner));
+    }
+
+    onViewChange(function () { stop(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { stop(); } });
+
+    return { schedule: schedule, stop: stop, playing: playing, enabled: enabled };
+  })();
+
   // ---- Phase 2: home banner -------------------------------------------------------
   // One random movie or series at the top of Home, picked through the signed-in user's own
   // account, so parental limits and hidden libraries are respected.
@@ -232,6 +349,7 @@
     }
 
     function fill(box, item, device) {
+      Preview.stop('banner');
       box.innerHTML = '';
       box.classList.remove('jr-banner--loading');
 
@@ -288,6 +406,12 @@
       if (device === 'phone') {
         media.addEventListener('click', function () { openDetails(item); });
       }
+
+      // TV: the title's preview clip starts after a few seconds, under the dark fade.
+      if (device === 'tv' && state.config.previewBanner !== false) {
+        var wait = parseInt(state.config.previewBannerDelayMs, 10);
+        Preview.schedule('banner', media, item.Id, wait >= 500 ? wait : 3000, null);
+      }
     }
 
     function query() {
@@ -340,8 +464,8 @@
         if (secs >= 5 && items.length > 1) {
           rotateTimer = setInterval(function () {
             if (!document.body.contains(box)) { clearInterval(rotateTimer); rotateTimer = null; return; }
-            // Don't swap the title while a banner button has focus.
-            if (box.contains(document.activeElement)) { return; }
+            // Don't swap the title while a banner button has focus or its clip is playing.
+            if (box.contains(document.activeElement) || Preview.playing('banner')) { return; }
             index = (index + 1) % items.length;
             fill(box, items[index], device);
           }, secs * 1000);
@@ -374,6 +498,7 @@
         running = false;
         visit++;
         if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+        Preview.stop('banner');
         removeAll('.jr-banner');
       }
     };
@@ -1045,6 +1170,7 @@
     }
 
     function close() {
+      Preview.stop('panel');
       if (timer) { clearTimeout(timer); timer = null; }
       if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
       for (var i = 0; i < slid.length; i++) { slid[i].style.transform = ''; }
@@ -1199,7 +1325,16 @@
       }
 
       getItem(card.getAttribute('data-id')).then(function (item) {
-        if (panel === box) { fillPanel(box, item, w, portrait); }
+        if (panel !== box) { return; }
+        fillPanel(box, item, w, portrait);
+        // TV: the preview clip starts about 2.5 s after focus landed on the card (counted from
+        // the focus, so the panel's own wait is taken off), under the dark fade and the text.
+        if (mode === 'tv' && state.config.previewPanel !== false) {
+          var total = parseInt(state.config.previewPanelDelayMs, 10);
+          var focusWait = parseInt(state.config.panelFocusDelayMs, 10);
+          total = total >= 500 ? total : 2500;
+          Preview.schedule('panel', box.querySelector('.jr-panel__media'), item.Id, total - (focusWait >= 100 ? focusWait : 300), '.jr-panel__shade');
+        }
       }, function (err) {
         log('panel: could not load item', err);
         if (panel === box) { close(); }
@@ -1384,6 +1519,7 @@
       Episodes.stop();
       DetailBg.stop();
       Panel.stop();
+      Preview.stop();
       return;
     }
 

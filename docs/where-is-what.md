@@ -16,19 +16,19 @@ A map of the JellyReel repository: what each part does, and how a request travel
 | `src/Jellyfin.Plugin.JellyReel/Plugin.cs` | Plugin entry point: name, ID, settings page registration | Never change the ID (`PluginId`) after release |
 | `src/.../PluginServiceRegistrator.cs` | Starts background services at server start | Adding a new background service (phase 5 clip maker) |
 | `src/.../Configuration/PluginConfiguration.cs` | Every setting and its default | Adding or changing a setting |
-| `src/.../Configuration/configPage.html` | The settings page in Dashboard → Plugins → JellyReel | Adding or changing a setting the user can see |
+| `src/.../Configuration/configPage.html` | The settings page (Dashboard → JellyReel): tabs on the left (`data-jr-tab` on each section, buttons in `#jrNav`), Overview cards, search, floating Save, clip summary | Adding or changing a setting the user can see: put it in the right tab's section, and add an Overview card line if it is a main switch |
 | `src/.../Api/JellyReelController.cs` | The plugin's own web address `/JellyReel/...`: script, style sheets, `ClientConfig` | Adding a new file to serve, or a setting the apps need |
 | `src/.../Services/FileTransformationRegistrar.cs` | Registers with File Transformation at start | File Transformation changes how it registers |
 | `src/.../Services/IndexHtmlTransform.cs` | Adds the script tag to `index.html` | Rarely |
-| `src/.../Web/client.js` | Everything that runs in the apps. Sections, in order: shared helpers, `Banner` (phase 2), `Genres` (home genre boxes), `Collections` (home collection boxes), `DetailBg` (TV title page picture), `Episodes` (phase 3), `Panel` (phase 4), device detection, style sheet loading, start-up | Any change in how JellyReel looks or behaves in an app |
+| `src/.../Web/client.js` | Everything that runs in the apps. Sections, in order: shared helpers, `Preview` (phase 6: plays clips on the TV), `Banner` (phase 2), `Genres` (home genre boxes), `Collections` (home collection boxes), `DetailBg` (TV title page picture), `Episodes` (phase 3), `Panel` (phase 4), device detection, style sheet loading, start-up | Any change in how JellyReel looks or behaves in an app |
 | `src/.../Web/theme-base.css` | Theme rules shared by all devices | Colours, cards, buttons for every device |
 | `src/.../Web/theme-tv.css` | TV-only rules (no blur, focus outline, card gap) | TV look |
 | `src/.../Web/theme-web.css` | Browser-only rules (hover) | Web look |
 | `src/.../Web/theme-phone.css` | Phone-only rules (text size, spacing) | Phone look |
 | `src/.../Web/theme-banner.css` | Home banner layout for TV, web and phone | Banner look |
 | `src/.../Clips/ClipMaker.cs` | Preview clip maker: picks titles, runs ffmpeg (low priority, 3-min limit), storage limits, status, delete, rebuild | Clip rules, ffmpeg settings, summary |
-| `src/.../Clips/ClipIndex.cs` | The index file `jellyreel-clips.json` in the clip folder | What is recorded per clip |
-| `src/.../Clips/ClipTask.cs` | Scheduled task "Make preview clips" (hourly check, works only in the night window) | Task name or trigger |
+| `src/.../Clips/ClipIndex.cs` | The index file `jellyreel-clips.json` in the clip folder: clips (with Keep flag) and the Skip list | What is recorded per clip |
+| `src/.../Clips/ClipScheduleTask.cs` | Scheduled task "Make preview clips" (checks every 15 minutes, works only in the chosen clip-making time, at most 4 hours per time) | Task name or trigger |
 | `src/.../Clips/ClipCleanup.cs` | Deletes a title's clip when the title is removed | Clean-up rules |
 | `src/.../Web/theme-genres.css` | Home genre boxes and collection boxes (one shared look, two separate rows) | Box look |
 | `src/.../Web/theme-details.css` | Title pages: episode list, season buttons, hidden poster, left-aligned text, TV full-screen picture | Series / movie page look |

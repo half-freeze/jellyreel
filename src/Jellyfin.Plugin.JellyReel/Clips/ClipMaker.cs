@@ -24,6 +24,9 @@ public sealed class ClipMaker : IDisposable
     public const string NoPreviewTag = "jellyreel-nopreview";
 
     private static readonly TimeSpan ClipTimeout = TimeSpan.FromMinutes(3);
+
+    /// <summary>The most clip making may work per window, however long the window is, so Jellyfin is never busy with it for long.</summary>
+    private static readonly TimeSpan MaxWorkPerWindow = TimeSpan.FromHours(4);
     private const int MaxAttempts = 2; // first try + one retry
 
     private readonly ILibraryManager _libraryManager;
@@ -37,6 +40,7 @@ public sealed class ClipMaker : IDisposable
     private string _indexFolder = string.Empty;
     private string _current = string.Empty;
     private DateTime? _runningSince;
+    private string _lastBusy = string.Empty;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ClipMaker"/> class.
@@ -62,9 +66,9 @@ public sealed class ClipMaker : IDisposable
 
     /// <summary>
     /// Makes clips for titles that do not have one yet, one at a time, until everything is done,
-    /// the night window ends, a storage limit is reached, or <paramref name="maxClips"/> is reached.
+    /// the clip-making time or its 4 hours run out, a storage limit is reached, or <paramref name="maxClips"/> is reached.
     /// </summary>
-    /// <param name="respectWindow">Only work inside the night window (true for the scheduled task).</param>
+    /// <param name="respectWindow">Only work inside the clip-making time and its 4-hour limit (true for the scheduled task).</param>
     /// <param name="maxClips">The most clips to make in this run (0 = no limit).</param>
     /// <param name="progress">Progress for Jellyfin's task list.</param>
     /// <param name="cancellationToken">Stops the run.</param>
@@ -79,7 +83,7 @@ public sealed class ClipMaker : IDisposable
 
         if (respectWindow && !InWindow(c))
         {
-            return "Outside the night window (" + c.ClipWindowStartHour.ToString("00", CultureInfo.InvariantCulture) + ":00-" + c.ClipWindowEndHour.ToString("00", CultureInfo.InvariantCulture) + ":00).";
+            return "Outside the clip-making time (" + WindowText(c) + ").";
         }
 
         var folderProblem = CheckFolder(c.ClipFolder);
@@ -99,6 +103,11 @@ public sealed class ClipMaker : IDisposable
         {
             var folder = c.ClipFolder.Trim();
             var index = GetIndex(folder);
+            if (respectWindow && WorkUsed(index, c) >= MaxWorkPerWindow)
+            {
+                return "The 4-hour limit for this clip-making time is used up; clip making continues next time.";
+            }
+
             var work = FindWork(c, index, run);
             var todo = work.Count;
             var done = 0;
@@ -111,7 +120,13 @@ public sealed class ClipMaker : IDisposable
 
                 if (respectWindow && !InWindow(c))
                 {
-                    run.StopReason = "Stopped: the night window ended. The rest continue next night.";
+                    run.StopReason = "Stopped: the clip-making time (" + WindowText(c) + ") ended. The rest continue next time.";
+                    break;
+                }
+
+                if (respectWindow && WorkUsed(index, c) >= MaxWorkPerWindow)
+                {
+                    run.StopReason = "Stopped: 4 hours of clip making reached for today. The rest continue next time.";
                     break;
                 }
 
@@ -125,11 +140,17 @@ public sealed class ClipMaker : IDisposable
                 // Never run at the same time as Intro Skipper (or another media segment scan).
                 if (!await WaitForSegmentScansAsync(respectWindow, cancellationToken).ConfigureAwait(false))
                 {
-                    run.StopReason = "Stopped: Intro Skipper was still scanning when the night window ended.";
+                    run.StopReason = "Stopped: \"" + _lastBusy + "\" was still running when the clip-making time ended.";
                     break;
                 }
 
+                var clock = Stopwatch.StartNew();
                 var ok = await MakeClipAsync(job, folder, index, c, cancellationToken).ConfigureAwait(false);
+                if (respectWindow)
+                {
+                    AddWork(index, c, clock.Elapsed);
+                }
+
                 if (ok)
                 {
                     run.Made++;
@@ -192,6 +213,10 @@ public sealed class ClipMaker : IDisposable
         }
 
         var excludedPaths = SplitLines(c.ClipExcludedPaths);
+        var priorityPaths = SplitLines(c.ClipPriorityPaths);
+
+        // All titles of all ticked libraries together, so "newest first" is across libraries.
+        var candidates = new List<(BaseItem Title, string LibraryId)>();
         foreach (var libraryId in libraries)
         {
             if (!Guid.TryParse(libraryId, out var libraryGuid))
@@ -206,52 +231,69 @@ public sealed class ClipMaker : IDisposable
                 AncestorIds = new[] { libraryGuid },
                 IsVirtualItem = false
             });
-
-            // Newest first, so new titles get their clip on the first night after they arrive.
-            foreach (var title in titles.OrderByDescending(t => t.DateCreated))
+            foreach (var t in titles)
             {
-                run.Eligible++;
-                if (HasTag(title, NoPreviewTag))
-                {
-                    run.Excluded++;
-                    continue;
-                }
-
-                var source = title is Series ? FirstEpisode(title) : title;
-                if (source == null || string.IsNullOrEmpty(source.Path) || !System.IO.File.Exists(source.Path))
-                {
-                    continue;
-                }
-
-                if (IsExcludedPath(source.Path, excludedPaths) || IsExcludedPath(title.Path, excludedPaths))
-                {
-                    run.Excluded++;
-                    continue;
-                }
-
-                var key = title.Id.ToString("N", CultureInfo.InvariantCulture);
-                ClipEntry? entry;
-                lock (_gate)
-                {
-                    index.Clips.TryGetValue(key, out entry);
-                }
-
-                if (entry != null)
-                {
-                    var changed = SourceChanged(entry, source.Path);
-                    if (entry.Status == "ok" && !changed)
-                    {
-                        continue; // already has a clip
-                    }
-
-                    if (entry.Status == "failed" && entry.Attempts >= MaxAttempts && !changed)
-                    {
-                        continue; // tried twice; only a replaced file gets another go
-                    }
-                }
-
-                jobs.Add(new ClipJob { Title = title, Source = source, LibraryId = libraryId });
+                candidates.Add((t, libraryId));
             }
+        }
+
+        // Titles in the priority folders first; within each group the most recently added first,
+        // so new downloads get their clip on the first night after they arrive.
+        var ordered = candidates
+            .GroupBy(x => x.Title.Id)
+            .Select(g => g.First())
+            .OrderBy(x => priorityPaths.Count > 0 && IsExcludedPath(x.Title.Path, priorityPaths) ? 0 : 1)
+            .ThenByDescending(x => x.Title.DateCreated);
+
+        foreach (var (title, libraryId) in ordered)
+        {
+            run.Eligible++;
+            var key = title.Id.ToString("N", CultureInfo.InvariantCulture);
+            ClipEntry? entry;
+            bool skipped;
+            lock (_gate)
+            {
+                index.Clips.TryGetValue(key, out entry);
+                skipped = index.Skip.ContainsKey(key);
+            }
+
+            if (skipped || HasTag(title, NoPreviewTag))
+            {
+                run.Excluded++;
+                continue;
+            }
+
+            if (IsExcludedPath(title.Path, excludedPaths))
+            {
+                run.Excluded++;
+                continue;
+            }
+
+            // Already has a clip from an unchanged file (or one the user keeps): nothing to do,
+            // and no need to look up a series' episodes again.
+            if (entry != null && entry.Status == "ok" && (entry.Keep || !SourceChanged(entry, entry.SourcePath)))
+            {
+                continue;
+            }
+
+            if (entry != null && entry.Status == "failed" && entry.Attempts >= MaxAttempts && !SourceChanged(entry, entry.SourcePath))
+            {
+                continue; // tried twice; only a replaced file gets another go
+            }
+
+            var source = title is Series ? FirstEpisode(title) : title;
+            if (source == null || string.IsNullOrEmpty(source.Path) || !System.IO.File.Exists(source.Path))
+            {
+                continue;
+            }
+
+            if (IsExcludedPath(source.Path, excludedPaths))
+            {
+                run.Excluded++;
+                continue;
+            }
+
+            jobs.Add(new ClipJob { Title = title, Source = source, LibraryId = libraryId });
         }
 
         return jobs;
@@ -323,7 +365,8 @@ public sealed class ClipMaker : IDisposable
             SourcePath = job.Source.Path,
             SourceBytes = source.Exists ? source.Length : 0,
             SourceTicks = source.Exists ? source.LastWriteTimeUtc.Ticks : 0,
-            Updated = DateTime.UtcNow
+            Updated = DateTime.UtcNow,
+            Keep = old?.Keep ?? false
         };
 
         if (error.Length == 0 && System.IO.File.Exists(tempPath) && new FileInfo(tempPath).Length > 50_000)
@@ -489,17 +532,67 @@ public sealed class ClipMaker : IDisposable
 
     // ------------------------------------------------------------------ limits and waiting
 
-    private static bool InWindow(PluginConfiguration c)
+    private static TimeSpan ParseTime(string? text, int fallbackHour)
     {
-        var start = Math.Clamp(c.ClipWindowStartHour, 0, 23);
-        var end = Math.Clamp(c.ClipWindowEndHour, 0, 23);
-        var hour = DateTime.Now.Hour;
-        if (start == end)
+        if (!string.IsNullOrWhiteSpace(text)
+            && TimeSpan.TryParseExact(text.Trim(), new[] { @"hh\:mm", @"h\:mm" }, CultureInfo.InvariantCulture, out var t)
+            && t >= TimeSpan.Zero && t < TimeSpan.FromDays(1))
         {
-            return true; // same hour = any time
+            return t;
         }
 
-        return start < end ? hour >= start && hour < end : hour >= start || hour < end;
+        return TimeSpan.FromHours(Math.Clamp(fallbackHour, 0, 23));
+    }
+
+    private static TimeSpan WindowStart(PluginConfiguration c) => ParseTime(c.ClipWindowStart, c.ClipWindowStartHour);
+
+    private static TimeSpan WindowEnd(PluginConfiguration c) => ParseTime(c.ClipWindowEnd, c.ClipWindowEndHour);
+
+    /// <summary>Gets the clip-making time as text, for example "02:00-06:00".</summary>
+    /// <param name="c">The settings.</param>
+    /// <returns>The text.</returns>
+    public static string WindowText(PluginConfiguration c)
+        => WindowStart(c).ToString(@"hh\:mm", CultureInfo.InvariantCulture) + "-" + WindowEnd(c).ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+
+    private static bool InWindow(PluginConfiguration c)
+    {
+        var start = WindowStart(c);
+        var end = WindowEnd(c);
+        var now = DateTime.Now.TimeOfDay;
+        if (start == end)
+        {
+            return true; // same time = any time (the 4-hour limit still applies)
+        }
+
+        return start < end ? now >= start && now < end : now >= start || now < end;
+    }
+
+    // Each clip-making time counts from its own start, so a time that crosses midnight
+    // (for example 22:00-02:00) is one window with one 4-hour allowance.
+    private static string WindowKey(PluginConfiguration c)
+        => (DateTime.Now - WindowStart(c)).Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private TimeSpan WorkUsed(ClipIndex index, PluginConfiguration c)
+    {
+        lock (_gate)
+        {
+            return index.WorkDay == WindowKey(c) ? TimeSpan.FromSeconds(index.WorkSeconds) : TimeSpan.Zero;
+        }
+    }
+
+    private void AddWork(ClipIndex index, PluginConfiguration c, TimeSpan spent)
+    {
+        lock (_gate)
+        {
+            var key = WindowKey(c);
+            if (index.WorkDay != key)
+            {
+                index.WorkDay = key;
+                index.WorkSeconds = 0;
+            }
+
+            index.WorkSeconds += spent.TotalSeconds;
+        }
     }
 
     private string? StorageLimitReached(PluginConfiguration c, string folder, ClipIndex index)
@@ -528,32 +621,46 @@ public sealed class ClipMaker : IDisposable
 
     private async Task<bool> WaitForSegmentScansAsync(bool respectWindow, CancellationToken cancellationToken)
     {
-        while (SegmentScanRunning())
+        string? busy;
+        while ((busy = BusyTask()) != null)
         {
-            if (respectWindow && !InWindow(Config))
+            if (respectWindow && (!InWindow(Config) || WorkUsed(GetIndex(Config.ClipFolder.Trim()), Config) >= MaxWorkPerWindow))
             {
+                _lastBusy = busy;
                 return false;
             }
 
-            _current = "Waiting for Intro Skipper to finish";
+            _current = "Waiting for \"" + busy + "\" to finish";
             await Task.Delay(TimeSpan.FromMinutes(1), cancellationToken).ConfigureAwait(false);
         }
 
         return true;
     }
 
-    private bool SegmentScanRunning()
+    /// <summary>
+    /// Returns the name of a running Jellyfin task that clip making must not overlap (a backup,
+    /// Intro Skipper, trickplay, chapter images, a library scan…), or null when none is running.
+    /// The words come from the "Pause while these tasks run" setting.
+    /// </summary>
+    private string? BusyTask()
     {
         try
         {
-            return _taskManager.ScheduledTasks.Any(t =>
+            var words = SplitLines(Config.ClipWaitForTasks);
+            if (words.Count == 0)
+            {
+                return null;
+            }
+
+            var busy = _taskManager.ScheduledTasks.FirstOrDefault(t =>
                 t.State == TaskState.Running
-                && t.ScheduledTask is not ClipTask
-                && (Contains(t.Name, "intro") || Contains(t.Name, "credit") || Contains(t.Name, "segment")));
+                && t.ScheduledTask is not ClipScheduleTask
+                && words.Any(w => Contains(t.Name, w)));
+            return busy?.Name;
         }
         catch (Exception)
         {
-            return false;
+            return null;
         }
     }
 
@@ -615,6 +722,9 @@ public sealed class ClipMaker : IDisposable
             perLibrary,
             recentFailures = failed.OrderByDescending(e => e.Updated).Take(5).Select(e => new { name = e.Name, error = e.Error, attempts = e.Attempts }),
             lastRun = last,
+            window = WindowText(c),
+            workMinutes = (int)Math.Round(WorkUsed(index, c).TotalMinutes),
+            workLimitMinutes = (int)MaxWorkPerWindow.TotalMinutes,
             libraries = names.Select(kv => new { id = kv.Key, name = kv.Value })
         };
     }
@@ -639,6 +749,11 @@ public sealed class ClipMaker : IDisposable
                 if (libraryId != null && !string.Equals(entry.LibraryId, libraryId, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
+                }
+
+                if (entry.Keep)
+                {
+                    continue; // the user chose to keep this one
                 }
 
                 if (!string.IsNullOrEmpty(entry.File))
@@ -752,6 +867,162 @@ public sealed class ClipMaker : IDisposable
             }
         }
     }
+
+    /// <summary>Lists clips for the settings page's clip list, with search and paging.</summary>
+    /// <param name="search">Part of a title's name, or empty.</param>
+    /// <param name="status">all, ok, failed, kept or skipped.</param>
+    /// <param name="start">First row.</param>
+    /// <param name="limit">Rows per page.</param>
+    /// <returns>The page and the total.</returns>
+    public object List(string? search, string? status, int start, int limit)
+    {
+        var folder = (Config.ClipFolder ?? string.Empty).Trim();
+        var problem = CheckFolder(folder);
+        if (problem != null)
+        {
+            return new { ok = false, problem, total = 0, items = Array.Empty<object>() };
+        }
+
+        var names = LibraryNames();
+        var index = GetIndex(folder);
+        List<object> rows;
+        lock (_gate)
+        {
+            var text = (search ?? string.Empty).Trim();
+            IEnumerable<(string Id, string Name, string LibraryId, string Status, long Bytes, DateTime Updated, bool Keep, string Error, int Attempts)> all =
+                index.Clips.Values.Select(e => (e.ItemId, e.Name, e.LibraryId, e.Status, e.Bytes, e.Updated, e.Keep, e.Error, e.Attempts));
+            if (status == "skipped")
+            {
+                all = index.Skip.Select(kv => (kv.Key, kv.Value, string.Empty, "skipped", 0L, DateTime.MinValue, false, string.Empty, 0));
+            }
+            else if (status == "ok" || status == "failed")
+            {
+                all = all.Where(e => e.Status == status);
+            }
+            else if (status == "kept")
+            {
+                all = all.Where(e => e.Keep);
+            }
+
+            if (text.Length > 0)
+            {
+                all = all.Where(e => e.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+            }
+
+            rows = all
+                .OrderByDescending(e => e.Updated)
+                .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(e => (object)new
+                {
+                    id = e.Id,
+                    name = e.Name,
+                    library = names.TryGetValue(e.LibraryId, out var n) ? n : string.Empty,
+                    status = e.Status,
+                    bytes = e.Bytes,
+                    updated = e.Updated == DateTime.MinValue ? (DateTime?)null : e.Updated,
+                    keep = e.Keep,
+                    error = e.Error,
+                    attempts = e.Attempts
+                })
+                .ToList();
+        }
+
+        start = Math.Max(0, start);
+        limit = Math.Clamp(limit, 1, 200);
+        return new { ok = true, problem = string.Empty, total = rows.Count, items = rows.Skip(start).Take(limit) };
+    }
+
+    /// <summary>Deletes one title's clip; optionally never makes one for it again.</summary>
+    /// <param name="itemId">The title's id.</param>
+    /// <param name="neverAgain">Also add the title to the skip list.</param>
+    /// <returns>A short message.</returns>
+    public string DeleteOne(string itemId, bool neverAgain)
+    {
+        var folder = (Config.ClipFolder ?? string.Empty).Trim();
+        if (CheckFolder(folder) != null)
+        {
+            return "The clip folder is not ready.";
+        }
+
+        var key = NormaliseId(itemId);
+        var index = GetIndex(folder);
+        lock (_gate)
+        {
+            var name = key;
+            if (index.Clips.TryGetValue(key, out var entry))
+            {
+                name = entry.Name;
+                if (!string.IsNullOrEmpty(entry.File))
+                {
+                    TryDelete(Path.Combine(folder, entry.File));
+                }
+
+                index.Clips.Remove(key);
+            }
+
+            if (neverAgain)
+            {
+                index.Skip[key] = name;
+            }
+
+            SaveIndex(folder, index);
+            return neverAgain
+                ? "Deleted. No clip will be made for " + name + " again (undo under Show: Skipped)."
+                : "Deleted. A new clip for " + name + " is made on a coming night.";
+        }
+    }
+
+    /// <summary>Marks a clip as kept (or not).</summary>
+    /// <param name="itemId">The title's id.</param>
+    /// <param name="keep">Keep it.</param>
+    /// <returns>A short message.</returns>
+    public string SetKeep(string itemId, bool keep)
+    {
+        var folder = (Config.ClipFolder ?? string.Empty).Trim();
+        if (CheckFolder(folder) != null)
+        {
+            return "The clip folder is not ready.";
+        }
+
+        var key = NormaliseId(itemId);
+        var index = GetIndex(folder);
+        lock (_gate)
+        {
+            if (!index.Clips.TryGetValue(key, out var entry))
+            {
+                return "That clip no longer exists.";
+            }
+
+            entry.Keep = keep;
+            SaveIndex(folder, index);
+            return keep ? entry.Name + " is kept." : entry.Name + " is no longer kept.";
+        }
+    }
+
+    /// <summary>Takes a title off the skip list, so it gets a clip again.</summary>
+    /// <param name="itemId">The title's id.</param>
+    /// <returns>A short message.</returns>
+    public string Unskip(string itemId)
+    {
+        var folder = (Config.ClipFolder ?? string.Empty).Trim();
+        if (CheckFolder(folder) != null)
+        {
+            return "The clip folder is not ready.";
+        }
+
+        var key = NormaliseId(itemId);
+        var index = GetIndex(folder);
+        lock (_gate)
+        {
+            index.Skip.Remove(key);
+            SaveIndex(folder, index);
+        }
+
+        return "Allowed again. Its clip is made on a coming night.";
+    }
+
+    private static string NormaliseId(string id)
+        => Guid.TryParse(id, out var g) ? g.ToString("N", CultureInfo.InvariantCulture) : (id ?? string.Empty);
 
     /// <summary>Finds the clip file for a movie, series, season or episode.</summary>
     /// <param name="itemId">The item id.</param>

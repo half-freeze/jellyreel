@@ -5,16 +5,89 @@
     <title>JellyReel</title>
 </head>
 <body>
-<div id="JellyReelConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
+<div id="JellyReelConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select,emby-textarea">
     <div data-role="content">
         <div class="content-primary">
+            <style>
+                #JellyReelConfigPage .jr-head { display: flex; align-items: center; flex-wrap: wrap; gap: 1em; padding: 0.6em 0 1em; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 1.2em; }
+                #JellyReelConfigPage .jr-head h2 { margin: 0; font-size: 1.6em; }
+                #JellyReelConfigPage .jr-version { background: rgba(0,164,220,0.18); color: #6fd3f7; border-radius: 6px; padding: 0.15em 0.6em; font-size: 0.85em; font-weight: 600; }
+                #JellyReelConfigPage .jr-search { flex: 1 1 260px; max-width: 460px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: inherit; padding: 0.55em 0.8em; font: inherit; }
+                #JellyReelConfigPage .jr-head a { color: inherit; margin-left: auto; }
+                #JellyReelConfigPage .jr-layout { display: flex; align-items: flex-start; gap: 1.6em; }
+                #JellyReelConfigPage .jr-nav { flex: 0 0 215px; position: sticky; top: 5em; }
+                #JellyReelConfigPage .jr-nav-group { text-transform: uppercase; font-size: 0.72em; letter-spacing: 0.08em; opacity: 0.6; margin: 1.1em 0 0.35em 0.7em; }
+                #JellyReelConfigPage .jr-nav button { display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 0.5em 0.8em; border-radius: 8px; cursor: pointer; opacity: 0.85; }
+                #JellyReelConfigPage .jr-nav button:hover { background: rgba(255,255,255,0.06); opacity: 1; }
+                #JellyReelConfigPage .jr-nav button.is-active { background: rgba(0,164,220,0.22); opacity: 1; font-weight: 600; }
+                #JellyReelConfigPage .jr-body { flex: 1 1 auto; min-width: 0; padding-bottom: 6em; }
+                #JellyReelConfigPage .jr-tab { display: none; }
+                #JellyReelConfigPage .jr-tab.is-shown { display: block; }
+                #JellyReelConfigPage .jr-hit-hidden { display: none !important; }
+                #JellyReelConfigPage .jr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.8em; margin: 0.6em 0 1.2em; }
+                #JellyReelConfigPage .jr-card { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 0.9em 1em; cursor: pointer; border: 1px solid transparent; }
+                #JellyReelConfigPage .jr-card:hover { border-color: rgba(0,164,220,0.5); }
+                #JellyReelConfigPage .jr-card b { display: block; margin-bottom: 0.2em; }
+                #JellyReelConfigPage .jr-on { color: #4cd38a; }
+                #JellyReelConfigPage .jr-off { opacity: 0.6; }
+                #JellyReelConfigPage .jrMini { padding: 0.3em 0.9em; font: inherit; font-size: 0.9em; color: #fff; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; cursor: pointer; }
+                #JellyReelConfigPage .jrMini:disabled { opacity: 0.4; cursor: default; }
+                #JellyReelConfigPage .jrMini.is-on { background: rgba(0,164,220,0.35); border-color: #00a4dc; }
+                #JellyReelConfigPage .jr-row { display: flex; align-items: center; gap: 0.7em; padding: 0.55em 0.4em; border-bottom: 1px solid rgba(255,255,255,0.07); flex-wrap: wrap; }
+                #JellyReelConfigPage .jr-row .jr-name { flex: 1 1 220px; min-width: 0; }
+                #JellyReelConfigPage .jr-row .jr-sub { opacity: 0.65; font-size: 0.85em; }
+                #JellyReelConfigPage .jr-badge { font-size: 0.75em; padding: 0.1em 0.5em; border-radius: 4px; background: rgba(255,255,255,0.12); }
+                #JellyReelConfigPage .jr-badge.failed { background: rgba(220,60,60,0.35); }
+                #JellyReelConfigPage .jr-save { position: fixed; left: 50%; bottom: 1.2em; transform: translateX(-50%); z-index: 10; width: auto !important; min-width: 220px; padding: 0.8em 2em; border-radius: 30px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
+                @media (max-width: 900px) {
+                    #JellyReelConfigPage .jr-layout { display: block; }
+                    #JellyReelConfigPage .jr-nav { position: static; display: flex; overflow-x: auto; gap: 0.3em; margin-bottom: 1em; }
+                    #JellyReelConfigPage .jr-nav-group { display: none; }
+                    #JellyReelConfigPage .jr-nav button { white-space: nowrap; width: auto; }
+                }
+            </style>
             <form id="JellyReelConfigForm">
-                <div class="verticalSection">
-                    <h2 class="sectionTitle">JellyReel</h2>
-                    <p>Netflix-style look for the official Jellyfin apps. After saving, fully close and reopen the app on each device to see the change.</p>
+                <div class="jr-head">
+                    <h2>JellyReel</h2>
+                    <span class="jr-version" id="jrVersion">…</span>
+                    <input type="search" class="jr-search" id="jrSearch" placeholder="Search settings..." autocomplete="off" />
+                    <a is="emby-linkbutton" class="button-link" href="https://github.com/half-freeze/jellyreel#set-up-jellyreel" target="_blank" rel="noopener">Help</a>
+                </div>
+                <div class="jr-layout">
+                <nav class="jr-nav" id="jrNav">
+                    <button type="button" data-go="overview">Overview</button>
+                    <div class="jr-nav-group">Appearance</div>
+                    <button type="button" data-go="general">General &amp; devices</button>
+                    <button type="button" data-go="theme">Theme</button>
+                    <div class="jr-nav-group">Home</div>
+                    <button type="button" data-go="banner">Home banner</button>
+                    <button type="button" data-go="genres">Genre boxes</button>
+                    <button type="button" data-go="collections">Collection boxes</button>
+                    <div class="jr-nav-group">Pages</div>
+                    <button type="button" data-go="titles">Title pages</button>
+                    <button type="button" data-go="panel">Wide panel &amp; TV cards</button>
+                    <div class="jr-nav-group">Previews</div>
+                    <button type="button" data-go="previews">TV previews</button>
+                    <button type="button" data-go="clips">Preview clips</button>
+                    <button type="button" data-go="cliplist">Clip list</button>
+                    <div class="jr-nav-group">About</div>
+                    <button type="button" data-go="about">Help &amp; releases</button>
+                </nav>
+                <div class="jr-body">
+
+                <div class="verticalSection jr-tab" data-jr-tab="overview">
+                    <h3 class="sectionTitle">Overview</h3>
+                    <p>Netflix-style look for the official Jellyfin apps. After saving, fully close and reopen the app on each device to see the change (wait 2-3 minutes after a Jellyfin restart).</p>
+                    <div class="jr-cards" id="jrOverviewCards"></div>
+                    <h3 class="sectionTitle" style="margin-top:1em;">Quick actions</h3>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.6em;">
+                        <button is="emby-button" type="button" class="raised emby-button" id="btnOvTest"><span>Make one test clip now</span></button>
+                        <a is="emby-linkbutton" class="raised emby-button" href="#/dashboard/tasks"><span>Open Scheduled Tasks</span></a>
+                        <a is="emby-linkbutton" class="raised emby-button" href="https://github.com/half-freeze/jellyreel/releases" target="_blank" rel="noopener"><span>What's new (releases)</span></a>
+                    </div>
                 </div>
 
-                <div class="verticalSection">
+                <div class="verticalSection jr-tab" data-jr-tab="general">
                     <h3 class="sectionTitle">General</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -38,7 +111,7 @@
                     </div>
                 </div>
 
-                <div class="verticalSection">
+                <div class="verticalSection jr-tab" data-jr-tab="general">
                     <h3 class="sectionTitle">Devices</h3>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -60,7 +133,7 @@
                     </div>
                 </div>
 
-                <div class="verticalSection">
+                <div class="verticalSection jr-tab" data-jr-tab="theme">
                     <h3 class="sectionTitle">Theme</h3>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -79,7 +152,7 @@
                     </div>
                 </div>
 
-                <div class="verticalSection">
+                <div class="verticalSection jr-tab" data-jr-tab="banner">
                     <h3 class="sectionTitle">Home banner</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -104,7 +177,7 @@
                     </div>
                 </div>
 
-                <div class="verticalSection">
+                <div class="verticalSection jr-tab" data-jr-tab="genres">
                     <h3 class="sectionTitle">Genre boxes on Home</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -124,7 +197,7 @@
                     </div>
                 </div>
 
-                <div class="verticalSection">
+                <div class="verticalSection jr-tab" data-jr-tab="collections">
                     <h3 class="sectionTitle">Collection boxes on Home</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -150,7 +223,7 @@
                     </div>
                 </div>
 
-                <div class="verticalSection">
+                <div class="verticalSection jr-tab" data-jr-tab="titles">
                     <h3 class="sectionTitle">Title pages</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -174,7 +247,7 @@
                     </div>
                 </div>
 
-                <div class="verticalSection">
+                <div class="verticalSection jr-tab" data-jr-tab="panel">
                     <h3 class="sectionTitle">Wide panel</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -217,9 +290,9 @@
                     </div>
                 </div>
 
-                <div class="verticalSection">
+                <div class="verticalSection jr-tab" data-jr-tab="clips">
                     <h3 class="sectionTitle">Preview clips (made at night)</h3>
-                    <div class="fieldDescription" style="margin-bottom:1em;">JellyReel cuts a 25-30 second clip from each movie (and from episode 1 of each series) with Jellyfin's own ffmpeg: one clip at a time, at the lowest priority, only inside the night window, and never while Intro Skipper is scanning. Clips are 720p with stereo sound, about 4-6 MB each. The TV plays them in phase 6.</div>
+                    <div class="fieldDescription" style="margin-bottom:1em;">JellyReel cuts a 25-30 second clip from each movie (and from episode 1 of each series) with Jellyfin's own ffmpeg: one clip at a time, at the lowest priority, only inside the clip-making time you choose, and never while a Jellyfin backup, Intro Skipper or another heavy task is running. Clips are 720p with stereo sound, about 4-6 MB each. You choose when (any time of day); it works at most 4 hours per time. The TV plays them in phase 6.</div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="ClipsEnabled" />
@@ -234,17 +307,30 @@
                     <div class="fieldDescription" style="margin-bottom:0.4em;">Only ticked libraries get clips; none ticked means no clips at all. Leave remote or network libraries unticked.</div>
                     <div id="ClipLibraries" style="margin-bottom:1em;"><em>Loading libraries...</em></div>
                     <div class="inputContainer">
-                        <textarea is="emby-textarea" id="ClipExcludedPaths" rows="3" label="Folders that never get clips, one per line (for example /mnt/remote_media)"></textarea>
+                        <label for="ClipExcludedPaths" style="display:block;margin-bottom:0.3em;">Folders that never get clips, one per line (optional)</label>
+                        <textarea is="emby-textarea" id="ClipExcludedPaths" rows="3" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.5em;font:inherit;" placeholder="/mnt/movies/home-videos"></textarea>
+                        <div class="fieldDescription">Only needed for a folder <b>inside a ticked library</b> that should be skipped. Libraries you leave unticked are skipped already.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label for="ClipPriorityPaths" style="display:block;margin-bottom:0.3em;">Do these folders first, one per line (optional)</label>
+                        <textarea id="ClipPriorityPaths" rows="2" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.5em;font:inherit;" placeholder="/mnt/movies"></textarea>
+                        <div class="fieldDescription">Titles in these folders get their clips before the rest. Within each group the most recently added titles always come first, so new downloads get a clip on the first night.</div>
                         <div class="fieldDescription">To skip one movie or series, add the tag <b>jellyreel-nopreview</b> to it: open the title, ⋮ → Edit metadata → Tags → +.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label for="ClipWaitForTasks" style="display:block;margin-bottom:0.3em;">Pause while these Jellyfin tasks run (words from the task name, one per line)</label>
+                        <textarea id="ClipWaitForTasks" rows="4" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.5em;font:inherit;"></textarea>
+                        <div class="fieldDescription">While a task in Dashboard → Scheduled Tasks whose name contains one of these words is running (for example a Jellyfin backup, Intro Skipper, trickplay or a library scan), clip making waits and carries on when it ends. Backups made outside Jellyfin (Proxmox, TrueNAS) cannot be seen here: set the night window so it does not overlap them.</div>
                     </div>
                     <div class="inputContainer">
                         <input is="emby-input" type="number" id="ClipSeconds" min="25" max="30" label="Clip length in seconds, 25 to 30 (default 28)" />
                     </div>
                     <div class="inputContainer">
-                        <input is="emby-input" type="number" id="ClipWindowStartHour" min="0" max="23" label="Start making clips at this hour, 0 to 23, server time (default 2)" />
-                    </div>
-                    <div class="inputContainer">
-                        <input is="emby-input" type="number" id="ClipWindowEndHour" min="0" max="23" label="Stop at this hour, 0 to 23 (default 6)" />
+                        <label for="ClipWindowStart" style="display:block;margin-bottom:0.3em;">Clip-making time: from</label>
+                        <input type="time" id="ClipWindowStart" step="900" style="background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.45em 0.6em;font:inherit;" />
+                        &nbsp;to&nbsp;
+                        <input type="time" id="ClipWindowEnd" step="900" style="background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.45em 0.6em;font:inherit;" />
+                        <div class="fieldDescription" id="jrWindowHint">Any time of day, in the server's time: for example 02:00 to 04:00 at night, or 12:00 to 14:00 if nobody watches then. Whatever you choose, clip making works <b>at most 4 hours</b> per time, so Jellyfin is never busy with it for long.</div>
                     </div>
                     <div class="inputContainer">
                         <input is="emby-input" type="number" id="ClipMaxStorageGb" min="1" max="2000" label="Size limit for all clips together, in GB (default 20)" />
@@ -262,14 +348,89 @@
                         <button is="emby-button" type="button" id="btnClipRebuild" class="raised emby-button"><span>Rebuild index</span></button>
                         <button is="emby-button" type="button" id="btnClipDeleteAll" class="raised emby-button"><span>Delete all clips</span></button>
                     </div>
-                    <div class="fieldDescription">Save your settings first, then use the buttons. The task itself is listed in Dashboard → Scheduled Tasks → JellyReel → "Make preview clips"; it checks every hour and only works inside the night window.</div>
+                    <div class="fieldDescription">Save your settings first, then use the buttons. The task itself is listed in Dashboard → Scheduled Tasks → JellyReel → "Make preview clips"; it checks every 15 minutes and only works inside the clip-making time.</div>
                 </div>
 
-                <div>
-                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
-                        <span>Save</span>
-                    </button>
+                <div class="verticalSection jr-tab" data-jr-tab="previews">
+                    <h3 class="sectionTitle">TV previews</h3>
+                    <div class="fieldDescription" style="margin-bottom:1em;">On the TV, the clips made by the clip maker play inside the focus panel and the home banner, Netflix-style. Only one clip plays at a time and it stops as soon as you move on. Titles without a clip yet just show their picture. Web and phones never play clips.</div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewsEnabled" />
+                            <span>Play preview clips on the TV</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewSound" />
+                            <span>With sound</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewPanel" />
+                            <span>In the focus panel (when a card stays focused)</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewBanner" />
+                            <span>In the home banner</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="PreviewPanelDelayMs" min="500" max="10000" label="Panel: start the clip after focus stays this long, in milliseconds (default 2500)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="PreviewBannerDelayMs" min="500" max="20000" label="Banner: start the clip after this long, in milliseconds (default 3000)" />
+                    </div>
+                    <div class="fieldDescription">Needs <b>Make preview clips</b> switched on in the Preview clips tab, and the Wide panel / Home banner switched on. After saving, fully close and reopen the TV app.</div>
                 </div>
+
+                <div class="verticalSection jr-tab" data-jr-tab="cliplist">
+                    <h3 class="sectionTitle">Clip list</h3>
+                    <div class="fieldDescription" style="margin-bottom:0.8em;">Every clip JellyReel has made. <b>▶</b> plays it here. <b>Keep</b> protects a clip: "Delete all" and "Delete these clips" leave it alone and it is not remade. <b>Delete</b> removes the clip; it is made again on a coming night unless you also tick "never make one again".</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.6em;align-items:center;margin-bottom:0.8em;">
+                        <input type="search" id="jrClipSearch" placeholder="Search titles..." autocomplete="off" style="flex:1 1 220px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:inherit;padding:0.5em 0.8em;font:inherit;" />
+                        <label>Show:
+                            <select id="jrClipFilter" style="background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.4em;font:inherit;">
+                                <option value="all" style="color:#000;">All</option>
+                                <option value="ok" style="color:#000;">Made</option>
+                                <option value="failed" style="color:#000;">Failed</option>
+                                <option value="kept" style="color:#000;">Kept</option>
+                                <option value="skipped" style="color:#000;">Skipped (never make)</option>
+                            </select>
+                        </label>
+                        <span id="jrClipCount" style="opacity:0.75;"></span>
+                    </div>
+                    <div id="jrClipPlayer" style="display:none;margin-bottom:1em;">
+                        <div id="jrClipPlayerTitle" style="margin-bottom:0.4em;font-weight:600;"></div>
+                        <video id="jrClipVideo" controls playsinline preload="none" style="width:100%;max-width:720px;border-radius:8px;background:#000;"></video>
+                        <div><button type="button" id="jrClipPlayerClose" style="margin-top:0.4em;background:none;border:0;color:inherit;cursor:pointer;text-decoration:underline;font:inherit;">Close player</button></div>
+                    </div>
+                    <div id="jrClipRows"><em>Open this tab to load the list.</em></div>
+                    <div style="display:flex;gap:0.6em;align-items:center;margin-top:0.8em;">
+                        <button type="button" id="jrClipPrev" class="jrMini">‹ Previous</button>
+                        <span id="jrClipPage" style="opacity:0.75;"></span>
+                        <button type="button" id="jrClipNext" class="jrMini">Next ›</button>
+                    </div>
+                </div>
+
+                <div class="verticalSection jr-tab" data-jr-tab="about">
+                    <h3 class="sectionTitle">Help &amp; releases</h3>
+                    <p>Step-by-step setup guide, what each setting does and troubleshooting:</p>
+                    <p><a is="emby-linkbutton" class="button-link" href="https://github.com/half-freeze/jellyreel#set-up-jellyreel" target="_blank" rel="noopener">Set up JellyReel (README)</a></p>
+                    <p><a is="emby-linkbutton" class="button-link" href="https://github.com/half-freeze/jellyreel#troubleshooting" target="_blank" rel="noopener">Troubleshooting</a></p>
+                    <p><a is="emby-linkbutton" class="button-link" href="https://github.com/half-freeze/jellyreel/releases" target="_blank" rel="noopener">Releases and what changed</a></p>
+                    <p><a is="emby-linkbutton" class="button-link" href="https://github.com/half-freeze/jellyreel/issues" target="_blank" rel="noopener">Report a problem</a></p>
+                    <p class="fieldDescription">JellyReel is open source (GPL-3.0). It never changes Jellyfin's files: untick Enable JellyReel, or uninstall it, and Jellyfin looks stock again.</p>
+                </div>
+
+                </div>
+                </div>
+                <button is="emby-button" type="submit" class="raised button-submit emby-button jr-save">
+                    <span>Save settings</span>
+                </button>
             </form>
         </div>
     </div>
@@ -277,8 +438,8 @@
     <script type="text/javascript">
         var JellyReelConfig = {
             pluginUniqueId: '2ecff2c1-7195-4cf3-a1f9-234f2e5bc81b',
-            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'GenresEnabled', 'GenreImages', 'CollectionsEnabled', 'CollectionImages', 'EpisodesEnabled', 'HidePosterOnDetails', 'DetailsBackdrop', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv', 'ClipsEnabled'],
-            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'GenreCount', 'CollectionCount', 'CollectionPosition', 'PanelRatio', 'TvCardSize', 'PanelFocusDelayMs', 'PanelHoverDelayMs', 'ClipFolder', 'ClipExcludedPaths', 'ClipSeconds', 'ClipWindowStartHour', 'ClipWindowEndHour', 'ClipMaxStorageGb', 'ClipMinFreeGb']
+            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'GenresEnabled', 'GenreImages', 'CollectionsEnabled', 'CollectionImages', 'EpisodesEnabled', 'HidePosterOnDetails', 'DetailsBackdrop', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv', 'ClipsEnabled', 'PreviewsEnabled', 'PreviewSound', 'PreviewPanel', 'PreviewBanner'],
+            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'GenreCount', 'CollectionCount', 'CollectionPosition', 'PanelRatio', 'TvCardSize', 'PanelFocusDelayMs', 'PanelHoverDelayMs', 'PreviewPanelDelayMs', 'PreviewBannerDelayMs', 'ClipFolder', 'ClipExcludedPaths', 'ClipPriorityPaths', 'ClipWaitForTasks', 'ClipSeconds', 'ClipMaxStorageGb', 'ClipMinFreeGb']
         };
 
         // Lists movie and show libraries as tick boxes in a box; ticked ones are saved as a list of ids.
@@ -309,6 +470,192 @@
                 box.textContent = 'Could not load libraries.';
             });
         }
+
+        // ---- Tabs, search and overview ----
+        var jrTabNames = { overview: 'Overview', general: 'General & devices', theme: 'Theme', banner: 'Home banner', genres: 'Genre boxes', collections: 'Collection boxes', titles: 'Title pages', panel: 'Wide panel & TV cards', previews: 'TV previews', clips: 'Preview clips', cliplist: 'Clip list', about: 'Help & releases' };
+        var jrCurrentTab = 'overview';
+        function jrShowTab(name) {
+            if (!jrTabNames[name]) { name = 'overview'; }
+            jrCurrentTab = name;
+            try { sessionStorage.setItem('jellyreel-tab', name); } catch (e) { }
+            Array.prototype.forEach.call(document.querySelectorAll('#JellyReelConfigPage .jr-tab'), function (t) {
+                t.classList.toggle('is-shown', t.getAttribute('data-jr-tab') === name);
+            });
+            Array.prototype.forEach.call(document.querySelectorAll('#jrNav button'), function (b) {
+                b.classList.toggle('is-active', b.getAttribute('data-go') === name);
+            });
+            if (name === 'clips' || name === 'overview') { jrClipStatus(); }
+            if (name === 'cliplist') { jrClipList(0); }
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('#jrNav button'), function (b) {
+            b.addEventListener('click', function () {
+                document.querySelector('#jrSearch').value = '';
+                jrSearch('');
+                jrShowTab(b.getAttribute('data-go'));
+                window.scrollTo(0, 0);
+            });
+        });
+        // Search: shows every matching setting from all tabs at once.
+        function jrSearch(text) {
+            text = String(text || '').trim().toLowerCase();
+            var tabs = document.querySelectorAll('#JellyReelConfigPage .jr-tab');
+            var items = document.querySelectorAll('#JellyReelConfigPage .jr-tab .checkboxContainer, #JellyReelConfigPage .jr-tab .inputContainer, #JellyReelConfigPage .jr-tab .selectContainer');
+            Array.prototype.forEach.call(items, function (i) {
+                // Field names live in the label attribute until Jellyfin draws them, so search both.
+                var words = i.textContent;
+                Array.prototype.forEach.call(i.querySelectorAll('[label]'), function (f) { words += ' ' + f.getAttribute('label'); });
+                i.classList.toggle('jr-hit-hidden', text.length > 0 && words.toLowerCase().indexOf(text) < 0);
+            });
+            if (!text) {
+                jrShowTab(jrCurrentTab);
+                return;
+            }
+            Array.prototype.forEach.call(tabs, function (t) {
+                var name = t.getAttribute('data-jr-tab');
+                var hit = (t.querySelector('.sectionTitle') || t).textContent.toLowerCase().indexOf(text) >= 0
+                    || t.querySelectorAll('.checkboxContainer:not(.jr-hit-hidden), .inputContainer:not(.jr-hit-hidden), .selectContainer:not(.jr-hit-hidden)').length > 0;
+                t.classList.toggle('is-shown', hit && name !== 'overview' && name !== 'about' && name !== 'cliplist');
+            });
+            Array.prototype.forEach.call(document.querySelectorAll('#jrNav button'), function (b) { b.classList.remove('is-active'); });
+        }
+        document.querySelector('#jrSearch').addEventListener('input', function (e) { jrSearch(e.target.value); });
+
+        function jrOverview(config) {
+            var box = document.querySelector('#jrOverviewCards');
+            if (!box) { return; }
+            function onOff(v) { return v ? '<span class="jr-on">On</span>' : '<span class="jr-off">Off</span>'; }
+            var devices = [config.TvEnabled ? 'TV' : null, config.WebEnabled ? 'Web' : null, config.PhoneEnabled ? 'Phone' : null].filter(function (x) { return x; }).join(', ') || 'none';
+            var state = !config.Enabled ? '<span class="jr-off">Switched off</span>' : config.SafeMode ? '<span class="jr-off">Safe mode (does nothing)</span>' : '<span class="jr-on">Running</span>';
+            var cards = [
+                ['general', 'JellyReel', state + ' · devices: ' + devices],
+                ['theme', 'Theme', onOff(config.ThemeEnabled) + ' · gap ' + config.CardGapPx + ' px'],
+                ['banner', 'Home banner', onOff(config.BannerEnabled)],
+                ['genres', 'Genre boxes', onOff(config.GenresEnabled) + ' · ' + config.GenreCount + ' boxes'],
+                ['collections', 'Collection boxes', onOff(config.CollectionsEnabled) + ' · ' + config.CollectionCount + ' boxes'],
+                ['titles', 'Title pages', 'Episode list ' + onOff(config.EpisodesEnabled) + ' · TV picture ' + onOff(config.DetailsBackdrop)],
+                ['panel', 'Wide panel', onOff(config.PanelEnabled) + ' · TV cards: ' + (config.TvCardSize || 'large')],
+                ['previews', 'TV previews', onOff(config.PreviewsEnabled) + ' · sound ' + onOff(config.PreviewSound)],
+                ['clips', 'Clip maker', onOff(config.ClipsEnabled) + '<span id="jrOvClips"></span>']
+            ];
+            box.innerHTML = cards.map(function (c) {
+                return '<div class="jr-card" data-go="' + c[0] + '"><b>' + c[1] + '</b>' + c[2] + '</div>';
+            }).join('');
+            Array.prototype.forEach.call(box.querySelectorAll('.jr-card'), function (c) {
+                c.addEventListener('click', function () { jrShowTab(c.getAttribute('data-go')); window.scrollTo(0, 0); });
+            });
+        }
+        document.querySelector('#btnOvTest').addEventListener('click', function () { jrClipPost('JellyReel/Clips/MakeTest'); });
+        ApiClient.getJSON(ApiClient.getUrl('JellyReel/ClientConfig')).then(function (c) {
+            document.querySelector('#jrVersion').textContent = 'v' + (c.version || '');
+        }, function () { });
+
+        // ---- Clip-making time ----
+        function jrHour(h, def) {
+            h = parseInt(h, 10);
+            if (isNaN(h) || h < 0 || h > 23) { h = def; }
+            return (h < 10 ? '0' : '') + h + ':00';
+        }
+        function jrTime(sel, def) {
+            var v = String(document.querySelector(sel).value || '').trim();
+            return /^([01]?\d|2[0-3]):[0-5]\d$/.test(v) ? (v.length === 4 ? '0' + v : v) : def;
+        }
+        function jrWindowHint() {
+            var a = jrTime('#ClipWindowStart', '02:00').split(':');
+            var b = jrTime('#ClipWindowEnd', '06:00').split(':');
+            var mins = (parseInt(b[0], 10) * 60 + parseInt(b[1], 10)) - (parseInt(a[0], 10) * 60 + parseInt(a[1], 10));
+            if (mins <= 0) { mins += 24 * 60; }
+            var hint = document.querySelector('#jrWindowHint');
+            var base = 'Any time of day, in the server\'s time: for example 02:00 to 04:00 at night, or 12:00 to 14:00 if nobody watches then. Whatever you choose, clip making works <b>at most 4 hours</b> per time, so Jellyfin is never busy with it for long.';
+            var len = Math.floor(mins / 60) + ' h' + (mins % 60 ? ' ' + (mins % 60) + ' min' : '');
+            hint.innerHTML = base + '<br>Chosen: <b>' + len + '</b>' + (mins > 240 ? ' — clip making stops after 4 hours of work within it.' : '.');
+        }
+        document.querySelector('#ClipWindowStart').addEventListener('input', jrWindowHint);
+        document.querySelector('#ClipWindowEnd').addEventListener('input', jrWindowHint);
+
+        // ---- Clip list ----
+        var jrListStart = 0;
+        var jrListSize = 50;
+        var jrListTimer = null;
+        function jrClipList(start) {
+            var rowsBox = document.querySelector('#jrClipRows');
+            jrListStart = Math.max(0, start || 0);
+            var query = {
+                search: document.querySelector('#jrClipSearch').value.trim(),
+                status: document.querySelector('#jrClipFilter').value,
+                start: jrListStart,
+                limit: jrListSize
+            };
+            ApiClient.getJSON(ApiClient.getUrl('JellyReel/Clips/List', query)).then(function (r) {
+                if (!r.ok) { rowsBox.innerHTML = '<b>Not ready:</b> ' + jrEsc(r.problem); return; }
+                var skippedView = query.status === 'skipped';
+                if (!r.items.length) { rowsBox.innerHTML = '<em>No clips match.</em>'; }
+                else {
+                    rowsBox.innerHTML = r.items.map(function (c) {
+                        var info = skippedView ? 'Never gets a clip'
+                            : (c.library ? jrEsc(c.library) + ' · ' : '') + (c.status === 'ok' ? jrSize(c.bytes) : 'failed after ' + c.attempts + ' tries: ' + jrEsc(c.error)) + (c.updated ? ' · ' + jrWhen(c.updated) : '');
+                        var actions = skippedView
+                            ? '<button type="button" class="jrMini" data-act="unskip" data-id="' + jrEsc(c.id) + '">Allow again</button>'
+                            : (c.status === 'ok' ? '<button type="button" class="jrMini" data-act="play" data-id="' + jrEsc(c.id) + '" data-name="' + jrEsc(c.name) + '" title="Play">▶</button>' : '') +
+                              (c.status === 'ok' ? '<button type="button" class="jrMini' + (c.keep ? ' is-on' : '') + '" data-act="keep" data-keep="' + (c.keep ? '0' : '1') + '" data-id="' + jrEsc(c.id) + '">' + (c.keep ? '★ Kept' : '☆ Keep') + '</button>' : '') +
+                              '<button type="button" class="jrMini" data-act="delete" data-id="' + jrEsc(c.id) + '" data-name="' + jrEsc(c.name) + '">Delete</button>';
+                        return '<div class="jr-row"><div class="jr-name"><div>' + jrEsc(c.name) + (c.status === 'failed' ? ' <span class="jr-badge failed">failed</span>' : '') + '</div><div class="jr-sub">' + info + '</div></div>' + actions + '</div>';
+                    }).join('');
+                }
+                document.querySelector('#jrClipCount').textContent = r.total + (r.total === 1 ? ' title' : ' titles');
+                var pages = Math.max(1, Math.ceil(r.total / jrListSize));
+                document.querySelector('#jrClipPage').textContent = 'Page ' + (Math.floor(jrListStart / jrListSize) + 1) + ' of ' + pages;
+                document.querySelector('#jrClipPrev').disabled = jrListStart <= 0;
+                document.querySelector('#jrClipNext').disabled = jrListStart + jrListSize >= r.total;
+            }, function () {
+                rowsBox.textContent = 'Could not load the clip list.';
+            });
+        }
+        function jrListAction(path, query, after) {
+            ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl(path, query || {}), dataType: 'json' }).then(function (r) {
+                if (r && r.message) { Dashboard.alert(r.message); }
+                if (after) { after(); }
+                jrClipList(jrListStart);
+            }, function () {
+                Dashboard.alert('That did not work. Check the Jellyfin log.');
+            });
+        }
+        document.querySelector('#jrClipRows').addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+            if (!b) { return; }
+            var id = b.getAttribute('data-id');
+            var act = b.getAttribute('data-act');
+            if (act === 'play') {
+                var video = document.querySelector('#jrClipVideo');
+                document.querySelector('#jrClipPlayerTitle').textContent = b.getAttribute('data-name');
+                video.src = ApiClient.getUrl('JellyReel/Clip/' + id, { api_key: ApiClient.accessToken() });
+                document.querySelector('#jrClipPlayer').style.display = 'block';
+                try { video.play(); } catch (err) { }
+                window.scrollTo(0, 0);
+            } else if (act === 'keep') {
+                jrListAction('JellyReel/Clips/Item/' + id + '/Keep', { keep: b.getAttribute('data-keep') === '1' });
+            } else if (act === 'unskip') {
+                jrListAction('JellyReel/Clips/Item/' + id + '/Unskip');
+            } else if (act === 'delete') {
+                var name = b.getAttribute('data-name');
+                if (!confirm('Delete the clip of "' + name + '"?')) { return; }
+                var never = confirm('Never make a clip for "' + name + '" again?\n\nOK = never again (you can undo under Show: Skipped)\nCancel = a new clip is made on a coming night');
+                jrListAction('JellyReel/Clips/Item/' + id + '/Delete', { neverAgain: never }, jrClipStatus);
+            }
+        });
+        document.querySelector('#jrClipSearch').addEventListener('input', function () {
+            if (jrListTimer) { clearTimeout(jrListTimer); }
+            jrListTimer = setTimeout(function () { jrClipList(0); }, 300);
+        });
+        document.querySelector('#jrClipFilter').addEventListener('change', function () { jrClipList(0); });
+        document.querySelector('#jrClipPrev').addEventListener('click', function () { jrClipList(jrListStart - jrListSize); });
+        document.querySelector('#jrClipNext').addEventListener('click', function () { jrClipList(jrListStart + jrListSize); });
+        document.querySelector('#jrClipPlayerClose').addEventListener('click', function () {
+            var video = document.querySelector('#jrClipVideo');
+            try { video.pause(); } catch (err) { }
+            video.removeAttribute('src');
+            try { video.load(); } catch (err) { }
+            document.querySelector('#jrClipPlayer').style.display = 'none';
+        });
 
         // ---- Preview clip storage summary and buttons ----
         var jrClipTimer = null;
@@ -343,13 +690,16 @@
                     if (s.running) {
                         html += '<div style="margin-top:0.4em;"><b>Running now</b>' + (s.current ? ': ' + jrEsc(s.current) : '') + '</div>';
                     }
+                    if (s.window) {
+                        html += '<div style="margin-top:0.4em;">Clip-making time: <b>' + jrEsc(s.window) + '</b> · worked ' + s.workMinutes + ' min of ' + s.workLimitMinutes + ' min allowed this time</div>';
+                    }
                     var lr = s.lastRun || {};
                     html += '<div style="margin-top:0.4em;">Last run: ' + jrWhen(lr.Started || lr.started) + (lr.StopReason || lr.stopReason ? ' — ' + jrEsc(lr.StopReason || lr.stopReason) : '') + ' (made ' + (lr.Made || lr.made || 0) + ', failed ' + (lr.Failed || lr.failed || 0) + ')</div>';
                     if (s.perLibrary && s.perLibrary.length) {
                         html += '<div style="margin-top:0.8em;"><b>Per library</b></div>';
                         s.perLibrary.forEach(function (l) {
                             html += '<div style="display:flex;align-items:center;gap:0.8em;margin:0.2em 0;">' + jrEsc(l.name) + ': ' + l.clips + ' clips, ' + jrSize(l.bytes) +
-                                ' <button is="emby-button" type="button" class="emby-button jrClipDeleteLib" data-id="' + jrEsc(l.id) + '" data-name="' + jrEsc(l.name) + '" style="padding:0.2em 0.8em;font-size:0.85em;">Delete these</button></div>';
+                                ' <button type="button" class="jrClipDeleteLib" data-id="' + jrEsc(l.id) + '" data-name="' + jrEsc(l.name) + '" style="padding:0.25em 0.9em;font-size:0.85em;font-family:inherit;color:#fff;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);border-radius:6px;cursor:pointer;">Delete these clips</button></div>';
                         });
                     }
                     if (s.recentFailures && s.recentFailures.length) {
@@ -360,6 +710,8 @@
                     }
                 }
                 box.innerHTML = html;
+                var ov = document.querySelector('#jrOvClips');
+                if (ov) { ov.textContent = s.ok ? ' · ' + s.made + ' made, ' + jrSize(s.totalBytes) : ' · not set up'; }
                 Array.prototype.forEach.call(box.querySelectorAll('.jrClipDeleteLib'), function (b) {
                     b.addEventListener('click', function () {
                         if (!confirm('Delete all clips of ' + b.getAttribute('data-name') + '? They are made again on the next nights.')) { return; }
@@ -401,7 +753,13 @@
                 });
                 jrLoadLibraries(config.BannerLibraryIds);
                 jrLoadLibraries(config.ClipLibraryIds, '#ClipLibraries', 'jrClipLibrary');
-                jrClipStatus();
+                document.querySelector('#ClipWindowStart').value = config.ClipWindowStart || jrHour(config.ClipWindowStartHour, 2);
+                document.querySelector('#ClipWindowEnd').value = config.ClipWindowEnd || jrHour(config.ClipWindowEndHour, 6);
+                jrWindowHint();
+                jrOverview(config);
+                var start = 'overview';
+                try { start = sessionStorage.getItem('jellyreel-tab') || 'overview'; } catch (e) { }
+                jrShowTab(start);
                 Dashboard.hideLoadingMsg();
             });
         });
@@ -434,17 +792,22 @@
                 config.ClipLibraryIds = Array.prototype.map.call(document.querySelectorAll('.jrClipLibrary:checked'), function (i) { return i.value; }).join(',');
                 config.ClipFolder = document.querySelector('#ClipFolder').value.trim();
                 config.ClipExcludedPaths = document.querySelector('#ClipExcludedPaths').value;
+                config.ClipPriorityPaths = document.querySelector('#ClipPriorityPaths').value;
+                config.ClipWaitForTasks = document.querySelector('#ClipWaitForTasks').value;
                 function num(id, def, min, max) {
                     var n = parseInt(document.querySelector('#' + id).value, 10);
                     return isNaN(n) ? def : Math.max(min, Math.min(max, n));
                 }
                 config.ClipSeconds = num('ClipSeconds', 28, 25, 30);
-                config.ClipWindowStartHour = num('ClipWindowStartHour', 2, 0, 23);
-                config.ClipWindowEndHour = num('ClipWindowEndHour', 6, 0, 23);
+                config.PreviewPanelDelayMs = num('PreviewPanelDelayMs', 2500, 500, 10000);
+                config.PreviewBannerDelayMs = num('PreviewBannerDelayMs', 3000, 500, 20000);
+                config.ClipWindowStart = jrTime('#ClipWindowStart', '02:00');
+                config.ClipWindowEnd = jrTime('#ClipWindowEnd', '06:00');
                 config.ClipMaxStorageGb = num('ClipMaxStorageGb', 20, 1, 2000);
                 config.ClipMinFreeGb = num('ClipMinFreeGb', 50, 0, 10000);
                 ApiClient.updatePluginConfiguration(JellyReelConfig.pluginUniqueId, config).then(function (result) {
                     Dashboard.processPluginConfigurationUpdateResult(result);
+                    jrOverview(config);
                     jrClipStatus();
                 });
             });
