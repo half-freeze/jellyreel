@@ -4,6 +4,11 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.7.3 - 2026-12-09
+
+- Fixed: title pages on the web (and TV) still showed no picture in 0.7.2. The picture was drawn, but Jellyfin's own background layer, which JellyReel paints dark, lay on top of it. That layer is now see-through on title pages.
+- Fixed: the collection row still landed at the top. Home Screen Sections keeps a loading spinner and a hidden row (0 px tall) above its visible rows; JellyReel counted them as rows. Only visible rows count now, so the row really lands at a random place after the first visible row.
+
 ## 0.7.2 - 2026-12-09
 
 - Fixed: on the web, title pages (movies, series, collections) had no picture behind them: JellyReel dims Jellyfin's own background picture on every page so cards stand out on Home, and that also hid it on title pages. The full-screen title picture now works on the web as well as the TV (setting renamed "Full-screen picture behind title pages (TV and web)"). Phones keep Jellyfin's own header picture.

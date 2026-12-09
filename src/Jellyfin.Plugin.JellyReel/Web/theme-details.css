@@ -286,9 +286,17 @@ html.jr-hide-poster.layout-tv .itemDetailPage .itemDetailsGroup {
     linear-gradient(90deg, #0a0d18 22%, rgba(10, 13, 24, 0.88) 36%, rgba(10, 13, 24, 0.35) 58%, rgba(10, 13, 24, 0) 75%),
     linear-gradient(0deg, #0a0d18 12%, rgba(10, 13, 24, 0.6) 30%, rgba(10, 13, 24, 0) 50%);
 }
-/* While the picture is shown: Jellyfin's faded backdrop and any page colour step aside */
+/* While the picture is shown: Jellyfin's faded backdrop and any page colour step aside.
+   .backgroundContainer is Jellyfin's fixed background layer; it sits above the picture
+   (z-index -1), so it must be see-through here (0.7.2 bug: picture hidden under it). */
 html.jr-detail-bg-on .backdropContainer {
   display: none !important;
+}
+html.jr-detail-bg-on .backgroundContainer,
+html.jr-detail-bg-on .backgroundContainer.withBackdrop {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 html.jr-detail-bg-on .itemDetailPage,
 html.jr-detail-bg-on .itemDetailPage .detailPageWrapperContainer,

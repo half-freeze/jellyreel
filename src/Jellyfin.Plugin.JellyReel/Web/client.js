@@ -742,11 +742,16 @@
         var n = all[i];
         if (n.classList.contains('jr-collections') || n.closest('.jr-collections')) { continue; }
         if (!/(^|\s)(verticalSection|homeSection|section\d+)(\s|$)/.test(n.className)) { continue; }
-        if (n.hidden) { continue; }
+        if (n.hidden || n.id === 'hssLoadingIndicator' || n.classList.contains('hide')) { continue; }
         var parentRow = n.parentNode && n.parentNode.closest ? n.parentNode.closest('.verticalSection, .homeSection') : null;
         if (parentRow && container.contains(parentRow)) { continue; } // a row inside a row
         list.push(n);
       }
+      // Only rows you can see: Home Screen Sections keeps a loading spinner and hidden rows
+      // (0 px tall) at the top; counting them kept the collection row at the top (0.7.1).
+      var visible = list.filter(function (n) { return n.offsetHeight > 0; });
+      var anyLayout = list.some(function (n) { return n.offsetHeight > 0; }) || container.offsetHeight > 0;
+      if (anyLayout) { list = visible; }
       if (!list.length) {
         list = Array.prototype.filter.call(container.children, function (n) {
           return n.classList && !n.classList.contains('jr-collections') && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE' && !n.hidden;
