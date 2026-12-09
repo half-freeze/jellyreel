@@ -94,18 +94,40 @@
   overflow: hidden;
 }
 
-/* ---- TV ------------------------------------------------------------------ */
+/* ---- TV ------------------------------------------------------------------
+   Everything sits inside the picture: logo or name, details line and synopsis over a dark fade
+   at the bottom, so the panel never covers the row below. */
 .jr-panel--tv {
   pointer-events: none;   /* the remote keeps working on the card underneath */
-  font-size: 1.2em;
+  font-size: 1.05em;
 }
 .jr-panel--tv .jr-panel__media {
   box-shadow: 0 0 0 4px #ffffff;
 }
+.jr-panel--tv .jr-panel__shade {
+  background: linear-gradient(0deg, rgba(10, 13, 24, 0.96) 0%, rgba(10, 13, 24, 0.75) 32%, rgba(10, 13, 24, 0) 62%);
+}
 .jr-panel--tv .jr-panel__info {
-  background: rgba(10, 13, 24, 0.94);
-  border-radius: 0 0 8px 8px;
-  padding: 0.6em 0.4em 0.7em;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 4.5% 4%;
+}
+.jr-panel--tv .jr-panel__logo,
+.jr-panel--tv .jr-panel__name {
+  position: static;
+  display: block;
+  max-width: 55%;
+  max-height: 5.5em;
+  margin-bottom: 0.45em;
+}
+.jr-panel--tv .jr-panel__meta {
+  font-size: 0.95em;
+}
+.jr-panel--tv .jr-panel__overview {
+  font-size: 0.9em;
+  max-width: 92%;
 }
 
 /* Cards to the right of the panel slide over smoothly */
@@ -116,7 +138,8 @@ html[data-jellyreel="tv"] .scrollX .card {
 
 /* Titles under cards are hidden on TV rows; the panel shows them instead */
 html.jr-hide-card-titles .emby-scroller .cardFooter,
-html.jr-hide-card-titles .scrollX .cardFooter {
+html.jr-hide-card-titles .scrollX .cardFooter,
+html.jr-hide-card-titles .itemsContainer:not(.vertical-wrap):not(.vertical-list) .cardFooter {
   display: none !important;
 }
 

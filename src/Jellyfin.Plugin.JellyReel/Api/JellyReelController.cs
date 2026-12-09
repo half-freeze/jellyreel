@@ -1,4 +1,6 @@
 using System.Net.Mime;
+using Jellyfin.Plugin.JellyReel.Clips;
+using MediaBrowser.Common.Api;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -6,13 +8,25 @@ using Microsoft.AspNetCore.Mvc;
 namespace Jellyfin.Plugin.JellyReel.Api;
 
 /// <summary>
-/// Serves JellyReel's script, theme files and public switches to the apps.
-/// Everything here is safe to serve without signing in: it holds no user data.
+/// Serves JellyReel's script, theme files and public switches to the apps (no sign-in needed:
+/// they hold no user data), the preview clips (signed-in users only) and the clip controls of the
+/// settings page (administrators only).
 /// </summary>
 [ApiController]
 [Route("JellyReel")]
 public class JellyReelController : ControllerBase
 {
+    private readonly ClipMaker _clips;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="JellyReelController"/> class.
+    /// </summary>
+    /// <param name="clips">The clip maker.</param>
+    public JellyReelController(ClipMaker clips)
+    {
+        _clips = clips;
+    }
+
     // Only these files can be served; nothing is read from a name the request supplies.
     private static readonly Dictionary<string, (string Resource, string Type)> Files = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -79,13 +93,106 @@ public class JellyReelController : ControllerBase
             collectionPosition = c?.CollectionPosition ?? "random",
             episodesEnabled = c?.EpisodesEnabled ?? false,
             hidePosterOnDetails = c?.HidePosterOnDetails ?? false,
+            detailsBackdrop = c?.DetailsBackdrop ?? false,
             panelEnabled = c?.PanelEnabled ?? false,
             panelRatio = c?.PanelRatio ?? "1.8",
             panelFocusDelayMs = c?.PanelFocusDelayMs ?? 300,
             panelHoverDelayMs = c?.PanelHoverDelayMs ?? 500,
             panelShowSynopsis = c?.PanelShowSynopsis ?? true,
-            hideCardTitlesTv = c?.HideCardTitlesTv ?? false
+            hideCardTitlesTv = c?.HideCardTitlesTv ?? false,
+            tvCardSize = c?.TvCardSize ?? "default",
+            clipsEnabled = (c?.Enabled ?? false) && (c?.ClipsEnabled ?? false)
         });
+    }
+
+    // ---------------------------------------------------------------- preview clips
+
+    /// <summary>Gets a title's preview clip (a movie, series, season or episode id).</summary>
+    /// <param name="itemId">The item id.</param>
+    /// <returns>The clip, with range support so the TV can stream it.</returns>
+    [HttpGet("Clip/{itemId}")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult GetClip([FromRoute] Guid itemId)
+    {
+        var path = _clips.GetClipPath(itemId);
+        if (path is null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "private, max-age=3600";
+        return PhysicalFile(path, "video/mp4", true);
+    }
+
+    /// <summary>Lists which of the given titles have a preview clip.</summary>
+    /// <param name="ids">Comma-separated item ids.</param>
+    /// <returns>The ids that have a clip.</returns>
+    [HttpGet("Clips/Has")]
+    [Authorize]
+    [Produces(MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult GetClipsHas([FromQuery] string? ids)
+    {
+        var list = (ids ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Take(100)
+            .Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty)
+            .Where(g => g != Guid.Empty);
+        return Ok(_clips.WhichHaveClips(list));
+    }
+
+    /// <summary>Gets the clip storage summary for the settings page.</summary>
+    /// <returns>The summary.</returns>
+    [HttpGet("Clips/Status")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    [Produces(MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult GetClipStatus()
+    {
+        Response.Headers.CacheControl = "no-cache";
+        return Ok(_clips.GetStatus());
+    }
+
+    /// <summary>Deletes all clips, or one library's clips.</summary>
+    /// <param name="libraryId">Optional library id.</param>
+    /// <returns>How many clips were deleted.</returns>
+    [HttpPost("Clips/Delete")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult DeleteClips([FromQuery] string? libraryId)
+    {
+        if (_clips.IsRunning)
+        {
+            return Ok(new { message = "Clip making is running; try again when it has finished." });
+        }
+
+        var n = _clips.Delete(string.IsNullOrWhiteSpace(libraryId) ? null : libraryId);
+        return Ok(new { message = n + " clips deleted." });
+    }
+
+    /// <summary>Checks the index against the folder and the library.</summary>
+    /// <returns>A short report.</returns>
+    [HttpPost("Clips/RebuildIndex")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult RebuildClipIndex() => Ok(new { message = _clips.RebuildIndex() });
+
+    /// <summary>Makes one clip now, outside the night window, to test the settings.</summary>
+    /// <returns>A short message; the result shows in the summary when it is done.</returns>
+    [HttpPost("Clips/MakeTest")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult MakeTestClip()
+    {
+        if (_clips.IsRunning)
+        {
+            return Ok(new { message = "Clip making is already running." });
+        }
+
+        _ = Task.Run(() => _clips.RunAsync(false, 1, null, CancellationToken.None));
+        return Ok(new { message = "Making one test clip now. It takes up to 3 minutes; the summary updates when it is done." });
     }
 
     private ActionResult ServeFile(string fileName)

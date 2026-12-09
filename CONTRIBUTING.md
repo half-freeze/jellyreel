@@ -29,7 +29,7 @@ Before committing, find your kind of change in this table and update everything 
 
 | You changed… | Also update |
 | --- | --- |
-| **Any feature users can see** | `CHANGELOG.md` (new entry); `README.md` Features table, Status line, and every other README section that describes it (Settings, Troubleshooting, How it works, Project layout) |
+| **Any feature users can see** | `CHANGELOG.md` (new entry); `README.md` Features table, Status line, the step-by-step **Set up JellyReel** guide, and every other README section that describes it (Settings, Preview clips, Troubleshooting, How it works, Project layout) |
 | **A setting** (added, renamed, new default) | `PluginConfiguration.cs`, `configPage.html`, `JellyReelController.cs` `ClientConfig` (if the apps need it), `README.md` Settings table |
 | **Installation or requirements** (new required plugin, new Jellyfin version) | `README.md` Requirements and Install sections; `make_manifest.py` `TARGET_ABI`; the `.csproj` package versions |
 | **The release workflow or the hook** | `README.md` "For maintainers" section; this file's "Releasing" section |
@@ -75,6 +75,9 @@ Also check:
 - File Transformation's `fileNamePattern` must stay exactly `index.html`. File Transformation groups changes by that text and runs only one group per file (an exact name match wins), so any other pattern, even a more precise one, is silently skipped when another plugin already uses `index.html` (0.5.0 and 0.5.1 loaded nothing). The same text also matches Jellyfin's script files whose names contain `index-html`, so see the next rule.
 - A transformation only changes a file that is what it expects: index.html must start with `<!DOCTYPE html` or `<html` and contain `</head>`; anything else is returned untouched (adding a tag to a script file blanked every page except Home in 0.4.0).
 - Never hide cards by a wide container on title pages (`.detailPagePrimaryContainer .card`): Jellyfin puts collection items, cast and "More like this" there too. Target the exact element (`.detailImageContainer`).
+- Never write anything inside a library folder (Jellyfin would scan it as media); the clip folder check refuses it.
+- Never run ffmpeg without the 3-minute limit, the lowest priority and one clip at a time; never outside the night window from the scheduled task. Playback always comes first.
+- Clip serving (`/JellyReel/Clip/...`) is called often: no disk writes or folder write-tests there.
 - Never recolour all links (`a { color: ... }`): Jellyfin draws many buttons as links, and their text disappears.
 - Never change the plugin ID in `Plugin.cs`.
 - Fetch titles through the signed-in user's account (`ApiClient`), so parental limits and hidden libraries are respected.

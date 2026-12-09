@@ -85,10 +85,16 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether the separate poster box is hidden on title pages (TV and web).</summary>
     public bool HidePosterOnDetails { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether TV title pages show the title's picture full screen behind the page (Netflix style).</summary>
+    public bool DetailsBackdrop { get; set; } = true;
+
     // ---- Wide panel (phase 4) ----
 
     /// <summary>Gets or sets a value indicating whether focused (TV) or hovered (web) cards open the wide panel.</summary>
     public bool PanelEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets the size of cards in TV rows: "default" (Jellyfin's), "large" (about two rows on screen, like Netflix) or "xlarge".</summary>
+    public string TvCardSize { get; set; } = "large";
 
     /// <summary>Gets or sets the panel's width-to-height ratio as text: "1.8" (Netflix size), "2.33" (21:9) or "1.78" (16:9).</summary>
     public string PanelRatio { get; set; } = "1.8";
@@ -104,4 +110,33 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether titles under cards are hidden on TV rows (the panel shows them).</summary>
     public bool HideCardTitlesTv { get; set; } = true;
+
+    // ---- Phase 5: preview clips, made at night ----
+
+    /// <summary>Gets or sets a value indicating whether JellyReel makes preview clips at night.</summary>
+    public bool ClipsEnabled { get; set; }
+
+    /// <summary>Gets or sets the folder the clips are saved in (put it on the big hard disk, not the system disk).</summary>
+    public string ClipFolder { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the libraries clips are made for (comma-separated ids). None ticked = no clips at all.</summary>
+    public string ClipLibraryIds { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets folders whose titles never get a clip, one per line (for example /mnt/remote_media).</summary>
+    public string ClipExcludedPaths { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the clip length in seconds (25 to 30).</summary>
+    public int ClipSeconds { get; set; } = 28;
+
+    /// <summary>Gets or sets the hour clips may start being made (0-23, server time).</summary>
+    public int ClipWindowStartHour { get; set; } = 2;
+
+    /// <summary>Gets or sets the hour clip making stops (0-23, server time).</summary>
+    public int ClipWindowEndHour { get; set; } = 6;
+
+    /// <summary>Gets or sets the most space all clips together may use, in GB.</summary>
+    public int ClipMaxStorageGb { get; set; } = 20;
+
+    /// <summary>Gets or sets the free space that must stay on the clip disk, in GB. Clip making stops below it.</summary>
+    public int ClipMinFreeGb { get; set; } = 50;
 }

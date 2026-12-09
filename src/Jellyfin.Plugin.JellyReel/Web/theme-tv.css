@@ -15,11 +15,8 @@ html[data-jellyreel="tv"][data-jellyreel-theme="on"] .itemsContainer .card .card
   margin: calc(var(--jr-gap-tv) / 2) !important;
 }
 
-/* Rows start at the same left edge as their titles */
-html[data-jellyreel="tv"][data-jellyreel-theme="on"] .sectionTitleContainer,
-html[data-jellyreel="tv"][data-jellyreel-theme="on"] .sectionTitle {
-  padding-left: 0 !important;
-}
+/* Row titles keep Jellyfin's own left spacing, so they line up with the cards below them.
+   (Before 0.6.0 this padding was removed, which pulled every title left of its cards.) */
 html[data-jellyreel="tv"][data-jellyreel-theme="on"] .sectionTitle {
   font-size: 1.45em;
   margin-bottom: 0.35em;
@@ -53,4 +50,28 @@ html[data-jellyreel="tv"][data-jellyreel-theme="on"] .cardText {
 html[data-jellyreel="tv"][data-jellyreel-theme="on"] .detailButton:focus,
 html[data-jellyreel="tv"][data-jellyreel-theme="on"] .emby-button:focus {
   box-shadow: 0 0 0 3px #ffffff !important;
+}
+
+/* ---- Bigger cards in TV rows (setting "TV: card size in rows") ----------------------------
+   Jellyfin's TV rows use 15.6vw posters and 23.5vw wide cards, so three rows fit on screen.
+   Netflix shows about two. Only the card width changes; images are not re-requested. */
+html.jr-tv-cards-large .itemsContainer-tv > .overflowPortraitCard,
+html.jr-tv-cards-large .itemsContainer-tv > .overflowSquareCard {
+  width: 18.5vw !important;
+}
+html.jr-tv-cards-large .itemsContainer-tv > .overflowBackdropCard {
+  width: 30vw !important;
+}
+html.jr-tv-cards-large .itemsContainer-tv > .overflowSmallBackdropCard {
+  width: 23vw !important;
+}
+html.jr-tv-cards-xlarge .itemsContainer-tv > .overflowPortraitCard,
+html.jr-tv-cards-xlarge .itemsContainer-tv > .overflowSquareCard {
+  width: 22vw !important;
+}
+html.jr-tv-cards-xlarge .itemsContainer-tv > .overflowBackdropCard {
+  width: 36vw !important;
+}
+html.jr-tv-cards-xlarge .itemsContainer-tv > .overflowSmallBackdropCard {
+  width: 27vw !important;
 }

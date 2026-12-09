@@ -4,6 +4,23 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.6.0 - 2026-12-09
+
+- New: phase 5, the preview clip maker. Each night JellyReel cuts a 25-30 second clip (720p, H.264, stereo AAC, ready to stream) from every movie, and from episode 1 of every series, with Jellyfin's own ffmpeg. One clip at a time, at the lowest priority, with a 3-minute limit per clip and one retry; only inside the night window (default 02:00-06:00) and never while Intro Skipper is scanning. HDR titles are tone-mapped to normal colours. After the first nights only new titles are processed; a replaced file gets a new clip and a deleted title loses its clip.
+- New: clip settings: on/off, clip folder (on the hard disk; refused if it is inside a library folder), libraries (none ticked = no clips), folders to skip (for example /mnt/remote_media), the `jellyreel-nopreview` tag for single titles, clip length, night window, size limit (20 GB) and low-disk stop (50 GB free).
+- New: clip storage summary on the settings page: space used and free, clips made / still to make / failed / excluded, per library, last run and recent failures, with buttons to make one test clip, rebuild the index, delete one library's clips or delete all.
+- New: the scheduled task "Make preview clips" (Dashboard → Scheduled Tasks → JellyReel). The TV starts playing the clips in phase 6.
+- New (TV): Netflix-style title pages. The title's picture fills the screen on the right and fades into the dark background on the left, where the name, buttons and synopsis now sit. Collections without a picture of their own borrow one from a title inside them. The picture is drawn once on its own layer, so scrolling stays smooth. Setting: "TV: full-screen picture behind title pages" (on).
+- Fixed (TV): title pages showed a faded, half-dark background with no picture, because JellyReel dimmed Jellyfin's backdrop on every page.
+- Fixed (TV and web): with the poster box hidden, the name, buttons and synopsis floated in the middle of the screen (Jellyfin keeps the left third free for the poster). They now start at the left edge; on the TV the text column is about half the screen wide.
+- Fixed (TV): row titles on Home ("Continue Watching", "Next Up", "Genres" and the rest) sat further left than their cards. They now line up.
+- Fixed (TV): the focus panel opened only now and then. It tried to open while Jellyfin was still sliding the row into place, and it ignored rows made by plugins such as Home Screen Sections. It now waits until the card has settled, and works in every horizontal row.
+- Changed (TV): the focus panel is now bigger and Netflix-like. A portrait poster opens into a wide landscape picture; a landscape card grows about 20%. The logo, details and two lines of synopsis sit inside the picture over a dark fade, so they no longer spill over the row below.
+- Fixed (TV): "Hide titles under cards on TV rows" now also works in rows made by plugins such as Home Screen Sections.
+- New (TV): bigger cards in rows, so about two rows fit on screen like Netflix. Setting: "TV: card size in rows" (Large, Extra large, or Jellyfin's own size); default Large.
+- Docs: new "Set up JellyReel" guide in the README walking through every part of the settings page (devices, theme and card size, banner, genre boxes, collection boxes, title pages, wide panel, preview clips), and a "Where the clips are stored" section with how to find the movie folder's path and create the clip folder (Proxmox LXC, Docker, Linux, Windows).
+- Docs: after installing, updating or restarting, JellyReel takes about 2-3 minutes to appear; this is now in the install steps and Troubleshooting.
+
 ## 0.5.4 - 2026-12-08
 
 - Faster Home: the genre boxes made one random search of the whole library per box (up to 10 at once, while Jellyfin was loading its own rows). Their pictures now come from a single search, and the genre and collection searches ask the server for less (no watched status, only the picture types needed).

@@ -220,3 +220,80 @@ html.jr-hide-poster .itemDetailPage .detailImageContainer {
 .jr-episodes--phone .jr-season {
   flex: 0 0 auto;
 }
+
+/* ---- Title pages without the poster box: Netflix-style left column ------------------------
+   Jellyfin leaves the left third empty for the poster (padding-left: 32.45vw). With the poster
+   hidden, the name, buttons and synopsis move to the left edge instead of floating mid-screen. */
+html.jr-hide-poster:not(.layout-mobile) .itemDetailPage .detailRibbon,
+html.jr-hide-poster:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent {
+  padding-left: 4.5vw !important;
+  padding-right: 4.5vw !important;
+}
+html.jr-hide-poster:not(.layout-mobile) .itemDetailPage .infoWrapper,
+html.jr-hide-poster:not(.layout-mobile) .itemDetailPage .nameContainer,
+html.jr-hide-poster:not(.layout-mobile) .itemDetailPage .itemName,
+html.jr-hide-poster:not(.layout-mobile) .itemDetailPage .parentName,
+html.jr-hide-poster:not(.layout-mobile) .itemDetailPage .itemMiscInfo {
+  text-align: left !important;
+  justify-content: flex-start !important;
+}
+html.jr-hide-poster:not(.layout-mobile) .itemDetailPage .mainDetailButtons {
+  justify-content: flex-start !important;
+}
+/* TV: the text column takes about half the screen, the picture shows on the right */
+html.jr-hide-poster.layout-tv .itemDetailPage .infoWrapper,
+html.jr-hide-poster.layout-tv .itemDetailPage .detailSectionContent,
+html.jr-hide-poster.layout-tv .itemDetailPage .trackSelections,
+html.jr-hide-poster.layout-tv .itemDetailPage .itemDetailsGroup {
+  max-width: 52vw;
+}
+
+/* ---- TV: full-screen picture behind title pages ------------------------------------------- */
+.jr-detail-bg {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+  /* Its own compositor layer: drawn once, so scrolling the page over it costs the TV nothing */
+  transform: translateZ(0);
+  will-change: opacity;
+}
+.jr-detail-bg.is-in {
+  opacity: 1;
+}
+.jr-detail-bg__img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 78%;
+  height: 88%;
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+}
+.jr-detail-bg__shade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background:
+    linear-gradient(90deg, #0a0d18 22%, rgba(10, 13, 24, 0.88) 36%, rgba(10, 13, 24, 0.35) 58%, rgba(10, 13, 24, 0) 75%),
+    linear-gradient(0deg, #0a0d18 12%, rgba(10, 13, 24, 0.6) 30%, rgba(10, 13, 24, 0) 50%);
+}
+/* While the picture is shown: Jellyfin's faded backdrop and any page colour step aside */
+html.jr-detail-bg-on .backdropContainer {
+  display: none !important;
+}
+html.jr-detail-bg-on .itemDetailPage,
+html.jr-detail-bg-on .itemDetailPage .detailPageWrapperContainer,
+html.jr-detail-bg-on .itemDetailPage .detailPagePrimaryContainer,
+html.jr-detail-bg-on .itemDetailPage .detailPageSecondaryContainer,
+html.jr-detail-bg-on .itemDetailPage .detailRibbon {
+  background: transparent !important;
+}

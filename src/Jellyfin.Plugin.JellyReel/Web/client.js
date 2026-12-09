@@ -727,6 +727,100 @@
     };
   })();
 
+  // ---- Title pages: full-screen picture behind the page (TV) ------------------------
+  // Netflix-style title page on the TV: the title's wide picture fills the screen on the right,
+  // fading into the dark background on the left where the name, buttons and synopsis sit.
+  // JellyReel draws this picture itself, so it shows even when Jellyfin's own backdrops are off,
+  // and collections without a picture of their own borrow one from a title inside them.
+  var DetailBg = (function () {
+    var running = false;
+    var visit = 0;
+    var layer = null;
+    var shownFor = null;
+
+    function clear() {
+      if (layer && layer.parentNode) { layer.parentNode.removeChild(layer); }
+      layer = null;
+      shownFor = null;
+      document.documentElement.classList.remove('jr-detail-bg-on');
+    }
+
+    function show(id, src) {
+      if (shownFor === id && layer) { return; }
+      clear();
+      var box = el('div', 'jr-detail-bg');
+      var img = el('div', 'jr-detail-bg__img');
+      box.appendChild(img);
+      box.appendChild(el('div', 'jr-detail-bg__shade'));
+      document.body.appendChild(box);
+      layer = box;
+      shownFor = id;
+      document.documentElement.classList.add('jr-detail-bg-on');
+      // Fade in only once the picture has arrived, so the page never flashes an empty box.
+      var probe = new Image();
+      probe.onload = function () {
+        if (layer !== box) { return; }
+        img.style.backgroundImage = 'url("' + src + '")';
+        box.classList.add('is-in');
+      };
+      probe.src = src;
+    }
+
+    function width() {
+      var w = (window.screen && window.screen.width) || window.innerWidth || 1920;
+      return Math.min(1920, Math.max(960, w));
+    }
+
+    function onView() {
+      if (!running) { return; }
+      var id = detailsId();
+      if (!id) { clear(); return; }
+      var myVisit = ++visit;
+      getItem(id).then(function (item) {
+        if (myVisit !== visit || !item || detailsId() !== id) { return; }
+        var src = imageUrl(item, 'Backdrop', width()) || imageUrl(item, 'Thumb', width());
+        if (src) { show(id, src); return; }
+        // A collection (or folder) without a wide picture: borrow one from a title inside it.
+        if (item.IsFolder) {
+          var a = api();
+          a.getItems(a.getCurrentUserId(), {
+            ParentId: item.Id,
+            Recursive: true,
+            SortBy: 'Random',
+            Limit: 1,
+            ImageTypes: 'Backdrop',
+            EnableImageTypes: 'Backdrop',
+            EnableUserData: false,
+            EnableTotalRecordCount: false
+          }).then(function (res) {
+            if (myVisit !== visit || detailsId() !== id) { return; }
+            var child = res && res.Items && res.Items[0];
+            var childSrc = child && imageUrl(child, 'Backdrop', width());
+            if (childSrc) { show(id, childSrc); } else { clear(); }
+          }, function () { clear(); });
+          return;
+        }
+        clear();
+      }, function () { clear(); });
+    }
+
+    onViewChange(function () { onView(); });
+
+    return {
+      start: function () {
+        if (running) { return; }
+        running = true;
+        onView();
+      },
+      stop: function () {
+        if (!running) { return; }
+        running = false;
+        visit++;
+        clear();
+      }
+    };
+  })();
+
   // ---- Phase 3: series pages: episode list with a season picker ----------------------
   // Replaces Jellyfin's "Seasons" row (posters you click into) with the episodes of one season,
   // a row of season buttons above them, like Netflix. Choosing an episode plays it.
@@ -936,8 +1030,13 @@
     }
 
     // Only cards in horizontal rows (home rows, "More Like This"), not library grids.
+    // Rows come from Jellyfin and from plugins such as Home Screen Sections, which do not all
+    // use the same scroller, so a row is any items container that is not a grid or a list.
     function inRow(card) {
-      return !!(card.closest && card.closest('.emby-scroller, .scrollX'));
+      if (!card.closest) { return false; }
+      if (card.closest('.emby-scroller, .scrollX, .scrollSlider')) { return true; }
+      var box = card.closest('.itemsContainer');
+      return !!(box && !box.classList.contains('vertical-wrap') && !box.classList.contains('vertical-list'));
     }
 
     function supported(card) {
@@ -1016,7 +1115,15 @@
         info.appendChild(buttons);
         media.addEventListener('click', function () { close(); openDetails(item); });
       }
-      box.appendChild(info);
+      if (mode === 'tv') {
+        // TV: name, details and synopsis sit inside the picture over a dark fade, so the panel
+        // never spills over the row below.
+        var named = media.querySelector('.jr-panel__logo, .jr-panel__name');
+        if (named) { info.insertBefore(named, info.firstChild); }
+        media.appendChild(info);
+      } else {
+        box.appendChild(info);
+      }
     }
 
     function open(card) {
@@ -1030,10 +1137,14 @@
       var left;
       var top;
       if (mode === 'tv') {
-        h = r.height;
+        // Portrait poster: same height, opens into a wide landscape panel (Netflix style).
+        // Landscape card: grows about 20% so the focused title clearly stands out.
+        var landscape = r.width >= r.height;
+        h = Math.round(landscape ? r.height * 1.2 : r.height);
         w = Math.min(Math.round(h * ratio()), Math.round(vw * 0.62));
-        left = Math.max(8, Math.min(r.left, vw - w - 8));
-        top = r.top;
+        if (landscape && w < r.width * 1.2) { w = Math.round(r.width * 1.2); }
+        left = Math.max(8, Math.min(landscape ? r.left - (w - r.width) / 2 : r.left, vw - w - 8));
+        top = Math.max(8, Math.min(r.top - (h - r.height) / 2, window.innerHeight - h - 8));
       } else if (r.height > r.width * 1.1) {
         // Web, portrait poster: the same kind of enlarged panel as for landscape cards, but
         // with the portrait poster on top and the details below it.
@@ -1109,8 +1220,22 @@
       var delay = parseInt(state.config.panelFocusDelayMs, 10);
       timer = setTimeout(function () {
         timer = null;
-        if (cardFrom(document.activeElement) === card) { open(card); }
+        whenStill(card, 0, null);
       }, delay >= 100 ? delay : 300);
+    }
+
+    // On the TV, Jellyfin slides the row (and the page) into place after focus moves. Opening
+    // during that slide put the panel in the wrong place or not at all (0.5.x: "mostly not
+    // showing"). Wait until the card has stayed in the same spot for a moment, then open.
+    function whenStill(card, tries, last) {
+      if (cardFrom(document.activeElement) !== card) { return; }
+      var box = (card.querySelector('.cardScalable') || card).getBoundingClientRect();
+      var now = Math.round(box.left) + ',' + Math.round(box.top);
+      if (now === last || tries >= 10) { open(card); return; }
+      timer = setTimeout(function () {
+        timer = null;
+        whenStill(card, tries + 1, now);
+      }, 90);
     }
 
     // ---- Web: mouse hover ----
@@ -1251,10 +1376,13 @@
       ['jellyreel-theme-base', 'jellyreel-theme-device', 'jellyreel-banner', 'jellyreel-genres', 'jellyreel-details', 'jellyreel-panel'].forEach(function (id) { setLink(id, null); });
       setClass('jr-hide-poster', false);
       setClass('jr-hide-card-titles', false);
+      setClass('jr-tv-cards-large', false);
+      setClass('jr-tv-cards-xlarge', false);
       Banner.stop();
       Genres.stop();
       Collections.stop();
       Episodes.stop();
+      DetailBg.stop();
       Panel.stop();
       return;
     }
@@ -1285,14 +1413,19 @@
     if (c.genresEnabled) { Genres.start(); } else { Genres.stop(); }
     if (c.collectionsEnabled) { Collections.start(); } else { Collections.stop(); }
 
-    var detailsOn = c.episodesEnabled || c.hidePosterOnDetails;
+    var detailBgOn = c.detailsBackdrop && device === 'tv';
+    var detailsOn = c.episodesEnabled || c.hidePosterOnDetails || detailBgOn;
     setLink('jellyreel-details', detailsOn ? BASE + 'theme/details.css' + v : null);
+    if (detailBgOn) { DetailBg.start(); } else { DetailBg.stop(); }
     setClass('jr-hide-poster', c.hidePosterOnDetails && device !== 'phone');
     if (c.episodesEnabled) { Episodes.start(); } else { Episodes.stop(); }
 
     var panelOn = c.panelEnabled && device !== 'phone';
     setLink('jellyreel-panel', panelOn ? BASE + 'theme/panel.css' + v : null);
     setClass('jr-hide-card-titles', panelOn && device === 'tv' && c.hideCardTitlesTv);
+    var size = device === 'tv' && c.themeEnabled ? c.tvCardSize : 'default';
+    setClass('jr-tv-cards-large', size === 'large');
+    setClass('jr-tv-cards-xlarge', size === 'xlarge');
     if (panelOn) { Panel.start(device); } else { Panel.stop(); }
   }
 
