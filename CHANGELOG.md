@@ -4,6 +4,11 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.7.4 - 2026-12-09
+
+- Fixed: on title pages (web and TV) the top of the picture, behind the logo, buttons and description, was still covered by a dark block that scrolled with the page. That was the page body's own dark colour: the body only reaches as far as the page's normal content, about the top 430 px. It is now see-through on title pages, so the whole picture shows.
+- Fixed: the collection row was always drawn right under the genre boxes, however often Home was reloaded. Home Screen Sections arranges its rows on screen with a separate order number (CSS `order`), not by their place in the page code; JellyReel's row had no number, so the browser always drew it first. The row now takes the order number of the place it was given, so it really appears at a random place among the rows (never directly under the genre boxes). As Home finishes loading, JellyReel also checks the row's place on screen again and moves it down if needed.
+
 ## 0.7.3 - 2026-12-09
 
 - Fixed: title pages on the web (and TV) still showed no picture in 0.7.2. The picture was drawn, but Jellyfin's own background layer, which JellyReel paints dark, lay on top of it. That layer is now see-through on title pages.

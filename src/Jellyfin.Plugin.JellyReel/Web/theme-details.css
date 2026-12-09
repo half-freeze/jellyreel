@@ -292,6 +292,12 @@ html.jr-hide-poster.layout-tv .itemDetailPage .itemDetailsGroup {
 html.jr-detail-bg-on .backdropContainer {
   display: none !important;
 }
+/* The body is painted dark too. Its box only reaches as far as the page's normal content
+   (about the top 430 px, because Jellyfin's pages float above it), so it hid the top of the
+   picture and scrolled with the page (0.7.3 bug, web and TV). The html element keeps the dark
+   colour underneath the picture. */
+html.jr-detail-bg-on body,
+html.jr-detail-bg-on body.libraryDocument,
 html.jr-detail-bg-on .backgroundContainer,
 html.jr-detail-bg-on .backgroundContainer.withBackdrop {
   background: transparent !important;

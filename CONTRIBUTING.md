@@ -81,8 +81,8 @@ Also check:
 - Clip serving (`/JellyReel/Clip/...`) is called often: no disk writes or folder write-tests there.
 - Media URLs that a `<video>` loads cannot send headers: pass the token as `ApiKey=` (Jellyfin 12 ignores the old `api_key` unless legacy sign-in is on).
 - Home rows can sit inside a plugin's wrapper box (Home Screen Sections): find rows at any depth, not only direct children of `.homeSectionsContainer`.
-- Jellyfin's `.backgroundContainer` is a fixed layer above anything at `z-index: -1`; a picture placed behind the page needs it transparent.
-- Count only visible Home rows (`offsetHeight > 0`, not `.hide`, not `#hssLoadingIndicator`).
+- Jellyfin's `.backgroundContainer` is a fixed layer above anything at `z-index: -1`; a picture placed behind the page needs it transparent, and so does `body` (its box only covers the normal-flow part of the page, so its dark colour hides the top of the picture).
+- Count only visible Home rows (`offsetHeight > 0`, not `.hide`, not `#hssLoadingIndicator`), sort them by their CSS `order` (Home Screen Sections orders rows that way, not by page code), and give anything inserted among them a matching `order`.
 - Never recolour all links (`a { color: ... }`): Jellyfin draws many buttons as links, and their text disappears.
 - Never change the plugin ID in `Plugin.cs`.
 - Fetch titles through the signed-in user's account (`ApiClient`), so parental limits and hidden libraries are respected.

@@ -752,12 +752,16 @@
       var visible = list.filter(function (n) { return n.offsetHeight > 0; });
       var anyLayout = list.some(function (n) { return n.offsetHeight > 0; }) || container.offsetHeight > 0;
       if (anyLayout) { list = visible; }
-      if (!list.length) {
-        list = Array.prototype.filter.call(container.children, function (n) {
-          return n.classList && !n.classList.contains('jr-collections') && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE' && !n.hidden;
-        });
-      }
-      return list;
+      // Home Screen Sections arranges its rows on screen with the CSS "order" property, not by
+      // their place in the page code. Sort by that, so "row 2" means the second row you see.
+      var withPos = list.map(function (n, i) { return { n: n, o: orderOf(n), i: i }; });
+      withPos.sort(function (a, b) { return a.o - b.o || a.i - b.i; });
+      return withPos.map(function (x) { return x.n; });
+    }
+
+    function orderOf(n) {
+      var o = parseInt(window.getComputedStyle ? window.getComputedStyle(n).order : '0', 10);
+      return isNaN(o) ? 0 : o;
     }
 
     function place(section, container) {
@@ -772,11 +776,19 @@
       // A random place among the rows, but never straight under the genre boxes (that is what
       // the "Always under the genre boxes" option is for): before row 2, 3, ... or after the last.
       var at = list.length === 1 ? 1 : 1 + Math.floor(Math.random() * list.length);
+      // Take the screen position of the chosen row as well as its place in the code: without an
+      // "order" of its own the row was always drawn first, right under the genre boxes
+      // (0.5.1-0.7.4), wherever it sat in the code.
       if (at >= list.length) {
         var last = list[list.length - 1];
+        section.style.order = String(orderOf(last) + 1);
         last.parentNode.insertBefore(section, last.nextSibling);
       } else {
-        list[at].parentNode.insertBefore(section, list[at]);
+        var target = list[at];
+        var before = list[at - 1];
+        // Between the row before and the chosen row; equal numbers keep the code order.
+        section.style.order = String(before ? Math.max(orderOf(before), orderOf(target) - 1) : orderOf(target));
+        target.parentNode.insertBefore(section, target);
       }
       log('collections: placed at row ' + at + ' of ' + list.length);
     }
@@ -812,6 +824,23 @@
         picked.forEach(function (i) { row.appendChild(box(i, device)); });
         section.appendChild(row);
         place(section, container);
+        // Home Screen Sections keeps adding and showing rows for a few seconds. Check the place
+        // again as the rows settle, and move the row if it is still above the second visible
+        // row (0.5.x-0.7.3: it stayed right under the genre boxes).
+        [1500, 4000, 8000].forEach(function (ms) {
+          setTimeout(function () {
+            if (myVisit !== visit || !running || state.config.collectionPosition === 'top') { return; }
+            if (!document.body.contains(section)) { return; }
+            var list = rows(container);
+            if (list.length < 2) { return; }
+            // Compare where they are drawn on screen, not their place in the code.
+            var top = section.getBoundingClientRect().top;
+            var second = list[1].getBoundingClientRect().top;
+            if (top > 0 || second > 0) {
+              if (top < second) { place(section, container); } // still above row 2: move it down
+            }
+          }, ms);
+        });
         // Jellyfin sometimes redraws its rows (for example after playback). Watch only the
         // direct children of this one container, and put the row back once if it was wiped.
         if (state.config.collectionPosition !== 'top' && window.MutationObserver) {

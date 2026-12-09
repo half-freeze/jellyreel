@@ -6,7 +6,7 @@
 
 JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's files or the apps on your TV and phone, so Jellyfin updates install as usual. If anything goes wrong, switch JellyReel off from the Dashboard and Jellyfin looks stock again.
 
-> **Status: 0.7.3 (all 6 phases), testing.** The TV now plays the preview clips in the focus panel and the home banner. The images below are **mockups** of the finished design; they do not yet show the genre and collection rows. Real screenshots will replace them as each phase is tested.
+> **Status: 0.7.4 (all 6 phases), testing.** The TV now plays the preview clips in the focus panel and the home banner. The images below are **mockups** of the finished design; they do not yet show the genre and collection rows. Real screenshots will replace them as each phase is tested.
 
 **Contents:** [What it looks like](#what-it-looks-like) · [Install](#install) · [Set up JellyReel](#set-up-jellyreel) · [Preview clips](#preview-clips) · [Clip list](#clip-list) · [Features](#features) · [Which apps](#which-apps-get-jellyreel) · [Other plugins](#requirements-and-other-plugins) · [All settings](#settings) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
 
