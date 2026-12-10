@@ -26,6 +26,29 @@ html[data-jellyreel-theme="on"] .backgroundContainer {
   color: var(--jr-text);
 }
 
+/* ---- Video playback: everything see-through -------------------------------
+   On TVs (LG webOS, Tizen, Android TV) and in the phone apps the film is drawn by the device's
+   own player BEHIND the web page, and Jellyfin's video page makes the page see-through by
+   adding .transparentDocument to <html> (and .backgroundContainer-transparent).
+   The dark colour above (with !important) painted over the film: sound, black picture
+   (0.7.4 bug, TV and phone). These rules are heavier, so they win while a video plays. */
+html[data-jellyreel-theme="on"].transparentDocument,
+html[data-jellyreel-theme="on"].transparentDocument body,
+html[data-jellyreel-theme="on"].transparentDocument body.libraryDocument,
+html[data-jellyreel-theme="on"].transparentDocument #reactRoot,
+html[data-jellyreel-theme="on"].transparentDocument .backgroundContainer,
+html[data-jellyreel-theme="on"].transparentDocument .backgroundContainer.withBackdrop,
+html[data-jellyreel-theme="on"] .backgroundContainer.backgroundContainer-transparent {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+html.transparentDocument .jr-detail-bg,
+html.transparentDocument .jr-preview,
+html.transparentDocument .jr-panel {
+  display: none !important;
+}
+
 /* Library backdrops behind pages stay, but much fainter so cards stand out. */
 html[data-jellyreel-theme="on"] .backdropContainer {
   opacity: 0.22;

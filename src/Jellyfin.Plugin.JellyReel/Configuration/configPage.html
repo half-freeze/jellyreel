@@ -322,6 +322,13 @@
                         <textarea id="ClipWaitForTasks" rows="4" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.5em;font:inherit;"></textarea>
                         <div class="fieldDescription">While a task in Dashboard → Scheduled Tasks whose name contains one of these words is running (for example a Jellyfin backup, Intro Skipper, trickplay or a library scan), clip making waits and carries on when it ends. Backups made outside Jellyfin (Proxmox, TrueNAS) cannot be seen here: set the night window so it does not overlap them.</div>
                     </div>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="ClipAudioLanguage" label="Clip sound language">
+                            <option value="eng">English (if the file has no English, its default sound)</option>
+                            <option value="">Always the file's default sound</option>
+                        </select>
+                        <div class="fieldDescription">For files with more than one language (for example Italian and English). Clips already made keep their sound: delete one in the Clip list and it is made again with this language at the next clip-making time.</div>
+                    </div>
                     <div class="inputContainer">
                         <input is="emby-input" type="number" id="ClipSeconds" min="25" max="30" label="Clip length in seconds, 25 to 30 (default 28)" />
                     </div>
@@ -439,7 +446,7 @@
         var JellyReelConfig = {
             pluginUniqueId: '2ecff2c1-7195-4cf3-a1f9-234f2e5bc81b',
             checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'GenresEnabled', 'GenreImages', 'CollectionsEnabled', 'CollectionImages', 'EpisodesEnabled', 'HidePosterOnDetails', 'DetailsBackdrop', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv', 'ClipsEnabled', 'PreviewsEnabled', 'PreviewSound', 'PreviewPanel', 'PreviewBanner'],
-            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'GenreCount', 'CollectionCount', 'CollectionPosition', 'PanelRatio', 'TvCardSize', 'PanelFocusDelayMs', 'PanelHoverDelayMs', 'PreviewPanelDelayMs', 'PreviewBannerDelayMs', 'ClipFolder', 'ClipExcludedPaths', 'ClipPriorityPaths', 'ClipWaitForTasks', 'ClipSeconds', 'ClipMaxStorageGb', 'ClipMinFreeGb']
+            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'GenreCount', 'CollectionCount', 'CollectionPosition', 'PanelRatio', 'TvCardSize', 'PanelFocusDelayMs', 'PanelHoverDelayMs', 'PreviewPanelDelayMs', 'PreviewBannerDelayMs', 'ClipFolder', 'ClipExcludedPaths', 'ClipPriorityPaths', 'ClipWaitForTasks', 'ClipAudioLanguage', 'ClipSeconds', 'ClipMaxStorageGb', 'ClipMinFreeGb']
         };
 
         // Lists movie and show libraries as tick boxes in a box; ticked ones are saved as a list of ids.
@@ -794,6 +801,7 @@
                 config.ClipExcludedPaths = document.querySelector('#ClipExcludedPaths').value;
                 config.ClipPriorityPaths = document.querySelector('#ClipPriorityPaths').value;
                 config.ClipWaitForTasks = document.querySelector('#ClipWaitForTasks').value;
+                config.ClipAudioLanguage = document.querySelector('#ClipAudioLanguage').value;
                 function num(id, def, min, max) {
                     var n = parseInt(document.querySelector('#' + id).value, 10);
                     return isNaN(n) ? def : Math.max(min, Math.min(max, n));

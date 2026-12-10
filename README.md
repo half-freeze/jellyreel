@@ -148,7 +148,7 @@ Tip: a collection with an empty poster box on its own page has no picture in Jel
 
 ### 7. Wide panel (tab: Wide panel & TV cards)
 
-When focus (TV) or the mouse (web) rests on a card, it opens into a bigger panel with the title, details and synopsis.
+When focus (TV) or the mouse (web) rests on a card, it opens into a bigger panel with the title, details and synopsis. On the TV a poster opens into a wide picture and a wide card grows about 35%; after moving up or down, the panel opens once the page has stopped scrolling.
 
 - **Wide panel**: on or off.
 - **Panel shape**: Netflix size (about 1.8 : 1) is the default.
@@ -169,6 +169,8 @@ Once clips exist, the TV plays them, Netflix-style:
 - **In the focus panel**: the clip starts when a card stays focused (default **2.5 seconds** after focus lands), under the title and synopsis.
 - **In the home banner**: the banner's clip starts after **3 seconds**. The banner does not change title while its clip plays.
 - **Panel / Banner delays**: how long to wait, in milliseconds.
+
+While a clip plays, the logo or title shrinks into the bottom-left corner and the synopsis fades out, so the clip can be seen.
 
 Only one clip plays at a time. It stops the moment focus moves, the page changes or the app goes to the background, and the TV's video memory is freed straight away. Titles that have no clip yet just show their picture.
 
@@ -293,6 +295,7 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | Do these folders first | Optional. One per line; titles there get clips before the rest (newest first within each group) | (empty) |
 | Folders that never get clips | Optional. One per line; only needed for a folder inside a ticked library (unticked libraries are skipped already) | (empty) |
 | Pause while these Jellyfin tasks run | Words from task names, one per line; clip making waits while such a task runs | backup, intro, credit, segment, trickplay, chapter, keyframe, scan media library |
+| Clip sound language | English, or the file's default sound. A file without English uses its own default sound | English |
 | Clip length | 25 to 30 seconds | 28 |
 | Play preview clips on the TV | TV only; clips play in the panel and banner | On |
 | With sound | Previews play with sound | On |
@@ -373,8 +376,9 @@ The folder must exist and Jellyfin's user must be allowed to write in it. Pick t
 3. Tick **Make preview clips**, type the folder's path into **Clip folder**.
 4. Under **Libraries to make clips for**, tick the libraries you want. Leave remote or network libraries unticked.
 5. Optional: if a folder **inside a ticked library** must never get clips, add it under **Folders that never get clips**, one per line. Libraries you leave unticked are skipped already. The library list comes from Jellyfin itself; a new library shows up here automatically, unticked.
-6. Click **Save** at the bottom.
-7. Click **Make one test clip now**, wait up to 3 minutes, then click **Refresh summary**. You should see **Clips made: 1**.
+6. Under **Clip sound language**, choose **English** (the default) or **Always the file's default sound**. This matters for files with more than one language (for example Italian and English); a file with no English track uses its own default sound.
+7. Click **Save** at the bottom.
+8. Click **Make one test clip now**, wait up to 3 minutes, then click **Refresh summary**. You should see **Clips made: 1**.
 
 The summary box shows the space used and free, clips made / still to make / failed / excluded, the size per library, the last run and recent failures. **Rebuild index** tidies up after files were moved or deleted by hand; **Delete these clips** (next to each library) and **Delete all clips** free the space; clips are made again at the next clip-making times.
 
@@ -423,7 +427,15 @@ The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make previ
 
 **TV title pages look dark or faded with no picture (0.5.4 and earlier).** Update to 0.6.0 or later, which draws the title's picture full screen. If a title still has no picture, it has no backdrop in Jellyfin: add one with **⋮ → Edit Images** on a computer.
 
+**A movie or episode plays with sound but a black screen, on the TV or in the phone app (0.7.4 and earlier).** Update to 0.7.5 or later, then fully close and reopen the app. Until then, tick **Safe mode** to watch.
+
+**On the TV, the wide panel opens when moving left and right but not up and down, or never on rows of wide cards (0.7.4 and earlier).** Update to 0.7.5 or later.
+
+**On the TV, the title page's name and buttons sit on the right instead of the left (0.7.4 and earlier).** Update to 0.7.5 or later and check **Hide the poster box on title pages** is ticked (tab **Title pages**).
+
 **The TV shows no preview clip.** Check: **TV previews** tab → **Play preview clips on the TV** is ticked; the title has a clip (**Clip list** tab, search for it; new titles get theirs at the next clip-making time); the **Wide panel** (for cards) or **Home banner** is on. Then fully close and reopen the TV app.
+
+**A clip plays in the wrong language (for example Italian instead of English).** Clips made before 0.7.5 always used the file's default sound track. Update to 0.7.5, check **Preview clips → Clip sound language** says **English** and click **Save**. Then, in the **Clip list** tab, click **Delete** on that clip and answer **Cancel** to the second question (so a new one is made); it is made again in the chosen language at the next clip-making time. To check which languages a file has, open the title in Jellyfin and look at the **Audio** list.
 
 **The preview plays without sound.** Some TVs refuse to start sound on their own; JellyReel then plays the clip silently rather than not at all. Check **With sound** is ticked and the TV is not muted.
 

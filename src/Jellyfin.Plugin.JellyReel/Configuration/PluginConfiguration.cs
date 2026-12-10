@@ -149,6 +149,13 @@ public class PluginConfiguration : BasePluginConfiguration
     public string ClipPriorityPaths { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets which sound track the clips use: language codes in order of preference,
+    /// comma-separated (for example "eng" or "eng,may"). The first language the file has wins;
+    /// a file with none of them uses its own default track. Empty = always the file's default track.
+    /// </summary>
+    public string ClipAudioLanguage { get; set; } = "eng";
+
+    /// <summary>
     /// Gets or sets words that name Jellyfin tasks clip making must never overlap, one per line.
     /// While a scheduled task whose name contains one of them is running (a backup, Intro Skipper,
     /// trickplay…), clip making waits.

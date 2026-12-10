@@ -215,3 +215,27 @@ html.jr-hide-card-titles .itemsContainer:not(.vertical-wrap):not(.vertical-list)
 .jr-preview.is-playing {
   opacity: 1;
 }
+
+/* ---- While a preview clip plays: get the text out of the way ---------------------------
+   (0.7.4 feedback: the logo was so big the clip could hardly be seen.) The logo or name
+   shrinks into the bottom-left corner, the synopsis hides and the dark fade gets lighter.
+   Transform and opacity only, so the TV does not re-lay out anything. */
+.jr-panel__info,
+.jr-panel__shade,
+.jr-panel__overview,
+.jr-panel__epname {
+  transition: transform 0.4s ease-out, opacity 0.4s ease-out;
+}
+.jr-panel--tv .jr-panel__info {
+  transform-origin: left bottom;
+}
+.jr-panel--tv.jr-clip-playing .jr-panel__info {
+  transform: scale(0.55);
+}
+.jr-panel--tv.jr-clip-playing .jr-panel__overview,
+.jr-panel--tv.jr-clip-playing .jr-panel__epname {
+  opacity: 0;
+}
+.jr-panel--tv.jr-clip-playing .jr-panel__shade {
+  opacity: 0.45;
+}

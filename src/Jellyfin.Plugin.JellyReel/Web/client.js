@@ -258,6 +258,13 @@
       return a.getUrl('JellyReel/Clip/' + id, { ApiKey: a.accessToken() });
     }
 
+    // While a clip plays, the panel or banner it sits in gets "jr-clip-playing", so the title,
+    // logo and synopsis shrink out of the way and the clip can be seen (0.7.4: the logo covered it).
+    function mark(v, on) {
+      var box = v && v.parentNode && v.parentNode.closest ? v.parentNode.closest('.jr-panel, .jr-banner') : null;
+      if (box) { box.classList.toggle('jr-clip-playing', on); }
+    }
+
     function stop(owner) {
       if (!current || (owner && current.owner !== owner)) { return; }
       var cur = current;
@@ -266,6 +273,7 @@
       var v = cur.video;
       if (v) {
         try { v.pause(); } catch (e) { }
+        mark(v, false);
         v.removeAttribute('src');
         try { v.load(); } catch (e) { } // frees the TV's video decoder straight away
         if (v.parentNode) { v.parentNode.removeChild(v); }
@@ -278,10 +286,11 @@
       v.setAttribute('playsinline', '');
       v.setAttribute('preload', 'auto');
       v.muted = state.config.previewSound === false;
-      v.addEventListener('playing', function () { v.classList.add('is-playing'); });
+      v.addEventListener('playing', function () { v.classList.add('is-playing'); mark(v, true); });
       v.addEventListener('ended', function () {
         // Fade back to the picture, then free the video.
         v.classList.remove('is-playing');
+        mark(v, false);
         setTimeout(function () { if (current === token) { stop(); } }, 500);
       });
       v.addEventListener('error', function () { if (current === token) { stop(); } });
@@ -922,6 +931,7 @@
   // and collections without a picture of their own borrow one from a title inside them.
   var DetailBg = (function () {
     var running = false;
+    var picture = true;       // false: only the left-align pass runs (backdrop setting off)
     var visit = 0;
     var layer = null;
     var shownFor = null;
@@ -954,6 +964,46 @@
       probe.src = src;
     }
 
+    // Moves the name, buttons and synopsis to the left edge once the poster is hidden.
+    // The CSS in theme-details.css does this for the web, but on the TV the text still sat on
+    // the right (0.7.4 feedback): the TV page reserves the poster's space with other elements.
+    // So this looks at the real page and pulls in any big left gap (over 15% of the screen)
+    // above the rows of cards. Runs a few times per title page only, never while scrolling.
+    function leftAlign() {
+      if (!document.documentElement.classList.contains('jr-hide-poster')) { return; }
+      if (state.device === 'phone') { return; }
+      var page = visiblePage();
+      if (!page) { return; }
+      var limit = window.innerWidth * 0.15;
+      var all = page.querySelectorAll('*');
+      var n = Math.min(all.length, 800);
+      for (var i = 0; i < n; i++) {
+        var node = all[i];
+        if (node.closest && node.closest('.itemsContainer, .jr-episodes, .card')) { continue; }
+        var cs = window.getComputedStyle(node);
+        if (cs.position === 'fixed' || cs.position === 'absolute') { continue; }
+        if (parseFloat(cs.paddingLeft) > limit) { node.style.setProperty('padding-left', '4.5vw', 'important'); }
+        if (parseFloat(cs.marginLeft) > limit) { node.style.setProperty('margin-left', '0', 'important'); }
+        if (cs.textAlign === 'center' && /(^| )(itemName|nameContainer|infoWrapper|itemMiscInfo|parentName|overview)/.test(node.className || '')) {
+          node.style.setProperty('text-align', 'left', 'important');
+        }
+      }
+    }
+
+    function visiblePage() {
+      var pages = document.querySelectorAll('.itemDetailPage');
+      for (var i = pages.length - 1; i >= 0; i--) {
+        if (!pages[i].classList.contains('hide') && pages[i].offsetParent !== null) { return pages[i]; }
+      }
+      return null;
+    }
+
+    function alignSoon(myVisit) {
+      [0, 700, 1800].forEach(function (ms) {
+        setTimeout(function () { if (myVisit === visit) { leftAlign(); } }, ms);
+      });
+    }
+
     function width() {
       var w = (window.screen && window.screen.width) || window.innerWidth || 1920;
       return Math.min(1920, Math.max(960, w));
@@ -964,6 +1014,8 @@
       var id = detailsId();
       if (!id) { clear(); return; }
       var myVisit = ++visit;
+      alignSoon(myVisit);
+      if (!picture) { clear(); return; }
       getItem(id).then(function (item) {
         if (myVisit !== visit || !item || detailsId() !== id) { return; }
         var src = imageUrl(item, 'Backdrop', width()) || imageUrl(item, 'Thumb', width());
@@ -995,9 +1047,12 @@
     onViewChange(function () { onView(); });
 
     return {
-      start: function () {
-        if (running) { return; }
+      start: function (withPicture) {
+        var want = withPicture !== false;
+        if (running && picture === want) { return; }
         running = true;
+        picture = want;
+        shownFor = null;
         onView();
       },
       stop: function () {
@@ -1207,6 +1262,7 @@
     var hideTimer = null;
     var panel = null;
     var current = null;       // card the panel belongs to
+    var pending = null;       // TV: focused card whose panel is still waiting to open
     var slid = [];
 
     function cardFrom(node) {
@@ -1241,6 +1297,7 @@
       if (panel && panel.parentNode) { panel.parentNode.removeChild(panel); }
       panel = null;
       current = null;
+      pending = null;
     }
 
     function ratio() {
@@ -1327,11 +1384,13 @@
       var top;
       if (mode === 'tv') {
         // Portrait poster: same height, opens into a wide landscape panel (Netflix style).
-        // Landscape card: grows about 20% so the focused title clearly stands out.
+        // Landscape card: grows about 35% so the focused title clearly stands out (Jellyfin's
+        // own focus zoom is already about 5%, so 20% looked like no change in 0.7.4).
         var landscape = r.width >= r.height;
-        h = Math.round(landscape ? r.height * 1.2 : r.height);
+        h = Math.round(landscape ? r.height * 1.35 : r.height);
         w = Math.min(Math.round(h * ratio()), Math.round(vw * 0.62));
-        if (landscape && w < r.width * 1.2) { w = Math.round(r.width * 1.2); }
+        if (landscape && w < r.width * 1.35) { w = Math.round(r.width * 1.35); }
+        if (landscape) { h = Math.min(h, Math.round(window.innerHeight * 0.8)); }
         left = Math.max(8, Math.min(landscape ? r.left - (w - r.width) / 2 : r.left, vw - w - 8));
         top = Math.max(8, Math.min(r.top - (h - r.height) / 2, window.innerHeight - h - 8));
       } else if (r.height > r.width * 1.1) {
@@ -1415,6 +1474,7 @@
       if (card && card === current && panel) { return; }
       close();
       if (!card || !inRow(card) || !supported(card)) { return; }
+      pending = card;
       var delay = parseInt(state.config.panelFocusDelayMs, 10);
       timer = setTimeout(function () {
         timer = null;
@@ -1426,10 +1486,10 @@
     // during that slide put the panel in the wrong place or not at all (0.5.x: "mostly not
     // showing"). Wait until the card has stayed in the same spot for a moment, then open.
     function whenStill(card, tries, last) {
-      if (cardFrom(document.activeElement) !== card) { return; }
+      if (cardFrom(document.activeElement) !== card) { pending = null; return; }
       var box = (card.querySelector('.cardScalable') || card).getBoundingClientRect();
       var now = Math.round(box.left) + ',' + Math.round(box.top);
-      if (now === last || tries >= 10) { open(card); return; }
+      if (now === last || tries >= 10) { pending = null; open(card); return; }
       timer = setTimeout(function () {
         timer = null;
         whenStill(card, tries + 1, now);
@@ -1456,16 +1516,21 @@
       }
     }
 
-    // The panel is placed by screen position, so any scrolling closes it.
+    // The panel is placed by screen position, so any scrolling closes it. On the TV it opens
+    // again once the scrolling has stopped and the card is still focused.
+    // 0.7.4 bug: moving up/down scrolls the page, and moving left/right along a row of wide
+    // cards scrolls the row, both while the panel was still waiting to open. That wait was
+    // thrown away and never restarted, so those cards never opened.
     function onScroll() {
       if (!panel && !timer) { return; }
-      var card = current;
+      var card = current || pending;
       close();
       if (mode === 'tv' && card && cardFrom(document.activeElement) === card) {
+        pending = card;
         timer = setTimeout(function () {
           timer = null;
-          if (cardFrom(document.activeElement) === card) { open(card); }
-        }, 250);
+          whenStill(card, 0, null);
+        }, 200);
       }
     }
 
@@ -1616,7 +1681,8 @@
     var detailBgOn = c.detailsBackdrop && device !== 'phone';
     var detailsOn = c.episodesEnabled || c.hidePosterOnDetails || detailBgOn;
     setLink('jellyreel-details', detailsOn ? BASE + 'theme/details.css' + v : null);
-    if (detailBgOn) { DetailBg.start(); } else { DetailBg.stop(); }
+    var leftOn = c.hidePosterOnDetails && device !== 'phone';
+    if (detailBgOn || leftOn) { DetailBg.start(detailBgOn); } else { DetailBg.stop(); }
     setClass('jr-hide-poster', c.hidePosterOnDetails && device !== 'phone');
     if (c.episodesEnabled) { Episodes.start(); } else { Episodes.stop(); }
 

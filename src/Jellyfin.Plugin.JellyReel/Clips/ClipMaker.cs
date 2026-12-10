@@ -340,7 +340,7 @@ public sealed class ClipMaker : IDisposable
         var start = StartSeconds(job.Source, job.Title is Series, seconds);
         var streams = job.Source.GetMediaStreams();
         var hdr = streams.Any(s => s.Type == MediaStreamType.Video && s.VideoRange.ToString() == "HDR");
-        var audioIndex = DefaultAudioOrdinal(streams);
+        var audioIndex = AudioOrdinal(streams, c.ClipAudioLanguage);
 
         // First try: tone-mapped for HDR titles. The retry uses a plain scale, which always works.
         var toneMap = hdr && attempt == 1;
@@ -420,11 +420,80 @@ public sealed class ClipMaker : IDisposable
         return Math.Min(start, latest);
     }
 
-    private static int DefaultAudioOrdinal(IReadOnlyList<MediaStream> streams)
+    // Which sound track the clip uses (its place among the audio tracks, as ffmpeg's 0:a:N).
+    // The first wanted language the file has wins; within one language a commentary track is
+    // avoided and the file's default track is preferred. Nothing wanted found: the file's default.
+    internal static int AudioOrdinal(IReadOnlyList<MediaStream> streams, string? wanted)
     {
         var audio = streams.Where(s => s.Type == MediaStreamType.Audio).ToList();
-        var i = audio.FindIndex(s => s.IsDefault);
-        return i < 0 ? 0 : i;
+        var fallback = audio.FindIndex(s => s.IsDefault);
+        if (fallback < 0)
+        {
+            fallback = 0;
+        }
+
+        foreach (var code in (wanted ?? string.Empty).Split(new[] { ',', ';', ' ', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var want = LanguageKey(code);
+            if (want.Length == 0)
+            {
+                continue;
+            }
+
+            var matches = Enumerable.Range(0, audio.Count)
+                .Where(i => LanguageKey(audio[i].Language) == want)
+                .ToList();
+            if (matches.Count == 0)
+            {
+                continue;
+            }
+
+            var best = matches
+                .OrderBy(i => IsCommentary(audio[i]) ? 1 : 0)
+                .ThenBy(i => audio[i].IsDefault ? 0 : 1)
+                .ThenBy(i => i)
+                .First();
+            return best;
+        }
+
+        return fallback;
+    }
+
+    private static bool IsCommentary(MediaStream s)
+    {
+        var t = (s.Title ?? string.Empty) + " " + (s.DisplayTitle ?? string.Empty);
+        return t.Contains("commentary", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Files label languages in different ways ("en", "eng", "English"; "ms", "may", "msa").
+    // All are turned into one key so they compare equal.
+    private static readonly Dictionary<string, string> LanguageAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["en"] = "eng", ["english"] = "eng",
+        ["ms"] = "may", ["msa"] = "may", ["malay"] = "may", ["melayu"] = "may", ["bahasa melayu"] = "may",
+        ["id"] = "ind", ["indonesian"] = "ind", ["bahasa indonesia"] = "ind",
+        ["it"] = "ita", ["italian"] = "ita",
+        ["ja"] = "jpn", ["japanese"] = "jpn",
+        ["ko"] = "kor", ["korean"] = "kor",
+        ["zh"] = "chi", ["zho"] = "chi", ["chinese"] = "chi", ["mandarin"] = "chi",
+        ["ta"] = "tam", ["tamil"] = "tam",
+        ["hi"] = "hin", ["hindi"] = "hin",
+        ["ar"] = "ara", ["arabic"] = "ara",
+        ["es"] = "spa", ["spanish"] = "spa",
+        ["fr"] = "fre", ["fra"] = "fre", ["french"] = "fre",
+        ["de"] = "ger", ["deu"] = "ger", ["german"] = "ger",
+        ["th"] = "tha", ["thai"] = "tha"
+    };
+
+    private static string LanguageKey(string? code)
+    {
+        var c = (code ?? string.Empty).Trim().ToLowerInvariant();
+        if (c.Length == 0 || c == "und" || c == "unknown")
+        {
+            return string.Empty;
+        }
+
+        return LanguageAliases.TryGetValue(c, out var k) ? k : c;
     }
 
     private static List<string> BuildArgs(string input, string output, double start, int seconds, int audioOrdinal, bool toneMap)

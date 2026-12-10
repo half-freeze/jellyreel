@@ -85,10 +85,15 @@
   box-shadow: 0 0 0 3px #ffffff;
 }
 
-/* TV: larger names */
+/* TV: Jellyfin's TV layout already uses big text, so the names stay at normal size and at
+   most two lines (0.7.4 feedback: the names were too big for the boxes on the TV). */
 .jr-genres--tv .jr-genre__name,
 .jr-collections--tv .jr-genre__name {
-  font-size: 1.5em;
+  font-size: 1em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 /* Phone: about 2.5 boxes on screen, swipe for more */

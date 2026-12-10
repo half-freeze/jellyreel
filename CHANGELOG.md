@@ -4,6 +4,16 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.7.5 - 2026-12-10
+
+- Fixed: playing a movie or episode showed a black screen with sound, on the TV and in the phone apps. TVs and the phone apps draw the film behind the web page, and Jellyfin's video page makes the page see-through for it; JellyReel's dark page colour stayed on top. During playback all of JellyReel's backgrounds (and its title picture, panel and previews) now step aside.
+- Fixed: on the TV, moving up or down to a poster did not open the wide panel (left and right did). Moving up or down scrolls the page while the panel is still waiting to open, and that scroll threw the wait away for good. The panel now opens once the scrolling stops, if the card is still focused.
+- Fixed: rows of wide (landscape) cards never opened a bigger panel, for the same reason: on those rows every move left or right scrolls the row. They now open, and grow about 35% instead of 20%, so the focused title clearly stands out.
+- Changed: while a preview clip plays (focus panel and home banner on the TV), the logo or title shrinks into the bottom-left corner, the synopsis fades out and the dark fade gets lighter, so the clip can be seen.
+- Changed: genre and collection box names on the TV are smaller (normal text size, at most two lines). Jellyfin's TV layout already uses big text, so they were too big for the boxes.
+- New: **Clip sound language** (tab Preview clips). Files with more than one language (for example Italian and English) used to get a clip with the file's default sound, often not the one you watch. Choose English (default) or the file's default sound; a file without English still uses its default. Language labels such as "en", "eng" and "English" count as the same, and commentary tracks are avoided. Clips already made keep their sound: delete one in the Clip list (answer Cancel to "never again") to have it made again.
+- Fixed: on TV title pages with the poster hidden, the name, buttons and synopsis stayed on the right. JellyReel now also checks the real page and pulls any large left gap in to the left edge (also when the full-screen picture is off).
+
 ## 0.7.4 - 2026-12-09
 
 - Fixed: on title pages (web and TV) the top of the picture, behind the logo, buttons and description, was still covered by a dark block that scrolled with the page. That was the page body's own dark colour: the body only reaches as far as the page's normal content, about the top 430 px. It is now see-through on title pages, so the whole picture shows.

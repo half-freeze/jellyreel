@@ -83,6 +83,9 @@ Also check:
 - Home rows can sit inside a plugin's wrapper box (Home Screen Sections): find rows at any depth, not only direct children of `.homeSectionsContainer`.
 - Jellyfin's `.backgroundContainer` is a fixed layer above anything at `z-index: -1`; a picture placed behind the page needs it transparent, and so does `body` (its box only covers the normal-flow part of the page, so its dark colour hides the top of the picture).
 - Count only visible Home rows (`offsetHeight > 0`, not `.hide`, not `#hssLoadingIndicator`), sort them by their CSS `order` (Home Screen Sections orders rows that way, not by page code), and give anything inserted among them a matching `order`.
+- Never leave an opaque page background during playback: TVs and the phone apps draw the film behind the page, and Jellyfin marks it with `html.transparentDocument` (and `.backgroundContainer-transparent`). Every JellyReel background rule needs a heavier transparent rule for that state (0.7.4: black screen with sound).
+- The TV panel's scroll handler must never drop a panel that is still waiting to open: vertical page scrolls and horizontal row scrolls both fire `scroll` during that wait. Restart the wait (`pending`), don't discard it.
+- On TV title pages the poster's space is not only the documented `padding-left: 32.45vw`; `DetailBg.leftAlign()` measures the real page instead. Keep it limited to a few runs per page view.
 - Never recolour all links (`a { color: ... }`): Jellyfin draws many buttons as links, and their text disappears.
 - Never change the plugin ID in `Plugin.cs`.
 - Fetch titles through the signed-in user's account (`ApiClient`), so parental limits and hidden libraries are respected.

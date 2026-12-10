@@ -20,13 +20,13 @@ A map of the JellyReel repository: what each part does, and how a request travel
 | `src/.../Api/JellyReelController.cs` | The plugin's own web address `/JellyReel/...`: script, style sheets, `ClientConfig` | Adding a new file to serve, or a setting the apps need |
 | `src/.../Services/FileTransformationRegistrar.cs` | Registers with File Transformation at start | File Transformation changes how it registers |
 | `src/.../Services/IndexHtmlTransform.cs` | Adds the script tag to `index.html` | Rarely |
-| `src/.../Web/client.js` | Everything that runs in the apps. Sections, in order: shared helpers, `Preview` (phase 6: plays clips on the TV), `Banner` (phase 2), `Genres` (home genre boxes), `Collections` (home collection boxes), `DetailBg` (TV title page picture), `Episodes` (phase 3), `Panel` (phase 4), device detection, style sheet loading, start-up | Any change in how JellyReel looks or behaves in an app |
-| `src/.../Web/theme-base.css` | Theme rules shared by all devices | Colours, cards, buttons for every device |
+| `src/.../Web/client.js` | Everything that runs in the apps. Sections, in order: shared helpers, `Preview` (phase 6: plays clips on the TV), `Banner` (phase 2), `Genres` (home genre boxes), `Collections` (home collection boxes), `DetailBg` (title page picture on TV and web, and moving the title page text to the left), `Episodes` (phase 3), `Panel` (phase 4), device detection, style sheet loading, start-up | Any change in how JellyReel looks or behaves in an app |
+| `src/.../Web/theme-base.css` | Theme rules shared by all devices, including the see-through page during video playback | Colours, cards, buttons for every device |
 | `src/.../Web/theme-tv.css` | TV-only rules (no blur, focus outline, card gap) | TV look |
 | `src/.../Web/theme-web.css` | Browser-only rules (hover) | Web look |
 | `src/.../Web/theme-phone.css` | Phone-only rules (text size, spacing) | Phone look |
 | `src/.../Web/theme-banner.css` | Home banner layout for TV, web and phone | Banner look |
-| `src/.../Clips/ClipMaker.cs` | Preview clip maker: picks titles, runs ffmpeg (low priority, 3-min limit), storage limits, status, delete, rebuild | Clip rules, ffmpeg settings, summary |
+| `src/.../Clips/ClipMaker.cs` | Preview clip maker: picks titles and the sound track language (`AudioOrdinal`), runs ffmpeg (low priority, 3-min limit), storage limits, status, delete, rebuild | Clip rules, ffmpeg settings, summary |
 | `src/.../Clips/ClipIndex.cs` | The index file `jellyreel-clips.json` in the clip folder: clips (with Keep flag) and the Skip list | What is recorded per clip |
 | `src/.../Clips/ClipScheduleTask.cs` | Scheduled task "Make preview clips" (checks every 15 minutes, works only in the chosen clip-making time, at most 4 hours per time) | Task name or trigger |
 | `src/.../Clips/ClipCleanup.cs` | Deletes a title's clip when the title is removed | Clean-up rules |

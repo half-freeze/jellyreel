@@ -210,3 +210,26 @@
 .jr-banner__media .jr-preview.is-playing {
   opacity: 1;
 }
+
+/* ---- While a preview clip plays: get the text out of the way ---------------------------
+   The logo or title shrinks into the bottom-left corner, the synopsis fades out and the dark
+   fade gets lighter, so the clip can be seen. Transform and opacity only (cheap on TVs). */
+.jr-banner__info,
+.jr-banner__shade,
+.jr-banner__overview,
+.jr-banner__meta {
+  transition: transform 0.5s ease-out, opacity 0.5s ease-out;
+}
+.jr-banner--tv .jr-banner__info {
+  transform-origin: left bottom;
+}
+.jr-banner--tv.jr-clip-playing .jr-banner__info {
+  transform: scale(0.6);
+}
+.jr-banner--tv.jr-clip-playing .jr-banner__overview,
+.jr-banner--tv.jr-clip-playing .jr-banner__meta {
+  opacity: 0;
+}
+.jr-banner--tv.jr-clip-playing .jr-banner__shade {
+  opacity: 0.5;
+}
