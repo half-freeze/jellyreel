@@ -4,6 +4,11 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.7.7 - 2026-12-10
+
+- Fixed: deleting a clip in the Clip list asked a second OK/Cancel question where **OK** meant "never make one again", so titles landed on the Skipped list by accident and "Make one test clip now" then went on to the next title. Delete now shows two plain choices under the title: **Delete, make a new one** or **Delete, never make one** (plus Cancel). A title already on the Skipped list by mistake: **Show: Skipped → Allow again**.
+- Fixed: a clip playing in the Clip list kept playing (with sound) after opening another tab or leaving the settings page. It now stops and is unloaded.
+
 ## 0.7.6 - 2026-12-10
 
 - Fixed: on the TV, moving left and right along a row looked as if the cards were being dragged, and cards sometimes overlapped with a gap beside them (mostly posters, sometimes wide cards). JellyReel slid the cards next to the wide panel out of the way and slid them back when focus moved on, at the same moment Jellyfin scrolled the row. The cards now stay where they are and the panel simply lies over the next card or two, so only Jellyfin's own smooth scrolling moves the row.

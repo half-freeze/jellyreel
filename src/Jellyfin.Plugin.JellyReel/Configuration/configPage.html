@@ -36,6 +36,7 @@
                 #JellyReelConfigPage .jr-row { display: flex; align-items: center; gap: 0.7em; padding: 0.55em 0.4em; border-bottom: 1px solid rgba(255,255,255,0.07); flex-wrap: wrap; }
                 #JellyReelConfigPage .jr-row .jr-name { flex: 1 1 220px; min-width: 0; }
                 #JellyReelConfigPage .jr-row .jr-sub { opacity: 0.65; font-size: 0.85em; }
+                #JellyReelConfigPage .jr-delete-choice { display: flex; align-items: center; gap: 0.6em; flex-wrap: wrap; padding: 0.6em 0.4em; background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.07); }
                 #JellyReelConfigPage .jr-badge { font-size: 0.75em; padding: 0.1em 0.5em; border-radius: 4px; background: rgba(255,255,255,0.12); }
                 #JellyReelConfigPage .jr-badge.failed { background: rgba(220,60,60,0.35); }
                 #JellyReelConfigPage .jr-save { position: fixed; left: 50%; bottom: 1.2em; transform: translateX(-50%); z-index: 10; width: auto !important; min-width: 220px; padding: 0.8em 2em; border-radius: 30px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
@@ -396,7 +397,7 @@
 
                 <div class="verticalSection jr-tab" data-jr-tab="cliplist">
                     <h3 class="sectionTitle">Clip list</h3>
-                    <div class="fieldDescription" style="margin-bottom:0.8em;">Every clip JellyReel has made. <b>▶</b> plays it here. <b>Keep</b> protects a clip: "Delete all" and "Delete these clips" leave it alone and it is not remade. <b>Delete</b> removes the clip; it is made again at the next clip-making time unless you also tick "never make one again".</div>
+                    <div class="fieldDescription" style="margin-bottom:0.8em;">Every clip JellyReel has made. <b>▶</b> plays it here. <b>Keep</b> protects a clip: "Delete all" and "Delete these clips" leave it alone and it is not remade. <b>Delete</b> asks once more: <b>Delete, make a new one</b> (made again at the next clip-making time) or <b>Delete, never make one</b> (listed under Show: Skipped, with <b>Allow again</b> to undo).</div>
                     <div style="display:flex;flex-wrap:wrap;gap:0.6em;align-items:center;margin-bottom:0.8em;">
                         <input type="search" id="jrClipSearch" placeholder="Search titles..." autocomplete="off" style="flex:1 1 220px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:inherit;padding:0.5em 0.8em;font:inherit;" />
                         <label>Show:
@@ -491,6 +492,7 @@
             Array.prototype.forEach.call(document.querySelectorAll('#jrNav button'), function (b) {
                 b.classList.toggle('is-active', b.getAttribute('data-go') === name);
             });
+            if (name !== 'cliplist') { jrStopClip(); }
             if (name === 'clips' || name === 'overview') { jrClipStatus(); }
             if (name === 'cliplist') { jrClipList(0); }
         }
@@ -524,6 +526,7 @@
                 t.classList.toggle('is-shown', hit && name !== 'overview' && name !== 'about' && name !== 'cliplist');
             });
             Array.prototype.forEach.call(document.querySelectorAll('#jrNav button'), function (b) { b.classList.remove('is-active'); });
+            jrStopClip();
         }
         document.querySelector('#jrSearch').addEventListener('input', function (e) { jrSearch(e.target.value); });
 
@@ -643,10 +646,25 @@
             } else if (act === 'unskip') {
                 jrListAction('JellyReel/Clips/Item/' + id + '/Unskip');
             } else if (act === 'delete') {
-                var name = b.getAttribute('data-name');
-                if (!confirm('Delete the clip of "' + name + '"?')) { return; }
-                var never = confirm('Never make a clip for "' + name + '" again?\n\nOK = never again (you can undo under Show: Skipped)\nCancel = a new clip is made at the next clip-making time');
-                jrListAction('JellyReel/Clips/Item/' + id + '/Delete', { neverAgain: never }, jrClipStatus);
+                // Two clear choices under the row instead of two OK/Cancel questions: in 0.7.5 the
+                // second question ("OK = never again") made "OK" mean the opposite of what people
+                // expected, so titles ended up on the Skipped list without anyone meaning it.
+                var row = b.closest('.jr-row');
+                var old = document.querySelector('#jrClipRows .jr-delete-choice');
+                if (old) { old.parentNode.removeChild(old); }
+                var box = document.createElement('div');
+                box.className = 'jr-delete-choice';
+                box.innerHTML = '<span>Delete the clip of <b>' + jrEsc(b.getAttribute('data-name')) + '</b>:</span>'
+                    + '<button type="button" class="jrMini" data-act="delete-remake" data-id="' + jrEsc(id) + '">Delete, make a new one</button>'
+                    + '<button type="button" class="jrMini" data-act="delete-never" data-id="' + jrEsc(id) + '">Delete, never make one</button>'
+                    + '<button type="button" class="jrMini" data-act="delete-cancel">Cancel</button>';
+                row.parentNode.insertBefore(box, row.nextSibling);
+            } else if (act === 'delete-remake' || act === 'delete-never') {
+                jrStopClip();
+                jrListAction('JellyReel/Clips/Item/' + id + '/Delete', { neverAgain: act === 'delete-never' }, jrClipStatus);
+            } else if (act === 'delete-cancel') {
+                var c = b.closest('.jr-delete-choice');
+                if (c) { c.parentNode.removeChild(c); }
             }
         });
         document.querySelector('#jrClipSearch').addEventListener('input', function () {
@@ -656,13 +674,31 @@
         document.querySelector('#jrClipFilter').addEventListener('change', function () { jrClipList(0); });
         document.querySelector('#jrClipPrev').addEventListener('click', function () { jrClipList(jrListStart - jrListSize); });
         document.querySelector('#jrClipNext').addEventListener('click', function () { jrClipList(jrListStart + jrListSize); });
-        document.querySelector('#jrClipPlayerClose').addEventListener('click', function () {
+        // Stops and unloads the Clip list player. Called by "Close player", when another tab is
+        // opened, when searching, and when leaving the settings page (0.7.5: the sound went on).
+        function jrStopClip() {
             var video = document.querySelector('#jrClipVideo');
+            if (!video) { return; }
             try { video.pause(); } catch (err) { }
-            video.removeAttribute('src');
-            try { video.load(); } catch (err) { }
-            document.querySelector('#jrClipPlayer').style.display = 'none';
-        });
+            if (video.getAttribute('src')) {
+                video.removeAttribute('src');
+                try { video.load(); } catch (err) { }
+            }
+            var player = document.querySelector('#jrClipPlayer');
+            if (player) { player.style.display = 'none'; }
+        }
+        document.querySelector('#jrClipPlayerClose').addEventListener('click', jrStopClip);
+        (function () {
+            var page = document.querySelector('#JellyReelConfigPage');
+            if (page) {
+                page.addEventListener('viewbeforehide', jrStopClip);
+                page.addEventListener('viewhide', jrStopClip);
+            }
+            window.addEventListener('pagehide', jrStopClip);
+            window.addEventListener('hashchange', function () {
+                if (!document.querySelector('#JellyReelConfigPage') || !document.querySelector('#JellyReelConfigPage').offsetParent) { jrStopClip(); }
+            });
+        })();
 
         // ---- Preview clip storage summary and buttons ----
         var jrClipTimer = null;

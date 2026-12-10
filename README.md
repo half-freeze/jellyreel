@@ -389,7 +389,8 @@ The summary box shows the space used and free, clips made / still to make / fail
 - **Search titles…** finds a title by name; **Show** picks All, Made, Failed, Kept or Skipped.
 - **▶** plays the clip right on the page, so you can check it.
 - **☆ Keep** protects a clip: **Delete all clips** and **Delete these clips** leave it alone, and it is not remade even if the video file changes. Click **★ Kept** to undo.
-- **Delete** removes the clip. A second question asks whether to **never make one again** for that title (OK) or to make a new one at the next clip-making time (Cancel). Titles you never want clips for are listed under **Show: Skipped**, with **Allow again** to undo.
+- **Delete** shows two choices under the title: **Delete, make a new one** (a new clip is made at the next clip-making time) or **Delete, never make one** (the title is listed under **Show: Skipped**, with **Allow again** to undo). **Cancel** leaves the clip alone.
+- The player stops by itself when you open another tab or leave the settings page.
 
 **Order:** clips are made for all ticked libraries together, **most recently added first**, so a new download gets its clip at the next clip-making time. To put some folders ahead of the rest, list them under **Do these folders first** in the **Preview clips** tab (for example `/mnt/movies` before `/mnt/tv`).
 
@@ -439,7 +440,9 @@ The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make previ
 
 **The TV shows no preview clip.** Check: **TV previews** tab → **Play preview clips on the TV** is ticked; the title has a clip (**Clip list** tab, search for it; new titles get theirs at the next clip-making time); the **Wide panel** (for cards) or **Home banner** is on. Then fully close and reopen the TV app.
 
-**A clip plays in the wrong language (for example Italian instead of English).** Clips made before 0.7.5 always used the file's default sound track. Update to 0.7.5, check **Preview clips → Clip sound language** says **English** and click **Save**. Then, in the **Clip list** tab, click **Delete** on that clip and answer **Cancel** to the second question (so a new one is made); it is made again in the chosen language at the next clip-making time. To check which languages a file has, open the title in Jellyfin and look at the **Audio** list.
+**A title never gets its clip, and "Make one test clip now" makes the next title instead.** The title is probably on the Skipped list: open **Clip list**, set **Show** to **Skipped**, and click **Allow again** next to it. (Up to 0.7.6, Delete asked a second question where **OK** meant "never make one again".) Titles tagged `jellyreel-nopreview` and folders under **Folders that never get clips** are skipped too.
+
+**A clip plays in the wrong language (for example Italian instead of English).** Clips made before 0.7.5 always used the file's default sound track. Update to 0.7.5, check **Preview clips → Clip sound language** says **English** and click **Save**. Then, in the **Clip list** tab, click **Delete** on that clip and choose **Delete, make a new one**; it is made again in the chosen language at the next clip-making time. To check which languages a file has, open the title in Jellyfin and look at the **Audio** list.
 
 **The preview plays without sound.** Some TVs refuse to start sound on their own; JellyReel then plays the clip silently rather than not at all. Check **With sound** is ticked and the TV is not muted.
 
