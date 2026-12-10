@@ -4,6 +4,11 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.7.6 - 2026-12-10
+
+- Fixed: on the TV, moving left and right along a row looked as if the cards were being dragged, and cards sometimes overlapped with a gap beside them (mostly posters, sometimes wide cards). JellyReel slid the cards next to the wide panel out of the way and slid them back when focus moved on, at the same moment Jellyfin scrolled the row. The cards now stay where they are and the panel simply lies over the next card or two, so only Jellyfin's own smooth scrolling moves the row.
+- Changed: TV title pages are laid out like Netflix: the name, details, buttons, synopsis and the video/sound/subtitle and director/genre boxes stay in the left half of the screen (46%), over the picture's dark side. The name is smaller (a long series name no longer fills the screen), the episode name below it too, and the synopsis shows at most four lines. The details line no longer sits further right than the name.
+
 ## 0.7.5 - 2026-12-10
 
 - Fixed: playing a movie or episode showed a black screen with sound, on the TV and in the phone apps. TVs and the phone apps draw the film behind the web page, and Jellyfin's video page makes the page see-through for it; JellyReel's dark page colour stayed on top. During playback all of JellyReel's backgrounds (and its title picture, panel and previews) now step aside.

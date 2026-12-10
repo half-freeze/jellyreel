@@ -22,7 +22,7 @@ At the top of Home, a large banner shows a random title, with Play and More Info
 
 ### TV: browsing a row
 
-When focus rests on a card for a moment, it opens into a panel about half the screen wide, with its synopsis underneath; the cards to its right slide over. Its preview clip starts after 2.5 seconds. Posters sit about 8 px apart.
+When focus rests on a card for a moment, it opens into a panel about half the screen wide, with its synopsis inside the picture; it lies over the next card or two, which stay where they are, so moving left and right stays smooth. Its preview clip starts after 2.5 seconds. Posters sit about 8 px apart.
 
 ![TV row with the wide focused panel](docs/images/tv-home-row.svg)
 
@@ -143,12 +143,12 @@ Tip: a collection with an empty poster box on its own page has no picture in Jel
 ### 6. Title pages (tab: Title pages)
 
 - **Episode list with season buttons**: series pages list the episodes directly, with a button per season, instead of a "Seasons" row.
-- **Hide the poster box on title pages**: the page leads with the picture and the text starts at the left edge (TV and web).
+- **Hide the poster box on title pages**: the page leads with the picture and the text starts at the left edge (TV and web). On the TV the name, details, buttons, synopsis and sound/subtitle boxes stay in the left half of the screen, with a smaller name and at most four lines of synopsis, like Netflix.
 - **Full-screen picture behind title pages (TV and web)**: Netflix style; the title's picture fills the screen behind the name, buttons and synopsis.
 
 ### 7. Wide panel (tab: Wide panel & TV cards)
 
-When focus (TV) or the mouse (web) rests on a card, it opens into a bigger panel with the title, details and synopsis. On the TV a poster opens into a wide picture and a wide card grows about 35%; after moving up or down, the panel opens once the page has stopped scrolling.
+When focus (TV) or the mouse (web) rests on a card, it opens into a bigger panel with the title, details and synopsis. On the TV a poster opens into a wide picture and a wide card grows about 35%; the panel lies over the next card or two (the real cards are never moved, so Jellyfin's own scrolling stays smooth). After moving up or down, the panel opens once the page has stopped scrolling.
 
 - **Wide panel**: on or off.
 - **Panel shape**: Netflix size (about 1.8 : 1) is the default.
@@ -432,6 +432,10 @@ The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make previ
 **On the TV, the wide panel opens when moving left and right but not up and down, or never on rows of wide cards (0.7.4 and earlier).** Update to 0.7.5 or later.
 
 **On the TV, the title page's name and buttons sit on the right instead of the left (0.7.4 and earlier).** Update to 0.7.5 or later and check **Hide the poster box on title pages** is ticked (tab **Title pages**).
+
+**On the TV, moving left and right looks like the row is being dragged, or cards overlap (0.7.5 and earlier).** Update to 0.7.6 or later.
+
+**On the TV, title page text is very big and runs across the whole screen (0.7.5 and earlier).** Update to 0.7.6 or later, with **Hide the poster box on title pages** ticked.
 
 **The TV shows no preview clip.** Check: **TV previews** tab → **Play preview clips on the TV** is ticked; the title has a clip (**Clip list** tab, search for it; new titles get theirs at the next clip-making time); the **Wide panel** (for cards) or **Home banner** is on. Then fully close and reopen the TV app.
 

@@ -130,11 +130,6 @@
   max-width: 92%;
 }
 
-/* Cards to the right of the panel slide over smoothly */
-html[data-jellyreel="tv"] .emby-scroller .card,
-html[data-jellyreel="tv"] .scrollX .card {
-  transition: transform 0.2s ease-out;
-}
 
 /* Titles under cards are hidden on TV rows; the panel shows them instead */
 html.jr-hide-card-titles .emby-scroller .cardFooter,

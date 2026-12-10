@@ -86,6 +86,8 @@ Also check:
 - Never leave an opaque page background during playback: TVs and the phone apps draw the film behind the page, and Jellyfin marks it with `html.transparentDocument` (and `.backgroundContainer-transparent`). Every JellyReel background rule needs a heavier transparent rule for that state (0.7.4: black screen with sound).
 - The TV panel's scroll handler must never drop a panel that is still waiting to open: vertical page scrolls and horizontal row scrolls both fire `scroll` during that wait. Restart the wait (`pending`), don't discard it.
 - On TV title pages the poster's space is not only the documented `padding-left: 32.45vw`; `DetailBg.leftAlign()` measures the real page instead. Keep it limited to a few runs per page view.
+- Never move or resize Jellyfin's real cards on the TV (no transforms on siblings): Jellyfin scrolls the row at the same time and the result looks like dragging (0.7.5). Overlays only.
+- On TV title pages, `DetailBg.leftAlign()` keeps any wide block without cards to 46vw and shrinks oversized headings; its padding fix applies the page margin once (outermost element), never again inside it.
 - Never recolour all links (`a { color: ... }`): Jellyfin draws many buttons as links, and their text disappears.
 - Never change the plugin ID in `Plugin.cs`.
 - Fetch titles through the signed-in user's account (`ApiClient`), so parental limits and hidden libraries are respected.

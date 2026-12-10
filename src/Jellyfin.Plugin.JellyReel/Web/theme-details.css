@@ -311,3 +311,40 @@ html.jr-detail-bg-on .itemDetailPage .detailPageSecondaryContainer,
 html.jr-detail-bg-on .itemDetailPage .detailRibbon {
   background: transparent !important;
 }
+
+/* ---- TV title pages, Netflix style: text in the left half -------------------------------
+   (0.7.5 feedback: the name was huge and the synopsis and sound/subtitle boxes ran across the
+   whole screen.) The left-align pass in client.js also limits any other wide block to 46vw. */
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .nameContainer,
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .itemMiscInfo,
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .mainDetailButtons,
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .overview,
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .tagline,
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .trackSelections,
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .itemDetailsGroup {
+  max-width: 46vw !important;
+  box-sizing: border-box;
+}
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .nameContainer h1 {
+  font-size: 3.2vw !important;
+  line-height: 1.15 !important;
+}
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .nameContainer h2,
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .nameContainer h3 {
+  font-size: 1.8vw !important;
+  line-height: 1.2 !important;
+}
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .detailLogo {
+  max-width: 28vw !important;
+  max-height: 14vh !important;
+  background-position: left center !important;
+}
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .overview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .itemMiscInfo {
+  justify-content: flex-start !important;
+}

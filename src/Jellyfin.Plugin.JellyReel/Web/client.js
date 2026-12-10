@@ -974,18 +974,45 @@
       if (state.device === 'phone') { return; }
       var page = visiblePage();
       if (!page) { return; }
-      var limit = window.innerWidth * 0.15;
+      var tv = state.device === 'tv';
+      var vw = window.innerWidth;
+      var limit = vw * 0.15;
       var all = page.querySelectorAll('*');
       var n = Math.min(all.length, 800);
       for (var i = 0; i < n; i++) {
         var node = all[i];
-        if (node.closest && node.closest('.itemsContainer, .jr-episodes, .card')) { continue; }
+        if (node.closest && node.closest('.itemsContainer, .emby-scroller, .jr-episodes, .card')) { continue; }
         var cs = window.getComputedStyle(node);
-        if (cs.position === 'fixed' || cs.position === 'absolute') { continue; }
-        if (parseFloat(cs.paddingLeft) > limit) { node.style.setProperty('padding-left', '4.5vw', 'important'); }
-        if (parseFloat(cs.marginLeft) > limit) { node.style.setProperty('margin-left', '0', 'important'); }
+        if (cs.position === 'fixed' || cs.position === 'absolute' || cs.display === 'none') { continue; }
+        // A big left gap: the outermost element gets the normal page margin, anything inside
+        // it none (0.7.5 had the margin twice, so the details line sat further right).
+        var moved = node.parentElement && node.parentElement.closest ? node.parentElement.closest('[data-jr-left]') : null;
+        if (parseFloat(cs.paddingLeft) > limit) {
+          node.style.setProperty('padding-left', moved ? '0' : '4.5vw', 'important');
+          node.setAttribute('data-jr-left', '');
+        }
+        if (parseFloat(cs.marginLeft) > limit) {
+          node.style.setProperty('margin-left', '0', 'important');
+          node.setAttribute('data-jr-left', '');
+        }
         if (cs.textAlign === 'center' && /(^| )(itemName|nameContainer|infoWrapper|itemMiscInfo|parentName|overview)/.test(node.className || '')) {
           node.style.setProperty('text-align', 'left', 'important');
+        }
+        if (!tv) { continue; }
+        // TV, Netflix style: the name, details, buttons, synopsis and sound/subtitle boxes stay
+        // in the left half of the screen, over the picture's dark side. Any wide block above the
+        // rows of cards (one that holds no cards) is kept to 46% of the screen width.
+        var inCol = node.parentElement && node.parentElement.closest ? node.parentElement.closest('[data-jr-col]') : null;
+        var r = inCol ? null : node.getBoundingClientRect();
+        if (r && r.height > 0 && r.width > vw * 0.55 && !node.querySelector('.card, .itemsContainer, .emby-scroller')) {
+          node.style.setProperty('max-width', '46vw', 'important');
+          node.style.setProperty('box-sizing', 'border-box', 'important');
+          node.setAttribute('data-jr-col', '');
+        }
+        // Text that is too big for that column (a long series name in large letters).
+        if (/^H[1-3]$/.test(node.tagName) && parseFloat(cs.fontSize) > vw * 0.036) {
+          node.style.setProperty('font-size', node.tagName === 'H1' ? '3.2vw' : '1.8vw', 'important');
+          node.style.setProperty('line-height', '1.15', 'important');
         }
       }
     }
@@ -1253,8 +1280,8 @@
   })();
 
   // ---- Phase 4: wide focus panel (TV) and hover panel (web) ---------------------------
-  // The real Jellyfin card is never resized. A separate panel is placed on top of it, and on the
-  // TV the cards to its right slide over (transform only), so the page is never re-laid out.
+  // The real Jellyfin card is never resized or moved. A separate panel is placed on top of it, so
+  // the page is never re-laid out and Jellyfin's own row scrolling stays smooth.
   var Panel = (function () {
     var running = false;
     var mode = null;          // 'tv' or 'web'
@@ -1263,7 +1290,6 @@
     var panel = null;
     var current = null;       // card the panel belongs to
     var pending = null;       // TV: focused card whose panel is still waiting to open
-    var slid = [];
 
     function cardFrom(node) {
       while (node && node !== document && node.nodeType === 1) {
@@ -1292,8 +1318,6 @@
       Preview.stop('panel');
       if (timer) { clearTimeout(timer); timer = null; }
       if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-      for (var i = 0; i < slid.length; i++) { slid[i].style.transform = ''; }
-      slid = [];
       if (panel && panel.parentNode) { panel.parentNode.removeChild(panel); }
       panel = null;
       current = null;
@@ -1431,20 +1455,10 @@
         box.addEventListener('mouseenter', function () { if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; } });
       }
 
-      // TV: slide the cards to the right of the panel over, so nothing is hidden underneath.
-      if (mode === 'tv') {
-        var shift = Math.round(left + w - r.right);
-        if (shift > 0) {
-          var sib = card.nextElementSibling;
-          while (sib) {
-            if (sib.classList && sib.classList.contains('card')) {
-              sib.style.transform = 'translateX(' + shift + 'px)';
-              slid.push(sib);
-            }
-            sib = sib.nextElementSibling;
-          }
-        }
-      }
+      // TV: the panel simply lies over the next card or two. Until 0.7.5 those cards slid to the
+      // right while it was open and slid back when focus moved on, at the same moment Jellyfin
+      // scrolled the row: the row looked as if it was being dragged, and cards overlapped.
+      // JellyReel no longer moves any real card.
 
       getItem(card.getAttribute('data-id')).then(function (item) {
         if (panel !== box) { return; }
