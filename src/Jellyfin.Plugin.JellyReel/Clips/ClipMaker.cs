@@ -29,6 +29,15 @@ public sealed class ClipMaker : IDisposable
     private static readonly TimeSpan MaxWorkPerWindow = TimeSpan.FromHours(4);
     private const int MaxAttempts = 2; // first try + one retry
 
+    // A 4-hour clip-making time makes at most a few hundred clips, so one run never prepares
+    // more jobs than this. Big libraries are still all counted, but only the newest titles
+    // without a clip get their (more expensive) episode lookup and file check.
+    private const int MaxJobsPerRun = 500;
+
+    // Episode/season -> series lookups for "does this title have a clip?", kept in memory so the
+    // home screen never asks Jellyfin's database twice for the same card. Cleared when it grows.
+    private const int MaxSeriesCache = 20000;
+
     private readonly ILibraryManager _libraryManager;
     private readonly IMediaEncoder _mediaEncoder;
     private readonly ITaskManager _taskManager;
@@ -41,6 +50,9 @@ public sealed class ClipMaker : IDisposable
     private string _current = string.Empty;
     private DateTime? _runningSince;
     private string _lastBusy = string.Empty;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, Guid> _seriesOf = new();
+    private System.Threading.Timer? _saveTimer;
+    private string _saveFolder = string.Empty;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ClipMaker"/> class.
@@ -108,7 +120,7 @@ public sealed class ClipMaker : IDisposable
                 return "The 4-hour limit for this clip-making time is used up; clip making continues next time.";
             }
 
-            var work = FindWork(c, index, run);
+            var work = FindWork(c, index, run, maxClips > 0 ? maxClips : MaxJobsPerRun);
             var todo = work.Count;
             var done = 0;
             run.StopReason = todo == 0 ? "Nothing to do: every title already has a clip." : "Finished: all titles done.";
@@ -203,7 +215,7 @@ public sealed class ClipMaker : IDisposable
         public string Key => Title.Id.ToString("N", CultureInfo.InvariantCulture);
     }
 
-    private List<ClipJob> FindWork(PluginConfiguration c, ClipIndex index, ClipRunInfo run)
+    private List<ClipJob> FindWork(PluginConfiguration c, ClipIndex index, ClipRunInfo run, int maxJobs)
     {
         var jobs = new List<ClipJob>();
         var libraries = SplitIds(c.ClipLibraryIds);
@@ -281,6 +293,11 @@ public sealed class ClipMaker : IDisposable
                 continue; // tried twice; only a replaced file gets another go
             }
 
+            if (jobs.Count >= maxJobs)
+            {
+                continue; // still counted above; made in a later run
+            }
+
             var source = title is Series ? FirstEpisode(title) : title;
             if (source == null || string.IsNullOrEmpty(source.Path) || !System.IO.File.Exists(source.Path))
             {
@@ -301,6 +318,24 @@ public sealed class ClipMaker : IDisposable
 
     private BaseItem? FirstEpisode(BaseItem series)
     {
+        // Ask only for season 1 first (a long series can have hundreds of episodes); the whole
+        // series is read only when it has no season 1.
+        var seasonOne = _libraryManager.GetItemList(new InternalItemsQuery
+        {
+            IncludeItemTypes = new[] { BaseItemKind.Episode },
+            Recursive = true,
+            AncestorIds = new[] { series.Id },
+            ParentIndexNumber = 1,
+            IsVirtualItem = false
+        })
+            .Where(e => !string.IsNullOrEmpty(e.Path))
+            .OrderBy(e => e.IndexNumber ?? 999)
+            .FirstOrDefault();
+        if (seasonOne != null)
+        {
+            return seasonOne;
+        }
+
         var episodes = _libraryManager.GetItemList(new InternalItemsQuery
         {
             IncludeItemTypes = new[] { BaseItemKind.Episode },
@@ -932,7 +967,37 @@ public sealed class ClipMaker : IDisposable
                 }
 
                 index.Clips.Remove(key);
-                SaveIndex(folder, index);
+                SaveSoon(folder);
+            }
+        }
+    }
+
+    // Removing a whole library (or a big clean-up) can remove thousands of titles in a row.
+    // Instead of writing the index file after every one, it is written once, 5 seconds after
+    // the last removal.
+    private void SaveSoon(string folder)
+    {
+        lock (_gate)
+        {
+            _saveFolder = folder;
+            if (_saveTimer == null)
+            {
+                _saveTimer = new System.Threading.Timer(_ => SaveNow(), null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
+            }
+            else
+            {
+                _saveTimer.Change(TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
+            }
+        }
+    }
+
+    private void SaveNow()
+    {
+        lock (_gate)
+        {
+            if (_index != null && string.Equals(_indexFolder, _saveFolder, StringComparison.Ordinal))
+            {
+                SaveIndex(_saveFolder, _index);
             }
         }
     }
@@ -1099,8 +1164,9 @@ public sealed class ClipMaker : IDisposable
     public string? GetClipPath(Guid itemId)
     {
         // Called for every clip request: no write test here, only a cheap existence check.
+        // Not tied to "Make preview clips": clips already made keep playing when making is off.
         var folder = (Config.ClipFolder ?? string.Empty).Trim();
-        if (!Config.Enabled || !Config.ClipsEnabled || folder.Length == 0 || !Directory.Exists(folder))
+        if (!Config.Enabled || folder.Length == 0 || !Directory.Exists(folder))
         {
             return null;
         }
@@ -1116,8 +1182,7 @@ public sealed class ClipMaker : IDisposable
         if (entry == null)
         {
             // An episode or season plays its series' clip.
-            var item = _libraryManager.GetItemById(itemId);
-            var seriesId = item is Episode e ? e.SeriesId : item is Season s ? s.SeriesId : Guid.Empty;
+            var seriesId = SeriesOf(itemId);
             if (seriesId != Guid.Empty)
             {
                 lock (_gate)
@@ -1141,7 +1206,64 @@ public sealed class ClipMaker : IDisposable
     /// <returns>The ids that have a clip.</returns>
     public List<string> WhichHaveClips(IEnumerable<Guid> ids)
     {
-        return ids.Where(id => GetClipPath(id) != null).Select(id => id.ToString("N", CultureInfo.InvariantCulture)).ToList();
+        // Answered from the in-memory index only: no file check on the hard disk (which may be
+        // asleep) for every card on the home screen. The file itself is checked when a clip is
+        // actually played (GetClipPath).
+        var folder = (Config.ClipFolder ?? string.Empty).Trim();
+        if (!Config.Enabled || folder.Length == 0)
+        {
+            return new List<string>();
+        }
+
+        var index = GetIndex(folder);
+        var result = new List<string>();
+        foreach (var id in ids)
+        {
+            var key = id.ToString("N", CultureInfo.InvariantCulture);
+            ClipEntry? entry;
+            lock (_gate)
+            {
+                index.Clips.TryGetValue(key, out entry);
+            }
+
+            if (entry == null)
+            {
+                var seriesId = SeriesOf(id);
+                if (seriesId != Guid.Empty)
+                {
+                    lock (_gate)
+                    {
+                        index.Clips.TryGetValue(seriesId.ToString("N", CultureInfo.InvariantCulture), out entry);
+                    }
+                }
+            }
+
+            if (entry != null && entry.Status == "ok" && !string.IsNullOrEmpty(entry.File))
+            {
+                result.Add(key);
+            }
+        }
+
+        return result;
+    }
+
+    // The series an episode or season belongs to (Guid.Empty for movies and series), remembered.
+    private Guid SeriesOf(Guid id)
+    {
+        if (_seriesOf.TryGetValue(id, out var known))
+        {
+            return known;
+        }
+
+        var item = _libraryManager.GetItemById(id);
+        var seriesId = item is Episode e ? e.SeriesId : item is Season s ? s.SeriesId : Guid.Empty;
+        if (_seriesOf.Count >= MaxSeriesCache)
+        {
+            _seriesOf.Clear();
+        }
+
+        _seriesOf[id] = seriesId;
+        return seriesId;
     }
 
     // ------------------------------------------------------------------ helpers
@@ -1329,6 +1451,20 @@ public sealed class ClipMaker : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        // Write a pending index change before Jellyfin shuts down.
+        System.Threading.Timer? pending;
+        lock (_gate)
+        {
+            pending = _saveTimer;
+            _saveTimer = null;
+        }
+
+        if (pending != null)
+        {
+            pending.Dispose();
+            SaveNow();
+        }
+
         _running.Dispose();
     }
 }

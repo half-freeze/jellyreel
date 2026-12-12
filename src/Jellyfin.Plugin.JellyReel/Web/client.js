@@ -76,6 +76,25 @@
     })();
   }
 
+  // TV: while the home banner has focus, the page stays scrolled to the very top, so the whole
+  // banner and the menu bar show. (0.7.7: when the banner's clip started, the TV scrolled the
+  // page up a little to keep the focused Play button in view, cutting off the top.)
+  function keepBannerTop(box) {
+    if (!box || state.device !== 'tv' || !box.contains(document.activeElement)) { return; }
+    [0, 250, 600].forEach(function (ms) {
+      setTimeout(function () {
+        if (!document.body.contains(box) || !box.contains(document.activeElement)) { return; }
+        var node = box.parentElement;
+        while (node && node !== document.body) {
+          if (node.scrollTop > 0) { node.scrollTop = 0; }
+          node = node.parentElement;
+        }
+        var root = document.scrollingElement || document.documentElement;
+        if (root && root.scrollTop > 0) { root.scrollTop = 0; }
+      }, ms);
+    });
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) { e.className = cls; }
@@ -262,7 +281,10 @@
     // logo and synopsis shrink out of the way and the clip can be seen (0.7.4: the logo covered it).
     function mark(v, on) {
       var box = v && v.parentNode && v.parentNode.closest ? v.parentNode.closest('.jr-panel, .jr-banner') : null;
-      if (box) { box.classList.toggle('jr-clip-playing', on); }
+      if (box) {
+        box.classList.toggle('jr-clip-playing', on);
+        if (box.classList.contains('jr-banner')) { keepBannerTop(box); }
+      }
     }
 
     function stop(owner) {
@@ -341,7 +363,9 @@
     onViewChange(function () { stop(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { stop(); } });
 
-    return { schedule: schedule, stop: stop, playing: playing, enabled: enabled };
+    function busy() { return !!current; } // a clip is playing or waiting to start
+
+    return { schedule: schedule, stop: stop, playing: playing, enabled: enabled, busy: busy };
   })();
 
   // ---- Phase 2: home banner -------------------------------------------------------
@@ -418,10 +442,46 @@
       }
 
       // TV: the title's preview clip starts after a few seconds, under the dark fade.
-      if (device === 'tv' && state.config.previewBanner !== false) {
-        var wait = parseInt(state.config.previewBannerDelayMs, 10);
-        Preview.schedule('banner', media, item.Id, wait >= 500 ? wait : 3000, null);
+      if (device === 'tv' && !box._jrTopWatch) {
+        box._jrTopWatch = true;
+        box.addEventListener('focusin', function () { keepBannerTop(box); });
       }
+      if (device === 'tv' && state.config.previewBanner !== false) {
+        box._jrClip = { media: media, id: item.Id };
+        watchVisible(box);
+        if (bannerVisible(box)) { scheduleClip(box); }
+      }
+    }
+
+    function scheduleClip(box) {
+      var c = box._jrClip;
+      if (!c || !document.body.contains(c.media)) { return; }
+      var wait = parseInt(state.config.previewBannerDelayMs, 10);
+      Preview.schedule('banner', c.media, c.id, wait >= 500 ? wait : 3000, null);
+    }
+
+    // The banner's clip only plays while the banner is on screen. Scrolling down to the rows
+    // stops it (no sound from a banner you can no longer see); coming back starts it again,
+    // unless the wide panel is playing a clip.
+    function bannerVisible(box) {
+      var r = box.getBoundingClientRect();
+      if (!r.height) { return true; } // not laid out yet: let the timer decide
+      var shown = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+      return shown >= r.height * 0.4;
+    }
+
+    function watchVisible(box) {
+      if (box._jrWatch || typeof window.IntersectionObserver !== 'function') { return; }
+      box._jrWatch = new window.IntersectionObserver(function (entries) {
+        var e = entries[entries.length - 1];
+        if (!document.body.contains(box)) { box._jrWatch.disconnect(); return; }
+        if (e.intersectionRatio < 0.4) {
+          Preview.stop('banner');
+        } else if (!Preview.busy()) {
+          scheduleClip(box);
+        }
+      }, { threshold: [0, 0.4, 1] });
+      box._jrWatch.observe(box);
     }
 
     function query() {

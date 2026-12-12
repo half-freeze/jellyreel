@@ -4,6 +4,21 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.7.8 - 2026-12-11
+
+- Faster with big libraries (JellyReel has no database of its own; its clip list lives in memory):
+  - Checking whether a card has a preview clip (home screen, TV panel, banner) now uses only the in-memory clip list: no file check on the hard disk for every card, so a sleeping disk is not woken up. The full file check still happens when a clip is played.
+  - The episode → series link used for those checks is remembered, so the same card never costs a second lookup in Jellyfin's database.
+  - When many titles are removed at once (for example a whole library), the clip list file is written once, 5 seconds after the last removal, instead of once per title. A pending write is saved when Jellyfin shuts down.
+  - One clip-making run prepares at most 500 titles (more than a 4-hour clip-making time can make); the rest are still counted and done in later runs. "Make one test clip now" prepares only one.
+  - Finding a series' first episode reads only season 1, not every episode of a long series.
+- README: new section "Big libraries and speed" under How it works.
+- Changed: the two clip tabs are renamed and explained, because "TV previews" sounded like Live TV and people mixed the two up. Under **Preview clips** in the settings menu they are now **1. Make clips** (the server makes the clips), **2. Play clips on TV** (the TV plays them) and **3. Clip list**. Both tabs start with a short explanation of the two steps.
+- Fixed: on the TV, when the home banner's clip started while **Play** had focus, the page scrolled up a little and cut off the top of the banner and the menu bar. While the banner has focus, the page now stays at the very top.
+- Changed: TV title pages show the title logo on the left, above the name, details and buttons (like the home banner), instead of in the middle of the picture. The original-language name and the details line start at the same left edge.
+- Changed: the home banner's preview clip on the TV now plays only while the banner is on screen: scrolling down to the rows stops it (no more sound from a banner you can't see), and it starts again when you scroll back up, unless the wide panel is about to play a clip.
+- Changed: switching off **Make preview clips** now only stops new clips from being made. Clips already made keep playing on the TV (until 0.7.7 the TV stopped playing them too). To stop the TV playing clips, untick **Play preview clips on the TV** in **2. Play clips on TV**.
+
 ## 0.7.7 - 2026-12-10
 
 - Fixed: deleting a clip in the Clip list asked a second OK/Cancel question where **OK** meant "never make one again", so titles landed on the Skipped list by accident and "Make one test clip now" then went on to the next title. Delete now shows two plain choices under the title: **Delete, make a new one** or **Delete, never make one** (plus Cancel). A title already on the Skipped list by mistake: **Show: Skipped → Allow again**.

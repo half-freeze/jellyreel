@@ -334,11 +334,6 @@ html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .nameContainer h3 {
   font-size: 1.8vw !important;
   line-height: 1.2 !important;
 }
-html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .detailLogo {
-  max-width: 28vw !important;
-  max-height: 14vh !important;
-  background-position: left center !important;
-}
 html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .overview {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -347,4 +342,22 @@ html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .overview {
 }
 html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .itemMiscInfo {
   justify-content: flex-start !important;
+}
+
+/* TV title pages: the title logo sits on the left above the name and details, like the home
+   banner (Jellyfin places it in the middle of the picture: right 25vw). */
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .detailLogo {
+  left: 4.5vw !important;
+  right: auto !important;
+  width: 30vw !important;
+  max-width: 30vw !important;
+  height: 16vh !important;
+  max-height: 16vh !important;
+  background-position: left bottom !important;
+}
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .nameContainer,
+html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .nameContainer > * {
+  text-align: left !important;
+  margin-left: 0 !important;
+  padding-left: 0 !important;
 }

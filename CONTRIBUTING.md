@@ -88,6 +88,9 @@ Also check:
 - On TV title pages the poster's space is not only the documented `padding-left: 32.45vw`; `DetailBg.leftAlign()` measures the real page instead. Keep it limited to a few runs per page view.
 - Never move or resize Jellyfin's real cards on the TV (no transforms on siblings): Jellyfin scrolls the row at the same time and the result looks like dragging (0.7.5). Overlays only.
 - On TV title pages, `DetailBg.leftAlign()` keeps any wide block without cards to 46vw and shrinks oversized headings; its padding fix applies the page margin once (outermost element), never again inside it.
+- 0.7.7 is the stable release for Jellyfin 12.4 + the LG webOS app (10 Dec 2026). Before releasing a change that touches the TV layout, playback or the panel, test it on the LG TV; if a release breaks the TV, point users back to 0.7.7 (README, Requirements).
+- JellyReel has no database. The clip list (`jellyreel-clips.json`) is loaded once into an in-memory dictionary keyed by item id; keep every per-card request (`Clips/Has`) memory-only (no `File.Exists`, no repeated `GetItemById` — use `SeriesOf`). Batch or debounce index writes (`SaveSoon`); never write the index once per item in a loop.
+- "Make preview clips" (`ClipsEnabled`) only controls making. Playing depends on `PreviewsEnabled` and a clip folder being set (`clipsEnabled` in ClientConfig means "clips available"). Keep the tab names "1. Make clips" / "2. Play clips on TV" / "3. Clip list" in the settings page, README and CHANGELOG in step.
 - Never recolour all links (`a { color: ... }`): Jellyfin draws many buttons as links, and their text disappears.
 - Never change the plugin ID in `Plugin.cs`.
 - Fetch titles through the signed-in user's account (`ApiClient`), so parental limits and hidden libraries are respected.

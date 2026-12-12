@@ -93,7 +93,7 @@ JellyReel works straight after installing, with sensible defaults. This section 
 2. Click the **☰ menu** (top-left) → **Dashboard**.
 3. In the left-side menu, under **Plugins**, click **JellyReel**.
    (Or: **Dashboard → Plugins**, click **JellyReel**, then **Settings**.)
-4. The page has **tabs down the left side**: **Overview** (what is on or off; click a card to jump to it), **General & devices**, **Theme**, **Home banner**, **Genre boxes**, **Collection boxes**, **Title pages**, **Wide panel & TV cards**, **TV previews**, **Preview clips**, **Clip list**, and **Help & releases**. The **Search settings** box at the top finds any setting across all tabs.
+4. The page has **tabs down the left side**: **Overview** (what is on or off; click a card to jump to it), **General & devices**, **Theme**, **Home banner**, **Genre boxes**, **Collection boxes**, **Title pages**, **Wide panel & TV cards**, then under **Preview clips**: **1. Make clips**, **2. Play clips on TV** and **3. Clip list**, and finally **Help & releases**. The **Search settings** box at the top finds any setting across all tabs.
 5. Change what you want, then click **Save settings** (the round button that stays at the bottom of the screen).
 6. Reopen the apps to see the change (see [Step 5: Reopen the apps](#step-5-reopen-the-apps)).
 
@@ -143,7 +143,7 @@ Tip: a collection with an empty poster box on its own page has no picture in Jel
 ### 6. Title pages (tab: Title pages)
 
 - **Episode list with season buttons**: series pages list the episodes directly, with a button per season, instead of a "Seasons" row.
-- **Hide the poster box on title pages**: the page leads with the picture and the text starts at the left edge (TV and web). On the TV the name, details, buttons, synopsis and sound/subtitle boxes stay in the left half of the screen, with a smaller name and at most four lines of synopsis, like Netflix.
+- **Hide the poster box on title pages**: the page leads with the picture and the text starts at the left edge (TV and web). On the TV the name, details, buttons, synopsis and sound/subtitle boxes stay in the left half of the screen, with the title logo on the left above them (as in the home banner), a smaller name and at most four lines of synopsis, like Netflix.
 - **Full-screen picture behind title pages (TV and web)**: Netflix style; the title's picture fills the screen behind the name, buttons and synopsis.
 
 ### 7. Wide panel (tab: Wide panel & TV cards)
@@ -156,18 +156,24 @@ When focus (TV) or the mouse (web) rests on a card, it opens into a bigger panel
 - **Hide titles under cards on TV rows**: the panel shows the title instead, like Netflix.
 - **TV: open after focus stays** (default 300 ms) and **Web: open after the mouse rests** (default 500 ms): raise these if the panel opens too eagerly while scrolling.
 
-### 8. Preview clips (tab: Preview clips)
+> **Preview clips in two steps** (they are short trailers of your own movies and series, nothing to do with Live TV):
+> 1. **Make clips** (tab *1. Make clips*): the server cuts a short clip from each title at the time you choose. Switching **Make preview clips** off only stops *new* clips; clips already made keep playing.
+> 2. **Play clips on TV** (tab *2. Play clips on TV*): the TV plays those clips in the wide panel and the home banner. Switching this off stops the TV playing them; nothing is deleted.
+>
+> Until 0.7.7 the tabs were called "Preview clips" and "TV previews", and switching off **Make preview clips** also stopped the TV from playing clips. From 0.7.8 the two switches are independent.
+
+### 8. Make clips (tab: 1. Make clips)
 
 Short clips cut from your own movies and series at the time of day you choose (morning, afternoon or night). They are **off** until you choose a folder for them. See [Preview clips](#preview-clips) below for where they are stored and how to set them up, and [Clip list](#clip-list) to see, play, keep or delete them.
 
-### 9. TV previews (tab: TV previews)
+### 9. Play clips on TV (tab: 2. Play clips on TV)
 
-Once clips exist, the TV plays them, Netflix-style:
+Once clips exist, the TV plays them, Netflix-style (this works even while **Make preview clips** is off):
 
 - **Play preview clips on the TV**: on or off. Web and phones never play clips.
 - **With sound**: untick for silent previews. (If a TV refuses to start sound by itself, JellyReel plays that clip silently.)
 - **In the focus panel**: the clip starts when a card stays focused (default **2.5 seconds** after focus lands), under the title and synopsis.
-- **In the home banner**: the banner's clip starts after **3 seconds**. The banner does not change title while its clip plays.
+- **In the home banner**: the banner's clip starts after **3 seconds** (with sound if **With sound** is ticked), while the banner is on screen. It stops when you scroll down to the rows and starts again when you come back up. The banner does not change title while its clip plays. Like the panel, it only plays titles that already have a clip (see **3. Clip list**).
 - **Panel / Banner delays**: how long to wait, in milliseconds.
 
 While a clip plays, the logo or title shrinks into the bottom-left corner and the synopsis fades out, so the clip can be seen.
@@ -190,7 +196,7 @@ Only one clip plays at a time. It stops the moment focus moves, the page changes
 | Bigger TV cards: about two rows on screen | ✅ | — | — | **4** |
 | Wide focus panel with synopsis | On remote focus (portrait posters open into a landscape picture; details inside the picture) | On mouse hover (portrait posters get an enlarged portrait panel) | — | **4** |
 | Preview clip maker (runs at the time you choose, see [Preview clips](#preview-clips)) | Server side | | | **5** |
-| Preview clips in the panel and banner, with sound (see [TV previews](#9-tv-previews-tab-tv-previews)) | ✅ | — | — | **6** |
+| Preview clips in the panel and banner, with sound (see [Play clips on TV](#9-play-clips-on-tv-tab-2-play-clips-on-tv)) | ✅ | — | — | **6** |
 
 Each family member only sees titles their own Jellyfin account may see; parental limits and hidden libraries are respected.
 
@@ -215,6 +221,8 @@ JellyReel reaches every app that loads Jellyfin's screens from your server.
 ---
 
 ## Requirements and other plugins
+
+> **Stable release: 0.7.7** (10 December 2026) for **Jellyfin 12.4** with the official **Jellyfin app for LG webOS TVs**, plus the web client and the phone apps. Tested on a real LG TV. If a later Jellyfin or LG TV update breaks something, 0.7.7 is the version to go back to: **Dashboard → Plugins → JellyReel → Revision history → 0.7.7 → Install**, then restart Jellyfin.
 
 JellyReel needs **only one other plugin**. Everything else below is optional or a note about plugins that overlap with it.
 
@@ -289,7 +297,7 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | TV: card size in rows | Large (about two rows on screen, like Netflix), Extra large, or Jellyfin's own size | Large |
 | TV: open after focus stays | Wait before the panel opens, so fast scrolling stays smooth | 300 ms |
 | Web: open after the mouse rests | Wait before the hover panel opens | 500 ms |
-| Make preview clips | Switches the clip maker on (see [Preview clips](#preview-clips)) | Off |
+| Make preview clips | Switches the clip maker on (see [Preview clips](#preview-clips)). Off only stops new clips; clips already made still play on the TV | Off |
 | Clip folder | Folder on the hard disk for the clips; not inside a library folder | (empty) |
 | Libraries to make clips for | Only ticked libraries get clips; none ticked = no clips | None |
 | Do these folders first | Optional. One per line; titles there get clips before the rest (newest first within each group) | (empty) |
@@ -372,7 +380,7 @@ The folder must exist and Jellyfin's user must be allowed to write in it. Pick t
 ### Set it up
 
 1. Create the clip folder as above.
-2. **☰ menu → Dashboard → JellyReel**, click the **Preview clips** tab on the left.
+2. **☰ menu → Dashboard → JellyReel**, click the **1. Make clips** tab on the left (under **Preview clips**).
 3. Tick **Make preview clips**, type the folder's path into **Clip folder**.
 4. Under **Libraries to make clips for**, tick the libraries you want. Leave remote or network libraries unticked.
 5. Optional: if a folder **inside a ticked library** must never get clips, add it under **Folders that never get clips**, one per line. Libraries you leave unticked are skipped already. The library list comes from Jellyfin itself; a new library shows up here automatically, unticked.
@@ -392,7 +400,7 @@ The summary box shows the space used and free, clips made / still to make / fail
 - **Delete** shows two choices under the title: **Delete, make a new one** (a new clip is made at the next clip-making time) or **Delete, never make one** (the title is listed under **Show: Skipped**, with **Allow again** to undo). **Cancel** leaves the clip alone.
 - The player stops by itself when you open another tab or leave the settings page.
 
-**Order:** clips are made for all ticked libraries together, **most recently added first**, so a new download gets its clip at the next clip-making time. To put some folders ahead of the rest, list them under **Do these folders first** in the **Preview clips** tab (for example `/mnt/movies` before `/mnt/tv`).
+**Order:** clips are made for all ticked libraries together, **most recently added first**, so a new download gets its clip at the next clip-making time. To put some folders ahead of the rest, list them under **Do these folders first** in the **1. Make clips** tab (for example `/mnt/movies` before `/mnt/tv`).
 
 To keep **one movie or series** without a clip: open it, **⋮ → Edit metadata**, under **Tags** click **+**, type `jellyreel-nopreview`, then **Save**.
 
@@ -438,15 +446,17 @@ The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make previ
 
 **On the TV, title page text is very big and runs across the whole screen (0.7.5 and earlier).** Update to 0.7.6 or later, with **Hide the poster box on title pages** ticked.
 
-**The TV shows no preview clip.** Check: **TV previews** tab → **Play preview clips on the TV** is ticked; the title has a clip (**Clip list** tab, search for it; new titles get theirs at the next clip-making time); the **Wide panel** (for cards) or **Home banner** is on. Then fully close and reopen the TV app.
+**The TV shows no preview clip.** Check: **2. Play clips on TV** tab → **Play preview clips on the TV** is ticked; the title has a clip (**Clip list** tab, search for it; new titles get theirs at the next clip-making time); the **Wide panel** (for cards) or **Home banner** is on. Then fully close and reopen the TV app.
 
 **A title never gets its clip, and "Make one test clip now" makes the next title instead.** The title is probably on the Skipped list: open **Clip list**, set **Show** to **Skipped**, and click **Allow again** next to it. (Up to 0.7.6, Delete asked a second question where **OK** meant "never make one again".) Titles tagged `jellyreel-nopreview` and folders under **Folders that never get clips** are skipped too.
 
-**A clip plays in the wrong language (for example Italian instead of English).** Clips made before 0.7.5 always used the file's default sound track. Update to 0.7.5, check **Preview clips → Clip sound language** says **English** and click **Save**. Then, in the **Clip list** tab, click **Delete** on that clip and choose **Delete, make a new one**; it is made again in the chosen language at the next clip-making time. To check which languages a file has, open the title in Jellyfin and look at the **Audio** list.
+**A clip plays in the wrong language (for example Italian instead of English).** Clips made before 0.7.5 always used the file's default sound track. Update to 0.7.5, check **1. Make clips → Clip sound language** says **English** and click **Save**. Then, in the **Clip list** tab, click **Delete** on that clip and choose **Delete, make a new one**; it is made again in the chosen language at the next clip-making time. To check which languages a file has, open the title in Jellyfin and look at the **Audio** list.
 
 **The preview plays without sound.** Some TVs refuse to start sound on their own; JellyReel then plays the clip silently rather than not at all. Check **With sound** is ticked and the TV is not muted.
 
 **Clip summary says "Not ready".** The message says why: no folder set, the folder is inside a library, or Jellyfin cannot write there. Jellyfin runs as its own user (`jellyfin`), so that user needs write access to the folder (on Linux: `chown -R jellyfin:jellyfin /path/to/folder`, run on the Jellyfin server).
+
+**I switched off "Make preview clips" and the TV stopped showing previews (0.7.7 and earlier).** In those versions the switch also stopped playing. Update to 0.7.8: it then only stops new clips, and the TV keeps playing the ones already made as long as **2. Play clips on TV → Play preview clips on the TV** is ticked.
 
 **No clips are being made.** Check that **Make preview clips** is ticked, at least one library is ticked, and the **Clip-making time** is right (server time). If the summary says **4 hours of clip making reached**, the rest continue at the next clip-making time. The summary's **Last run** line says why the last run stopped (window ended, size limit, low disk, nothing to do).
 
@@ -523,6 +533,20 @@ docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 \
 ```
 
 The plugin is `out/Jellyfin.Plugin.JellyReel.dll`.
+
+### Big libraries and speed
+
+JellyReel has **no database of its own** and adds nothing to Jellyfin's database. It keeps:
+
+- its **settings** in Jellyfin's normal plugin settings file;
+- one small **clip list file**, `jellyreel-clips.json`, in your clip folder. Jellyfin loads it **once** into memory as a lookup table keyed by title, so "does this title have a clip?" is answered instantly, without reading the disk or Jellyfin's database.
+
+What keeps it light with thousands of titles:
+
+- **Home screen and TV:** checking for a clip uses only that in-memory table (no hard-disk check, so a sleeping disk is not woken for every card). The episode → series link is remembered too, so the same card never costs a second database lookup. At most 100 titles per check.
+- **Clip list file:** written in one go to a temporary file and then swapped in, so it is never half-written. When many titles are removed at once (for example a whole library), it is written once, 5 seconds after the last removal, not once per title.
+- **Clip making:** one run prepares at most 500 titles (more than a 4-hour clip-making time can make); the rest are counted and done in later runs. For a series, only season 1 is read to find episode 1, not every episode.
+- **In the browser and TV app:** answers are cached, only one preview plays at a time, and the title page check looks at a limited number of elements a few times per page, never while scrolling.
 
 ### Project layout
 

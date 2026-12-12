@@ -101,7 +101,9 @@ public class JellyReelController : ControllerBase
             panelShowSynopsis = c?.PanelShowSynopsis ?? true,
             hideCardTitlesTv = c?.HideCardTitlesTv ?? false,
             tvCardSize = c?.TvCardSize ?? "default",
-            clipsEnabled = (c?.Enabled ?? false) && (c?.ClipsEnabled ?? false),
+            // Clips can be played as soon as a clip folder is set; "Make preview clips" only
+            // controls making new ones (0.7.8: switching it off used to stop the TV playing too).
+            clipsEnabled = (c?.Enabled ?? false) && !string.IsNullOrWhiteSpace(c?.ClipFolder),
             previewsEnabled = c?.PreviewsEnabled ?? false,
             previewSound = c?.PreviewSound ?? true,
             previewPanel = c?.PreviewPanel ?? true,

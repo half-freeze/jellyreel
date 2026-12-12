@@ -67,10 +67,10 @@
                     <div class="jr-nav-group">Pages</div>
                     <button type="button" data-go="titles">Title pages</button>
                     <button type="button" data-go="panel">Wide panel &amp; TV cards</button>
-                    <div class="jr-nav-group">Previews</div>
-                    <button type="button" data-go="previews">TV previews</button>
-                    <button type="button" data-go="clips">Preview clips</button>
-                    <button type="button" data-go="cliplist">Clip list</button>
+                    <div class="jr-nav-group">Preview clips</div>
+                    <button type="button" data-go="clips">1. Make clips</button>
+                    <button type="button" data-go="previews">2. Play clips on TV</button>
+                    <button type="button" data-go="cliplist">3. Clip list</button>
                     <div class="jr-nav-group">About</div>
                     <button type="button" data-go="about">Help &amp; releases</button>
                 </nav>
@@ -292,12 +292,13 @@
                 </div>
 
                 <div class="verticalSection jr-tab" data-jr-tab="clips">
-                    <h3 class="sectionTitle">Preview clips (made at the time you choose)</h3>
-                    <div class="fieldDescription" style="margin-bottom:1em;">JellyReel cuts a 25-30 second clip from each movie (and from episode 1 of each series) with Jellyfin's own ffmpeg: one clip at a time, at the lowest priority, only inside the clip-making time you choose, and never while a Jellyfin backup, Intro Skipper or another heavy task is running. Clips are 720p with stereo sound, about 4-6 MB each. You choose when (any time of day, morning, afternoon or night); it works at most 4 hours per time. The TV plays them (TV previews tab).</div>
+                    <h3 class="sectionTitle">1. Make clips (on this server, at the time you choose)</h3>
+                    <div class="fieldDescription" style="margin-bottom:1em;padding:0.7em 0.9em;border-left:3px solid #00a4dc;background:rgba(0,164,220,0.08);border-radius:4px;"><b>How preview clips work, in two steps.</b> (These are short trailers of your own movies and series. They have nothing to do with Live TV.)<br><b>1. Make clips</b> (this server): JellyReel cuts a short clip from each title at the time you choose and keeps it in the clip folder. Switching this off only stops new clips from being made; clips already made keep playing.<br><b>2. Play clips on TV</b> (your TV): the TV plays those clips in the wide panel and the home banner. Switching this off stops the TV from playing them; nothing is deleted.<br>Clips you already have are listed in <b>3. Clip list</b>.</div>
+                    <div class="fieldDescription" style="margin-bottom:1em;">JellyReel cuts a 25-30 second clip from each movie (and from episode 1 of each series) with Jellyfin's own ffmpeg: one clip at a time, at the lowest priority, only inside the clip-making time you choose, and never while a Jellyfin backup, Intro Skipper or another heavy task is running. Clips are 720p with stereo sound, about 4-6 MB each. You choose when (any time of day, morning, afternoon or night); it works at most 4 hours per time. The TV plays them (tab <b>2. Play clips on TV</b>).</div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="ClipsEnabled" />
-                            <span>Make preview clips</span>
+                            <span>Make preview clips (switching off only stops new clips; existing clips still play on the TV)</span>
                         </label>
                     </div>
                     <div class="inputContainer">
@@ -360,8 +361,9 @@
                 </div>
 
                 <div class="verticalSection jr-tab" data-jr-tab="previews">
-                    <h3 class="sectionTitle">TV previews</h3>
-                    <div class="fieldDescription" style="margin-bottom:1em;">On the TV, the clips made by the clip maker play inside the focus panel and the home banner, Netflix-style. Only one clip plays at a time and it stops as soon as you move on. Titles without a clip yet just show their picture. Web and phones never play clips.</div>
+                    <h3 class="sectionTitle">2. Play clips on TV (not Live TV)</h3>
+                    <div class="fieldDescription" style="margin-bottom:1em;padding:0.7em 0.9em;border-left:3px solid #00a4dc;background:rgba(0,164,220,0.08);border-radius:4px;"><b>How preview clips work, in two steps.</b> (These are short trailers of your own movies and series. They have nothing to do with Live TV.)<br><b>1. Make clips</b> (this server): JellyReel cuts a short clip from each title at the time you choose and keeps it in the clip folder. Switching this off only stops new clips from being made; clips already made keep playing.<br><b>2. Play clips on TV</b> (your TV): the TV plays those clips in the wide panel and the home banner. Switching this off stops the TV from playing them; nothing is deleted.<br>Clips you already have are listed in <b>3. Clip list</b>.</div>
+                    <div class="fieldDescription" style="margin-bottom:1em;">On the TV, the clips made in <b>1. Make clips</b> play inside the focus panel and the home banner, Netflix-style. Only one clip plays at a time and it stops as soon as you move on. Titles without a clip yet just show their picture. Web and phones never play clips.</div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="PreviewsEnabled" />
@@ -392,7 +394,7 @@
                     <div class="inputContainer">
                         <input is="emby-input" type="number" id="PreviewBannerDelayMs" min="500" max="20000" label="Banner: start the clip after this long, in milliseconds (default 3000)" />
                     </div>
-                    <div class="fieldDescription">Needs <b>Make preview clips</b> switched on in the Preview clips tab, and the Wide panel / Home banner switched on. After saving, fully close and reopen the TV app.</div>
+                    <div class="fieldDescription">Needs clips to exist (made in <b>1. Make clips</b>; see <b>3. Clip list</b>), and the Wide panel / Home banner switched on. <b>Make preview clips</b> may be off: clips already made still play. After saving, fully close and reopen the TV app.</div>
                 </div>
 
                 <div class="verticalSection jr-tab" data-jr-tab="cliplist">
@@ -480,7 +482,7 @@
         }
 
         // ---- Tabs, search and overview ----
-        var jrTabNames = { overview: 'Overview', general: 'General & devices', theme: 'Theme', banner: 'Home banner', genres: 'Genre boxes', collections: 'Collection boxes', titles: 'Title pages', panel: 'Wide panel & TV cards', previews: 'TV previews', clips: 'Preview clips', cliplist: 'Clip list', about: 'Help & releases' };
+        var jrTabNames = { overview: 'Overview', general: 'General & devices', theme: 'Theme', banner: 'Home banner', genres: 'Genre boxes', collections: 'Collection boxes', titles: 'Title pages', panel: 'Wide panel & TV cards', previews: '2. Play clips on TV', clips: '1. Make clips', cliplist: '3. Clip list', about: 'Help & releases' };
         var jrCurrentTab = 'overview';
         function jrShowTab(name) {
             if (!jrTabNames[name]) { name = 'overview'; }
@@ -544,8 +546,8 @@
                 ['collections', 'Collection boxes', onOff(config.CollectionsEnabled) + ' · ' + config.CollectionCount + ' boxes'],
                 ['titles', 'Title pages', 'Episode list ' + onOff(config.EpisodesEnabled) + ' · TV picture ' + onOff(config.DetailsBackdrop)],
                 ['panel', 'Wide panel', onOff(config.PanelEnabled) + ' · TV cards: ' + (config.TvCardSize || 'large')],
-                ['previews', 'TV previews', onOff(config.PreviewsEnabled) + ' · sound ' + onOff(config.PreviewSound)],
-                ['clips', 'Clip maker', onOff(config.ClipsEnabled) + '<span id="jrOvClips"></span>']
+                ['clips', '1. Make clips', onOff(config.ClipsEnabled) + '<span id="jrOvClips"></span>'],
+                ['previews', '2. Play clips on TV', onOff(config.PreviewsEnabled) + ' · sound ' + onOff(config.PreviewSound)]
             ];
             box.innerHTML = cards.map(function (c) {
                 return '<div class="jr-card" data-go="' + c[0] + '"><b>' + c[1] + '</b>' + c[2] + '</div>';

@@ -26,7 +26,7 @@ A map of the JellyReel repository: what each part does, and how a request travel
 | `src/.../Web/theme-web.css` | Browser-only rules (hover) | Web look |
 | `src/.../Web/theme-phone.css` | Phone-only rules (text size, spacing) | Phone look |
 | `src/.../Web/theme-banner.css` | Home banner layout for TV, web and phone | Banner look |
-| `src/.../Clips/ClipMaker.cs` | Preview clip maker: picks titles and the sound track language (`AudioOrdinal`), runs ffmpeg (low priority, 3-min limit), storage limits, status, delete, rebuild | Clip rules, ffmpeg settings, summary |
+| `src/.../Clips/ClipMaker.cs` | Preview clip maker: picks titles (at most 500 per run) and the sound track language (`AudioOrdinal`), runs ffmpeg, answers clip checks from memory (`WhichHaveClips`, `SeriesOf`), debounced index writes (`SaveSoon`) (low priority, 3-min limit), storage limits, status, delete, rebuild | Clip rules, ffmpeg settings, summary |
 | `src/.../Clips/ClipIndex.cs` | The index file `jellyreel-clips.json` in the clip folder: clips (with Keep flag) and the Skip list | What is recorded per clip |
 | `src/.../Clips/ClipScheduleTask.cs` | Scheduled task "Make preview clips" (checks every 15 minutes, works only in the chosen clip-making time, at most 4 hours per time) | Task name or trigger |
 | `src/.../Clips/ClipCleanup.cs` | Deletes a title's clip when the title is removed | Clean-up rules |
