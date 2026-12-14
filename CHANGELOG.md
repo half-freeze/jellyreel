@@ -4,6 +4,12 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.7.9 - 2026-12-12
+
+- Fixed: on the TV, the home banner's preview clip kept playing after moving down to the genre boxes or a row, because part of the banner was still on screen. The clip now plays only while focus is on the banner (or the menu bar above it) and stops as soon as focus moves down; moving back up to the banner starts it again.
+- New: preview clips on the web. Tab **2. Play clips** (renamed from "2. Play clips on TV") has a new tick box **Play preview clips on the web** (off by default). When ticked, a browser on a computer plays clips in the wide panel when the mouse rests on a card, and in the home banner while it is on screen, with the same one-clip-at-a-time rule and the same title shrink. Browsers may start a clip without sound until you have clicked on the page.
+- New: preview clips on phones, Netflix-style. New tick box **Play preview clips on phones** (off by default) in **2. Play clips**. Phones never play clips on the home screen; when you open a movie or series, its clip plays in the picture at the top of the title page. It starts silently (phones' rule) with a speaker button on the picture to turn sound on, and stops when you scroll down past the picture or leave the page.
+
 ## 0.7.8 - 2026-12-11
 
 - Faster with big libraries (JellyReel has no database of its own; its clip list lives in memory):

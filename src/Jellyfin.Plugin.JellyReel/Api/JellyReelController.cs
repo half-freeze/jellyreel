@@ -105,6 +105,8 @@ public class JellyReelController : ControllerBase
             // controls making new ones (0.7.8: switching it off used to stop the TV playing too).
             clipsEnabled = (c?.Enabled ?? false) && !string.IsNullOrWhiteSpace(c?.ClipFolder),
             previewsEnabled = c?.PreviewsEnabled ?? false,
+            previewsWeb = c?.PreviewWebEnabled ?? false,
+            previewsPhone = c?.PreviewPhoneEnabled ?? false,
             previewSound = c?.PreviewSound ?? true,
             previewPanel = c?.PreviewPanel ?? true,
             previewBanner = c?.PreviewBanner ?? true,

@@ -116,6 +116,18 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether the TV plays preview clips (needs clips made by the clip maker).</summary>
     public bool PreviewsEnabled { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the web client (a browser on a computer) also plays
+    /// preview clips: on mouse-over in the wide panel and in the home banner. Off by default.
+    /// </summary>
+    public bool PreviewWebEnabled { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether phones play preview clips: only on the page of the
+    /// title you opened, in the picture at the top (Netflix-style), never on the home screen. Off by default.
+    /// </summary>
+    public bool PreviewPhoneEnabled { get; set; }
+
     /// <summary>Gets or sets a value indicating whether previews play with sound.</summary>
     public bool PreviewSound { get; set; } = true;
 

@@ -195,7 +195,7 @@
   background: linear-gradient(135deg, #1c2448 0%, #2a2050 100%);
 }
 
-/* ---- Phase 6: the banner's preview clip (TV) ---------------------------------------------- */
+/* ---- Phase 6: the banner's preview clip (TV, and web when ticked) ---------------------------------------------- */
 .jr-banner__media .jr-preview {
   position: absolute;
   top: 0;
@@ -220,16 +220,21 @@
 .jr-banner__meta {
   transition: transform 0.5s ease-out, opacity 0.5s ease-out;
 }
-.jr-banner--tv .jr-banner__info {
+.jr-banner--tv .jr-banner__info,
+.jr-banner--web .jr-banner__info {
   transform-origin: left bottom;
 }
-.jr-banner--tv.jr-clip-playing .jr-banner__info {
+.jr-banner--tv.jr-clip-playing .jr-banner__info,
+.jr-banner--web.jr-clip-playing .jr-banner__info {
   transform: scale(0.6);
 }
 .jr-banner--tv.jr-clip-playing .jr-banner__overview,
-.jr-banner--tv.jr-clip-playing .jr-banner__meta {
+.jr-banner--tv.jr-clip-playing .jr-banner__meta,
+.jr-banner--web.jr-clip-playing .jr-banner__overview,
+.jr-banner--web.jr-clip-playing .jr-banner__meta {
   opacity: 0;
 }
-.jr-banner--tv.jr-clip-playing .jr-banner__shade {
+.jr-banner--tv.jr-clip-playing .jr-banner__shade,
+.jr-banner--web.jr-clip-playing .jr-banner__shade {
   opacity: 0.5;
 }

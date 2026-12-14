@@ -245,10 +245,18 @@
     var has = {};         // item id -> true / false / Promise
     var hasOrder = [];
 
-    function enabled() {
+    // owner 'details' = the picture at the top of a title page (phones only, Netflix-style);
+    // any other owner = the wide panel and the home banner (TV, and web when ticked).
+    function enabled(owner) {
       var c = state.config;
-      return state.device === 'tv' && !!c.clipsEnabled && c.previewsEnabled !== false;
+      if (!c.clipsEnabled) { return false; }
+      if (state.device === 'phone') { return owner === 'details' && c.previewsPhone === true; }
+      if (owner === 'details') { return false; }
+      if (state.device === 'tv') { return c.previewsEnabled !== false; }
+      if (state.device === 'web') { return c.previewsWeb === true; } // off unless ticked
+      return false;
     }
+
 
     // Asks the server once per title whether it has a clip, so the TV never requests a clip
     // that does not exist.
@@ -300,6 +308,7 @@
         try { v.load(); } catch (e) { } // frees the TV's video decoder straight away
         if (v.parentNode) { v.parentNode.removeChild(v); }
       }
+      if (cur.button && cur.button.parentNode) { cur.button.parentNode.removeChild(cur.button); }
     }
 
     function start(token, holder, id, before) {
@@ -318,6 +327,24 @@
       v.addEventListener('error', function () { if (current === token) { stop(); } });
       v.src = clipUrl(id);
       token.video = v;
+      // Phones: a small sound button on the picture (phones usually start clips silently).
+      if (token.owner === 'details') {
+        var b = el('button', 'jr-clip-sound');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Sound on or off');
+        var paint = function () { b.textContent = v.muted ? '\uD83D\uDD07' : '\uD83D\uDD0A'; };
+        b.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          v.muted = !v.muted;
+          paint();
+        });
+        v.addEventListener('volumechange', paint);
+        v.addEventListener('playing', paint);
+        paint();
+        holder.appendChild(b);
+        token.button = b;
+      }
       if (before && before.parentNode === holder) { holder.insertBefore(v, before); } else { holder.appendChild(v); }
       var p = v.play();
       if (p && p.catch) {
@@ -340,7 +367,7 @@
     // under (the dark fade), so the text stays on top.
     function schedule(owner, holder, id, delay, beforeSelector) {
       stop();
-      if (!enabled() || !holder || !id) { return; }
+      if (!enabled(owner) || !holder || !id) { return; }
       var token = { owner: owner, timer: null, video: null };
       current = token;
       check(id); // ask early, during the wait
@@ -446,11 +473,39 @@
         box._jrTopWatch = true;
         box.addEventListener('focusin', function () { keepBannerTop(box); });
       }
-      if (device === 'tv' && state.config.previewBanner !== false) {
+      if ((device === 'tv' || device === 'web') && state.config.previewBanner !== false) {
         box._jrClip = { media: media, id: item.Id };
         watchVisible(box);
-        if (bannerVisible(box)) { scheduleClip(box); }
+        watchFocus();
+        if (bannerVisible(box) && focusAllowsClip(box)) { scheduleClip(box); }
       }
+    }
+
+    // The banner's clip belongs to the banner: it plays while focus is on the banner (or on the
+    // menu bar above it) and stops as soon as focus moves down to the genre boxes or a row,
+    // even if part of the banner is still on screen. (0.7.8 test: with the banner about half
+    // visible, its clip kept playing after moving down.) Coming back up starts it again.
+    function focusAllowsClip(box) {
+      if (state.device !== 'tv') { return true; } // web: the mouse, not focus; visibility decides
+      var a = document.activeElement;
+      if (!a || a === document.body || a === document.documentElement) { return true; }
+      if (box.contains(a)) { return true; }
+      return !!(a.closest && a.closest('.skinHeader, .headerTabs, .mainDrawer'));
+    }
+
+    var focusWatched = false;
+    function watchFocus() {
+      if (focusWatched) { return; }
+      focusWatched = true;
+      document.addEventListener('focusin', function () {
+        var box = document.querySelector('.jr-banner');
+        if (!box || !box._jrClip) { return; }
+        if (!focusAllowsClip(box)) {
+          Preview.stop('banner');
+        } else if (box.contains(document.activeElement) && !Preview.busy() && bannerVisible(box)) {
+          scheduleClip(box);
+        }
+      }, true);
     }
 
     function scheduleClip(box) {
@@ -477,7 +532,7 @@
         if (!document.body.contains(box)) { box._jrWatch.disconnect(); return; }
         if (e.intersectionRatio < 0.4) {
           Preview.stop('banner');
-        } else if (!Preview.busy()) {
+        } else if (!Preview.busy() && focusAllowsClip(box)) {
           scheduleClip(box);
         }
       }, { threshold: [0, 0.4, 1] });
@@ -989,6 +1044,65 @@
   // fading into the dark background on the left where the name, buttons and synopsis sit.
   // JellyReel draws this picture itself, so it shows even when Jellyfin's own backdrops are off,
   // and collections without a picture of their own borrow one from a title inside them.
+  // ---- Phones: the title page's clip ------------------------------------------------
+  // Netflix-style on phones: no clips on the home screen, only on the page of the title you
+  // opened, in the picture at the top. Off unless "Play preview clips on phones" is ticked.
+  var PhoneClip = (function () {
+    var running = false;
+    var visit = 0;
+    var watcher = null;
+
+    function host() {
+      var pages = document.querySelectorAll('.itemDetailPage');
+      for (var i = pages.length - 1; i >= 0; i--) {
+        if (pages[i].classList.contains('hide')) { continue; }
+        var b = pages[i].querySelector('.itemBackdrop');
+        if (b && b.getBoundingClientRect().height > 40) { return b; }
+      }
+      return null;
+    }
+
+    function onView() {
+      var myVisit = ++visit;
+      if (watcher) { watcher.disconnect(); watcher = null; }
+      var id = detailsId();
+      if (!id || !Preview.enabled('details')) { return; }
+      // The page and its picture are drawn a moment after the page change: look a few times.
+      [300, 900, 1800].forEach(function (ms) {
+        setTimeout(function () {
+          if (myVisit !== visit || detailsId() !== id || Preview.busy()) { return; }
+          var b = host();
+          if (!b) { return; }
+          b.classList.add('jr-clip-host');
+          Preview.schedule('details', b, id, 1200, null);
+          // Scrolled down past the picture: stop the clip (and its sound).
+          if (typeof window.IntersectionObserver === 'function') {
+            watcher = new window.IntersectionObserver(function (entries) {
+              if (entries[entries.length - 1].intersectionRatio < 0.3) { Preview.stop('details'); }
+            }, { threshold: [0, 0.3] });
+            watcher.observe(b);
+          }
+        }, ms);
+      });
+    }
+
+    onViewChange(function () { if (running) { onView(); } });
+
+    return {
+      start: function () {
+        if (running) { return; }
+        running = true;
+        onView();
+      },
+      stop: function () {
+        if (!running) { return; }
+        running = false;
+        visit++;
+        Preview.stop('details');
+      }
+    };
+  })();
+
   var DetailBg = (function () {
     var running = false;
     var picture = true;       // false: only the left-align pass runs (backdrop setting off)
@@ -1525,11 +1639,13 @@
         fillPanel(box, item, w, portrait);
         // TV: the preview clip starts about 2.5 s after focus landed on the card (counted from
         // the focus, so the panel's own wait is taken off), under the dark fade and the text.
-        if (mode === 'tv' && state.config.previewPanel !== false) {
+        if ((mode === 'tv' || mode === 'web') && state.config.previewPanel !== false) {
           var total = parseInt(state.config.previewPanelDelayMs, 10);
-          var focusWait = parseInt(state.config.panelFocusDelayMs, 10);
+          // Counted from when focus landed (TV) or the mouse came to rest (web).
+          var waited = mode === 'tv' ? parseInt(state.config.panelFocusDelayMs, 10) : parseInt(state.config.panelHoverDelayMs, 10);
+          waited = waited >= 100 ? waited : (mode === 'tv' ? 300 : 500);
           total = total >= 500 ? total : 2500;
-          Preview.schedule('panel', box.querySelector('.jr-panel__media'), item.Id, total - (focusWait >= 100 ? focusWait : 300), '.jr-panel__shade');
+          Preview.schedule('panel', box.querySelector('.jr-panel__media'), item.Id, total - waited, '.jr-panel__shade');
         }
       }, function (err) {
         log('panel: could not load item', err);
@@ -1753,9 +1869,11 @@
 
     // TV and web (phones keep Jellyfin's own header picture, which already works there).
     var detailBgOn = c.detailsBackdrop && device !== 'phone';
-    var detailsOn = c.episodesEnabled || c.hidePosterOnDetails || detailBgOn;
+    var phoneClipOn = device === 'phone' && c.clipsEnabled && c.previewsPhone === true;
+    var detailsOn = c.episodesEnabled || c.hidePosterOnDetails || detailBgOn || phoneClipOn;
     setLink('jellyreel-details', detailsOn ? BASE + 'theme/details.css' + v : null);
     var leftOn = c.hidePosterOnDetails && device !== 'phone';
+    if (phoneClipOn) { PhoneClip.start(); } else { PhoneClip.stop(); }
     if (detailBgOn || leftOn) { DetailBg.start(detailBgOn); } else { DetailBg.stop(); }
     setClass('jr-hide-poster', c.hidePosterOnDetails && device !== 'phone');
     if (c.episodesEnabled) { Episodes.start(); } else { Episodes.stop(); }
