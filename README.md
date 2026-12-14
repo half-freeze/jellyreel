@@ -168,15 +168,29 @@ Short clips cut from your own movies and series at the time of day you choose (m
 
 ### 9. Play clips (tab: 2. Play clips)
 
-Once clips exist, the TV plays them, Netflix-style (this works even while **Make preview clips** is off):
+Once clips exist, they play Netflix-style (this works even while **Make preview clips** is off). The tab has **one section per kind of device**, each with its own tick boxes:
 
-- **Play preview clips on the TV**: on or off.
-- **Play preview clips on the web**: off by default. When ticked, a browser on a computer also plays clips: in the wide panel when the mouse rests on a card, and in the home banner while it is on screen. Browsers may start a clip without sound until you have clicked somewhere on the page (a browser rule).
-- **Play preview clips on phones**: off by default. Like Netflix on a phone: **no clips on the home screen**. When you open a movie or series, its clip plays in the picture at the top of the title page after about a second. Phones usually start it **without sound**; tap the **speaker button** on the picture to turn the sound on. It stops when you scroll down past the picture or leave the page. On mobile data, each clip is about 4-6 MB.
-- **With sound**: untick for silent previews. (If a TV refuses to start sound by itself, JellyReel plays that clip silently.)
-- **In the focus panel**: the clip starts when a card stays focused (default **2.5 seconds** after focus lands), under the title and synopsis.
-- **In the home banner**: the banner's clip starts after **3 seconds** (with sound if **With sound** is ticked), while focus is on the banner (or the menu bar above it). It stops as soon as you move down to the genre boxes or a row, and starts again when you come back up to the banner. The banner does not change title while its clip plays. Like the panel, it only plays titles that already have a clip (see **3. Clip list**).
-- **Panel / Banner delays**: how long to wait, in milliseconds.
+**TV**
+- **Play preview clips on the TV**: on by default.
+- **With sound**: untick for silent previews. (If the TV refuses to start sound by itself, that clip plays silently.)
+- **In the wide panel**: the clip starts when a card stays focused (default **2.5 seconds** after focus lands).
+- **In the home banner**: the banner's clip starts after **3 seconds** while focus is on the banner (or the menu bar above it). It stops as soon as you move down to the genre boxes or a row, and starts again when you come back up.
+
+**Web** (a browser on a computer)
+- **Play preview clips on the web**: off by default.
+- **With sound**: browsers may start a clip without sound until you have clicked somewhere on the page (a browser rule).
+- **In the wide panel**: the clip starts when the mouse rests on a card. With clips on, a poster card opens into a **wide** panel (like on the TV) so the whole clip is seen.
+- **In the home banner**: the clip plays while the banner is on screen and stops when you scroll down.
+
+**Phones**
+- **Play preview clips on phones**: off by default. Like Netflix on a phone: **never on the home screen**.
+- **With sound**: phones usually start a clip without sound even when this is ticked; tap the **speaker button** on the picture to turn the sound on.
+- **On the title page**: when you open a movie or series, its clip plays in the picture at the top of the page after about a second. It stops when you scroll down past the picture or leave the page. On mobile data, each clip is about 4-6 MB.
+
+**For all devices**
+- **Wide panel / Home banner delays**: how long to wait before a clip starts, in milliseconds.
+
+The banner does not change title while its clip plays. Only titles that already have a clip play one (see **3. Clip list**).
 
 While a clip plays, the logo or title shrinks into the bottom-left corner and the synopsis fades out, so the clip can be seen.
 
@@ -307,12 +321,10 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | Pause while these Jellyfin tasks run | Words from task names, one per line; clip making waits while such a task runs | backup, intro, credit, segment, trickplay, chapter, keyframe, scan media library |
 | Clip sound language | English, or the file's default sound. A file without English uses its own default sound | English |
 | Clip length | 25 to 30 seconds | 28 |
-| Play preview clips on the TV | Clips play in the TV's panel and banner | On |
-| Play preview clips on the web | A computer's browser also plays clips (panel on mouse-over, banner) | Off |
-| Play preview clips on phones | Phones play a title's clip at the top of its page (never on the home screen); speaker button for sound | Off |
-| With sound | Previews play with sound | On |
-| In the focus panel / In the home banner | Where clips play | Both on |
-| Panel / Banner clip delay | Wait before the clip starts, in ms (panel: counted from focus) | 2500 / 3000 |
+| TV: Play preview clips / With sound / In the wide panel / In the home banner | Clips on the TV, each switch on its own | On / On / On / On |
+| Web: Play preview clips / With sound / In the wide panel / In the home banner | Clips in a computer's browser (panel on mouse-over, banner while on screen) | Off / On / On / On |
+| Phones: Play preview clips / With sound / On the title page | Clips only at the top of a title's page, never on the home screen; speaker button for sound | Off / On / On |
+| Wide panel / Home banner clip delay | Wait before the clip starts, in ms (panel: counted from focus or mouse-over); all devices | 2500 / 3000 |
 | Clip-making time | From / to, any time of day in server time (for example 02:00 to 04:00, or 12:00 to 14:00). Clip making works at most 4 hours per time, however long you set it | 02:00 to 06:00 |
 | Size limit | All clips together, in GB | 20 |
 | Stop below free space | Free space that must stay on the clip disk, in GB | 50 |
@@ -396,9 +408,10 @@ The summary box shows the space used and free, clips made / still to make / fail
 
 ### Clip list
 
-**☰ menu → Dashboard → JellyReel → Clip list** (tab on the left) shows every clip, newest first, 50 per page:
+**☰ menu → Dashboard → JellyReel → Clip list** (tab on the left) shows every clip, 50 per page:
 
 - **Search titles…** finds a title by name; **Show** picks All, Made, Failed, Kept or Skipped.
+- **Sort by** orders the whole list (not just the page you see): **Newest made** (default), **Oldest made**, **Title A–Z**, **Title Z–A**, **Size: largest first**, **Size: smallest first** or **Library**. Your choice is remembered in that browser.
 - **▶** plays the clip right on the page, so you can check it.
 - **☆ Keep** protects a clip: **Delete all clips** and **Delete these clips** leave it alone, and it is not remade even if the video file changes. Click **★ Kept** to undo.
 - **Delete** shows two choices under the title: **Delete, make a new one** (a new clip is made at the next clip-making time) or **Delete, never make one** (the title is listed under **Show: Skipped**, with **Allow again** to undo). **Cancel** leaves the clip alone.
@@ -462,9 +475,9 @@ The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make previ
 
 **I switched off "Make preview clips" and the TV stopped showing previews (0.7.7 and earlier).** In those versions the switch also stopped playing. Update to 0.7.8: it then only stops new clips, and the TV keeps playing the ones already made as long as **2. Play clips → Play preview clips on the TV** is ticked.
 
-**The web shows no preview clips.** They are off on the web by default: tick **2. Play clips → Play preview clips on the web** (0.7.9 or later), click **Save settings**, then press **Ctrl+F5**. If a clip plays without sound, click anywhere on the page once; browsers block sound until you do.
+**The web shows no preview clips.** They are off on the web by default: tick **2. Play clips → Web → Play preview clips on the web** (0.7.9 or later; also check **In the wide panel** / **In the home banner** in the same section), click **Save settings**, then press **Ctrl+F5**. If a clip plays without sound, click anywhere on the page once; browsers block sound until you do.
 
-**The phone shows no preview clip.** Phones play clips only on a title's page, never on the home screen. Tick **2. Play clips → Play preview clips on phones** (0.7.9 or later), click **Save settings**, fully close and reopen the phone app, and open a title that has a clip (see **3. Clip list**). The clip starts silently; tap the speaker button on the picture for sound.
+**The phone shows no preview clip.** Phones play clips only on a title's page, never on the home screen. Tick **2. Play clips → Phones → Play preview clips on phones** and **On the title page** (0.7.9 or later), click **Save settings**, fully close and reopen the phone app, and open a title that has a clip (see **3. Clip list**). The clip starts silently; tap the speaker button on the picture for sound.
 
 **No clips are being made.** Check that **Make preview clips** is ticked, at least one library is ticked, and the **Clip-making time** is right (server time). If the summary says **4 hours of clip making reached**, the rest continue at the next clip-making time. The summary's **Last run** line says why the last run stopped (window ended, size limit, low disk, nothing to do).
 

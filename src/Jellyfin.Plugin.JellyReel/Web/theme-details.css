@@ -289,6 +289,20 @@ html.jr-hide-poster.layout-tv .itemDetailPage .itemDetailsGroup {
 /* While the picture is shown: Jellyfin's faded backdrop and any page colour step aside.
    .backgroundContainer is Jellyfin's fixed background layer; it sits above the picture
    (z-index -1), so it must be see-through here (0.7.2 bug: picture hidden under it). */
+/* Web: the title page's name, details and buttons are centred, so the picture is centred too
+   and fills the width, darkening only towards the bottom where the text is (0.7.9 feedback:
+   the TV-style right-hand picture looked off-centre on the web). The TV keeps the right side. */
+html[data-jellyreel="web"] .jr-detail-bg__img {
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  background-position: center top;
+}
+html[data-jellyreel="web"] .jr-detail-bg__shade {
+  background: linear-gradient(0deg, #0a0d18 6%, rgba(10, 13, 24, 0.82) 32%, rgba(10, 13, 24, 0.3) 62%, rgba(10, 13, 24, 0.15) 100%);
+}
+
 html.jr-detail-bg-on .backdropContainer {
   display: none !important;
 }

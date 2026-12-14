@@ -1008,7 +1008,7 @@ public sealed class ClipMaker : IDisposable
     /// <param name="start">First row.</param>
     /// <param name="limit">Rows per page.</param>
     /// <returns>The page and the total.</returns>
-    public object List(string? search, string? status, int start, int limit)
+    public object List(string? search, string? status, int start, int limit, string? sort = null)
     {
         var folder = (Config.ClipFolder ?? string.Empty).Trim();
         var problem = CheckFolder(folder);
@@ -1043,9 +1043,21 @@ public sealed class ClipMaker : IDisposable
                 all = all.Where(e => e.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
             }
 
-            rows = all
-                .OrderByDescending(e => e.Updated)
-                .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+            // Sorted here, over the whole list, so every page follows the same order.
+            var byName = StringComparer.OrdinalIgnoreCase;
+            string Lib(string id) => names.TryGetValue(id, out var ln) ? ln : string.Empty;
+            IOrderedEnumerable<(string Id, string Name, string LibraryId, string Status, long Bytes, DateTime Updated, bool Keep, string Error, int Attempts)> ordered = (sort ?? "new") switch
+            {
+                "old" => all.OrderBy(e => e.Updated).ThenBy(e => e.Name, byName),
+                "az" => all.OrderBy(e => e.Name, byName),
+                "za" => all.OrderByDescending(e => e.Name, byName),
+                "big" => all.OrderByDescending(e => e.Bytes).ThenBy(e => e.Name, byName),
+                "small" => all.OrderBy(e => e.Bytes).ThenBy(e => e.Name, byName),
+                "library" => all.OrderBy(e => Lib(e.LibraryId), byName).ThenBy(e => e.Name, byName),
+                _ => all.OrderByDescending(e => e.Updated).ThenBy(e => e.Name, byName)
+            };
+
+            rows = ordered
                 .Select(e => (object)new
                 {
                     id = e.Id,

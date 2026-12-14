@@ -4,6 +4,16 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.7.10 - 2026-12-14
+
+- Changed: **2. Play clips** has one section per kind of device — **TV**, **Web** and **Phones** — each with its own tick boxes: Play preview clips, With sound, and where clips play (TV and web: In the wide panel, In the home banner; phones: On the title page). The two delays sit in a **For all devices** section. New: separate **With sound** for the web and for phones, **In the wide panel** / **In the home banner** for the web, and **On the title page** for phones. The TV keeps its existing settings.
+- Fixed: on the settings page, the description under a tick box sat beside it instead of under it (seen in **2. Play clips**). Descriptions now sit under their tick box, lined up with its text, on every tab. The library tick lists (Home banner, 1. Make clips) now match the other tick boxes.
+- New: **Sort by** in the **Clip list**: Newest made, Oldest made, Title A–Z / Z–A, Size largest / smallest first, Library. Sorted on the server over the whole list, so every page follows the order; the choice is remembered in the browser.
+- Fixed (web): a poster card's preview clip showed only about a third of the clip, because the panel was tall. With web clips on, a poster card now opens into a wide panel, like on the TV.
+- Fixed (web): while a clip plays in the wide panel, the big logo or title shrinks into the corner and the dark fade gets lighter, so the clip can be seen.
+- Changed (web): the picture behind a title page is centred and fills the width, matching the centred name and buttons; it darkens only towards the bottom. The TV keeps the picture on the right.
+- Checked: every tab of the settings page was rendered and every tick box, field, list and button tested: each one loads its saved value, saves, comes back after reopening the page, and (for the tick boxes) actually switches its feature on the TV, web or phone.
+
 ## 0.7.9 - 2026-12-12
 
 - Fixed: on the TV, the home banner's preview clip kept playing after moving down to the genre boxes or a row, because part of the banner was still on screen. The clip now plays only while focus is on the banner (or the menu bar above it) and stops as soon as focus moves down; moving back up to the banner starts it again.

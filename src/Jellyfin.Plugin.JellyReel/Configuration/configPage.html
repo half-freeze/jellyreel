@@ -36,6 +36,10 @@
                 #JellyReelConfigPage .jr-row { display: flex; align-items: center; gap: 0.7em; padding: 0.55em 0.4em; border-bottom: 1px solid rgba(255,255,255,0.07); flex-wrap: wrap; }
                 #JellyReelConfigPage .jr-row .jr-name { flex: 1 1 220px; min-width: 0; }
                 #JellyReelConfigPage .jr-row .jr-sub { opacity: 0.65; font-size: 0.85em; }
+                #JellyReelConfigPage .checkboxContainer-withDescription .checkboxFieldDescription { padding-left: 2.4em; margin-top: 0.1em; }
+                #JellyReelConfigPage .jr-libpick { display: flex; align-items: center; gap: 0.7em; margin: 0.45em 0; cursor: pointer; }
+                #JellyReelConfigPage .jr-libpick input { width: 1.35em; height: 1.35em; margin: 0; accent-color: #00a4dc; cursor: pointer; flex: none; }
+                #JellyReelConfigPage .jr-subhead { margin: 1.6em 0 0.4em; padding-top: 1em; border-top: 1px solid rgba(255,255,255,0.1); font-size: 1.1em; font-weight: 600; }
                 #JellyReelConfigPage .jr-delete-choice { display: flex; align-items: center; gap: 0.6em; flex-wrap: wrap; padding: 0.6em 0.4em; background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.07); }
                 #JellyReelConfigPage .jr-badge { font-size: 0.75em; padding: 0.1em 0.5em; border-radius: 4px; background: rgba(255,255,255,0.12); }
                 #JellyReelConfigPage .jr-badge.failed { background: rgba(220,60,60,0.35); }
@@ -361,54 +365,92 @@
                 </div>
 
                 <div class="verticalSection jr-tab" data-jr-tab="previews">
-                    <h3 class="sectionTitle">2. Play clips (on the TV and the web; not Live TV)</h3>
+                    <h3 class="sectionTitle">2. Play clips (TV, web and phones; not Live TV)</h3>
                     <div class="fieldDescription" style="margin-bottom:1em;padding:0.7em 0.9em;border-left:3px solid #00a4dc;background:rgba(0,164,220,0.08);border-radius:4px;"><b>How preview clips work, in two steps.</b> (These are short trailers of your own movies and series. They have nothing to do with Live TV.)<br><b>1. Make clips</b> (this server): JellyReel cuts a short clip from each title at the time you choose and keeps it in the clip folder. Switching this off only stops new clips from being made; clips already made keep playing.<br><b>2. Play clips</b> (your TV, and the web and phones if you tick them): those clips play in the wide panel and the home banner (phones: at the top of a title's page). Switching this off stops them playing; nothing is deleted.<br>Clips you already have are listed in <b>3. Clip list</b>.</div>
-                    <div class="fieldDescription" style="margin-bottom:1em;">The clips made in <b>1. Make clips</b> play inside the wide panel and the home banner, Netflix-style. <b>TV:</b> when a card stays focused, and on the banner while it has focus. <b>Web</b> (a browser on a computer): when the mouse rests on a card, and on the banner while it is on screen. Only one clip plays at a time and it stops as soon as you move on. <b>Phones</b> (if ticked): only on the page of the title you open, in the picture at the top, never on the home screen. Titles without a clip yet just show their picture.</div>
+                    <div class="fieldDescription" style="margin-bottom:1em;">Only one clip plays at a time and it stops as soon as you move on. Titles without a clip yet just show their picture. Each kind of device has its own settings below.</div>
+                    <h4 class="jr-subhead">TV</h4>
+                    <div class="fieldDescription" style="margin-bottom:1em;">The clip plays in the wide panel when a card stays focused, and in the home banner while the banner has focus.</div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="PreviewsEnabled" />
                             <span>Play preview clips on the TV</span>
                         </label>
                     </div>
-                    <div class="checkboxContainer">
-                        <label class="emby-checkbox-label">
-                            <input is="emby-checkbox" type="checkbox" id="PreviewWebEnabled" />
-                            <span>Play preview clips on the web (browser on a computer)</span>
-                        </label>
-                        <div class="fieldDescription">Browsers may start a clip without sound until you have clicked somewhere on the page; that is the browser's rule, not a fault.</div>
-                    </div>
-                    <div class="checkboxContainer">
-                        <label class="emby-checkbox-label">
-                            <input is="emby-checkbox" type="checkbox" id="PreviewPhoneEnabled" />
-                            <span>Play preview clips on phones (only on a title's page)</span>
-                        </label>
-                        <div class="fieldDescription">Like Netflix on a phone: no clips on the home screen. When you open a movie or series, its clip plays in the picture at the top of the page. Phones usually start it without sound; tap the speaker button on the picture to turn the sound on. It stops when you scroll down or leave the page. Uses mobile data when not on Wi-Fi (a clip is about 4-6 MB).</div>
-                    </div>
-                    <div class="checkboxContainer">
+                    <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="PreviewSound" />
                             <span>With sound</span>
                         </label>
+                        <div class="fieldDescription checkboxFieldDescription">If the TV refuses to start sound by itself, that clip plays silently.</div>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="PreviewPanel" />
-                            <span>In the wide panel (TV: when a card stays focused; web: when the mouse rests on a card)</span>
+                            <span>In the wide panel (when a card stays focused)</span>
                         </label>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="PreviewBanner" />
-                            <span>In the home banner</span>
+                            <span>In the home banner (while the banner has focus)</span>
                         </label>
                     </div>
+                    <h4 class="jr-subhead">Web (a browser on a computer)</h4>
+                    <div class="fieldDescription" style="margin-bottom:1em;">The clip plays in the wide panel when the mouse rests on a card, and in the home banner while it is on screen.</div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewWebEnabled" />
+                            <span>Play preview clips on the web</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewWebSound" />
+                            <span>With sound</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Browsers may start a clip without sound until you have clicked somewhere on the page; that is the browser's rule, not a fault.</div>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewWebPanel" />
+                            <span>In the wide panel (when the mouse rests on a card)</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewWebBanner" />
+                            <span>In the home banner (while it is on screen)</span>
+                        </label>
+                    </div>
+                    <h4 class="jr-subhead">Phones</h4>
+                    <div class="fieldDescription" style="margin-bottom:1em;">Like Netflix on a phone: never on the home screen. When you open a movie or series, its clip plays in the picture at the top of the page. It stops when you scroll down or leave the page. Uses mobile data when not on Wi-Fi (a clip is about 4-6 MB).</div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewPhoneEnabled" />
+                            <span>Play preview clips on phones</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewPhoneSound" />
+                            <span>With sound</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Phones usually start a clip without sound even when this is ticked; tap the speaker button on the picture to turn the sound on.</div>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewPhoneDetails" />
+                            <span>On the title page (in the picture at the top)</span>
+                        </label>
+                    </div>
+                    <h4 class="jr-subhead">For all devices</h4>
                     <div class="inputContainer">
-                        <input is="emby-input" type="number" id="PreviewPanelDelayMs" min="500" max="10000" label="Panel: start the clip after focus stays this long, in milliseconds (default 2500)" />
+                        <input is="emby-input" type="number" id="PreviewPanelDelayMs" min="500" max="10000" label="Wide panel: start the clip after the card stays focused (TV) or the mouse rests on it (web) this long, in milliseconds (default 2500)" />
                     </div>
                     <div class="inputContainer">
-                        <input is="emby-input" type="number" id="PreviewBannerDelayMs" min="500" max="20000" label="Banner: start the clip after this long, in milliseconds (default 3000)" />
+                        <input is="emby-input" type="number" id="PreviewBannerDelayMs" min="500" max="20000" label="Home banner: start the clip after this long, in milliseconds (default 3000)" />
                     </div>
-                    <div class="fieldDescription">Needs clips to exist (made in <b>1. Make clips</b>; see <b>3. Clip list</b>), and the Wide panel / Home banner switched on. <b>Make preview clips</b> may be off: clips already made still play. After saving, fully close and reopen the TV app.</div>
+                    <div class="fieldDescription">Needs clips to exist (made in <b>1. Make clips</b>; see <b>3. Clip list</b>), and on the TV and web the Wide panel / Home banner switched on. <b>Make preview clips</b> may be off: clips already made still play. After saving, fully close and reopen the TV and phone apps, and press Ctrl+F5 on the web.</div>
                 </div>
 
                 <div class="verticalSection jr-tab" data-jr-tab="cliplist">
@@ -423,6 +465,17 @@
                                 <option value="failed" style="color:#000;">Failed</option>
                                 <option value="kept" style="color:#000;">Kept</option>
                                 <option value="skipped" style="color:#000;">Skipped (never make)</option>
+                            </select>
+                        </label>
+                        <label>Sort by:
+                            <select id="jrClipSort" style="background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.4em;font:inherit;">
+                                <option value="new" style="color:#000;">Newest made</option>
+                                <option value="old" style="color:#000;">Oldest made</option>
+                                <option value="az" style="color:#000;">Title A–Z</option>
+                                <option value="za" style="color:#000;">Title Z–A</option>
+                                <option value="big" style="color:#000;">Size: largest first</option>
+                                <option value="small" style="color:#000;">Size: smallest first</option>
+                                <option value="library" style="color:#000;">Library</option>
                             </select>
                         </label>
                         <span id="jrClipCount" style="opacity:0.75;"></span>
@@ -462,7 +515,7 @@
     <script type="text/javascript">
         var JellyReelConfig = {
             pluginUniqueId: '2ecff2c1-7195-4cf3-a1f9-234f2e5bc81b',
-            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'GenresEnabled', 'GenreImages', 'CollectionsEnabled', 'CollectionImages', 'EpisodesEnabled', 'HidePosterOnDetails', 'DetailsBackdrop', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv', 'ClipsEnabled', 'PreviewsEnabled', 'PreviewWebEnabled', 'PreviewPhoneEnabled', 'PreviewSound', 'PreviewPanel', 'PreviewBanner'],
+            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'GenresEnabled', 'GenreImages', 'CollectionsEnabled', 'CollectionImages', 'EpisodesEnabled', 'HidePosterOnDetails', 'DetailsBackdrop', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv', 'ClipsEnabled', 'PreviewsEnabled', 'PreviewWebEnabled', 'PreviewPhoneEnabled', 'PreviewSound', 'PreviewWebSound', 'PreviewWebPanel', 'PreviewWebBanner', 'PreviewPhoneSound', 'PreviewPhoneDetails', 'PreviewPanel', 'PreviewBanner'],
             texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'GenreCount', 'CollectionCount', 'CollectionPosition', 'PanelRatio', 'TvCardSize', 'PanelFocusDelayMs', 'PanelHoverDelayMs', 'PreviewPanelDelayMs', 'PreviewBannerDelayMs', 'ClipFolder', 'ClipExcludedPaths', 'ClipPriorityPaths', 'ClipWaitForTasks', 'ClipAudioLanguage', 'ClipSeconds', 'ClipMaxStorageGb', 'ClipMinFreeGb']
         };
 
@@ -478,15 +531,14 @@
                     return !f.CollectionType || f.CollectionType === 'movies' || f.CollectionType === 'tvshows' || f.CollectionType === 'mixed';
                 }).forEach(function (f) {
                     var label = document.createElement('label');
-                    label.style.display = 'block';
-                    label.style.margin = '0.3em 0';
+                    label.className = 'jr-libpick';
                     var input = document.createElement('input');
                     input.type = 'checkbox';
                     input.className = className;
                     input.value = f.ItemId;
                     input.checked = selected.indexOf(f.ItemId) >= 0;
                     label.appendChild(input);
-                    label.appendChild(document.createTextNode(' ' + f.Name));
+                    label.appendChild(document.createTextNode(f.Name));
                     box.appendChild(label);
                 });
                 if (!box.children.length) { box.textContent = 'No movie or show libraries found.'; }
@@ -558,10 +610,10 @@
                 ['banner', 'Home banner', onOff(config.BannerEnabled)],
                 ['genres', 'Genre boxes', onOff(config.GenresEnabled) + ' · ' + config.GenreCount + ' boxes'],
                 ['collections', 'Collection boxes', onOff(config.CollectionsEnabled) + ' · ' + config.CollectionCount + ' boxes'],
-                ['titles', 'Title pages', 'Episode list ' + onOff(config.EpisodesEnabled) + ' · TV picture ' + onOff(config.DetailsBackdrop)],
+                ['titles', 'Title pages', 'Episode list ' + onOff(config.EpisodesEnabled) + ' · full-screen picture ' + onOff(config.DetailsBackdrop)],
                 ['panel', 'Wide panel', onOff(config.PanelEnabled) + ' · TV cards: ' + (config.TvCardSize || 'large')],
                 ['clips', '1. Make clips', onOff(config.ClipsEnabled) + '<span id="jrOvClips"></span>'],
-                ['previews', '2. Play clips', 'TV ' + onOff(config.PreviewsEnabled) + ' · web ' + onOff(config.PreviewWebEnabled) + ' · phone ' + onOff(config.PreviewPhoneEnabled) + ' · sound ' + onOff(config.PreviewSound)]
+                ['previews', '2. Play clips', 'TV ' + onOff(config.PreviewsEnabled) + ' · web ' + onOff(config.PreviewWebEnabled) + ' · phone ' + onOff(config.PreviewPhoneEnabled)]
             ];
             box.innerHTML = cards.map(function (c) {
                 return '<div class="jr-card" data-go="' + c[0] + '"><b>' + c[1] + '</b>' + c[2] + '</div>';
@@ -608,6 +660,7 @@
             var query = {
                 search: document.querySelector('#jrClipSearch').value.trim(),
                 status: document.querySelector('#jrClipFilter').value,
+                sort: document.querySelector('#jrClipSort').value,
                 start: jrListStart,
                 limit: jrListSize
             };
@@ -688,6 +741,18 @@
             jrListTimer = setTimeout(function () { jrClipList(0); }, 300);
         });
         document.querySelector('#jrClipFilter').addEventListener('change', function () { jrClipList(0); });
+        // The chosen order is remembered in this browser.
+        (function () {
+            var sortBox = document.querySelector('#jrClipSort');
+            try {
+                var saved = window.localStorage.getItem('jellyreel-clip-sort');
+                if (saved && sortBox.querySelector('option[value="' + saved + '"]')) { sortBox.value = saved; }
+            } catch (err) { }
+            sortBox.addEventListener('change', function () {
+                try { window.localStorage.setItem('jellyreel-clip-sort', sortBox.value); } catch (err) { }
+                jrClipList(0);
+            });
+        })();
         document.querySelector('#jrClipPrev').addEventListener('click', function () { jrClipList(jrListStart - jrListSize); });
         document.querySelector('#jrClipNext').addEventListener('click', function () { jrClipList(jrListStart + jrListSize); });
         // Stops and unloads the Clip list player. Called by "Close player", when another tab is

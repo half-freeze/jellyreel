@@ -234,3 +234,21 @@ html.jr-hide-card-titles .itemsContainer:not(.vertical-wrap):not(.vertical-list)
 .jr-panel--tv.jr-clip-playing .jr-panel__shade {
   opacity: 0.45;
 }
+
+/* Web: while a preview clip plays, the logo or name shrinks into the corner and the dark fade
+   gets lighter, so the clip can be seen (0.7.9: a big logo covered it). The details stay below. */
+.jr-panel--web .jr-panel__logo,
+.jr-panel--web .jr-panel__name {
+  transform-origin: left bottom;
+  transition: transform 0.4s ease-out, opacity 0.4s ease-out;
+}
+.jr-panel--web.jr-clip-playing .jr-panel__logo,
+.jr-panel--web.jr-clip-playing .jr-panel__name {
+  transform: scale(0.5);
+}
+.jr-panel--web .jr-panel__shade {
+  transition: opacity 0.4s ease-out;
+}
+.jr-panel--web.jr-clip-playing .jr-panel__shade {
+  opacity: 0.4;
+}

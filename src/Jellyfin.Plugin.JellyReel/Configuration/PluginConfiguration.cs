@@ -128,14 +128,29 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public bool PreviewPhoneEnabled { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether previews play with sound.</summary>
+    /// <summary>Gets or sets a value indicating whether previews play with sound on the TV (name kept from before 0.7.10).</summary>
     public bool PreviewSound { get; set; } = true;
 
-    /// <summary>Gets or sets a value indicating whether the focus panel plays the clip.</summary>
+    /// <summary>Gets or sets a value indicating whether the TV's wide panel plays the clip (name kept from before 0.7.10).</summary>
     public bool PreviewPanel { get; set; } = true;
 
-    /// <summary>Gets or sets a value indicating whether the home banner plays the clip.</summary>
+    /// <summary>Gets or sets a value indicating whether the TV's home banner plays the clip (name kept from before 0.7.10).</summary>
     public bool PreviewBanner { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether previews play with sound on the web.</summary>
+    public bool PreviewWebSound { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the web's wide panel plays the clip (mouse resting on a card).</summary>
+    public bool PreviewWebPanel { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the web's home banner plays the clip.</summary>
+    public bool PreviewWebBanner { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether previews play with sound on phones (where the phone allows it).</summary>
+    public bool PreviewPhoneSound { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether phones play the clip at the top of a title's page.</summary>
+    public bool PreviewPhoneDetails { get; set; } = true;
 
     /// <summary>Gets or sets how long focus must stay on a card before its clip plays, in milliseconds (counted from the focus).</summary>
     public int PreviewPanelDelayMs { get; set; } = 2500;

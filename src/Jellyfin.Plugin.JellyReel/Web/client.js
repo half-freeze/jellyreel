@@ -95,6 +95,19 @@
     });
   }
 
+  // Each device has its own "with sound / wide panel / home banner (phone: title page)" tick
+  // boxes since 0.7.10. The TV keeps the older setting names.
+  function deviceClip() {
+    var c = state.config || {};
+    if (state.device === 'web') {
+      return { sound: c.previewWebSound !== false, panel: c.previewWebPanel !== false, banner: c.previewWebBanner !== false };
+    }
+    if (state.device === 'phone') {
+      return { sound: c.previewPhoneSound !== false, panel: false, banner: false, details: c.previewPhoneDetails !== false };
+    }
+    return { sound: c.previewSound !== false, panel: c.previewPanel !== false, banner: c.previewBanner !== false };
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) { e.className = cls; }
@@ -250,7 +263,7 @@
     function enabled(owner) {
       var c = state.config;
       if (!c.clipsEnabled) { return false; }
-      if (state.device === 'phone') { return owner === 'details' && c.previewsPhone === true; }
+      if (state.device === 'phone') { return owner === 'details' && c.previewsPhone === true && c.previewPhoneDetails !== false; }
       if (owner === 'details') { return false; }
       if (state.device === 'tv') { return c.previewsEnabled !== false; }
       if (state.device === 'web') { return c.previewsWeb === true; } // off unless ticked
@@ -316,7 +329,7 @@
       v.className = 'jr-preview';
       v.setAttribute('playsinline', '');
       v.setAttribute('preload', 'auto');
-      v.muted = state.config.previewSound === false;
+      v.muted = !deviceClip().sound;
       v.addEventListener('playing', function () { v.classList.add('is-playing'); mark(v, true); });
       v.addEventListener('ended', function () {
         // Fade back to the picture, then free the video.
@@ -473,7 +486,7 @@
         box._jrTopWatch = true;
         box.addEventListener('focusin', function () { keepBannerTop(box); });
       }
-      if ((device === 'tv' || device === 'web') && state.config.previewBanner !== false) {
+      if ((device === 'tv' || device === 'web') && deviceClip().banner) {
         box._jrClip = { media: media, id: item.Id };
         watchVisible(box);
         watchFocus();
@@ -1591,6 +1604,15 @@
         if (landscape) { h = Math.min(h, Math.round(window.innerHeight * 0.8)); }
         left = Math.max(8, Math.min(landscape ? r.left - (w - r.width) / 2 : r.left, vw - w - 8));
         top = Math.max(8, Math.min(r.top - (h - r.height) / 2, window.innerHeight - h - 8));
+      } else if (r.height > r.width * 1.1 && Preview.enabled('panel') && deviceClip().panel) {
+        // Web with preview clips: a portrait poster opens into a wide panel, like on the TV,
+        // so the (landscape) clip is seen whole. (0.7.9: the tall poster panel showed only
+        // about a third of the clip.)
+        w = Math.min(Math.round(r.width * 2.3), Math.round(vw * 0.5));
+        w = Math.max(w, 320);
+        h = Math.round(w / 1.78);
+        left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8));
+        top = Math.max(8, Math.min(r.top + r.height / 2 - h / 2 - 60, window.innerHeight - h - 200));
       } else if (r.height > r.width * 1.1) {
         // Web, portrait poster: the same kind of enlarged panel as for landscape cards, but
         // with the portrait poster on top and the details below it.
@@ -1639,7 +1661,7 @@
         fillPanel(box, item, w, portrait);
         // TV: the preview clip starts about 2.5 s after focus landed on the card (counted from
         // the focus, so the panel's own wait is taken off), under the dark fade and the text.
-        if ((mode === 'tv' || mode === 'web') && state.config.previewPanel !== false) {
+        if ((mode === 'tv' || mode === 'web') && deviceClip().panel) {
           var total = parseInt(state.config.previewPanelDelayMs, 10);
           // Counted from when focus landed (TV) or the mouse came to rest (web).
           var waited = mode === 'tv' ? parseInt(state.config.panelFocusDelayMs, 10) : parseInt(state.config.panelHoverDelayMs, 10);
@@ -1869,7 +1891,7 @@
 
     // TV and web (phones keep Jellyfin's own header picture, which already works there).
     var detailBgOn = c.detailsBackdrop && device !== 'phone';
-    var phoneClipOn = device === 'phone' && c.clipsEnabled && c.previewsPhone === true;
+    var phoneClipOn = device === 'phone' && c.clipsEnabled && c.previewsPhone === true && c.previewPhoneDetails !== false;
     var detailsOn = c.episodesEnabled || c.hidePosterOnDetails || detailBgOn || phoneClipOn;
     setLink('jellyreel-details', detailsOn ? BASE + 'theme/details.css' + v : null);
     var leftOn = c.hidePosterOnDetails && device !== 'phone';

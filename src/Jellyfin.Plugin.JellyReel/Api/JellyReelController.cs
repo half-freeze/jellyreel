@@ -110,6 +110,11 @@ public class JellyReelController : ControllerBase
             previewSound = c?.PreviewSound ?? true,
             previewPanel = c?.PreviewPanel ?? true,
             previewBanner = c?.PreviewBanner ?? true,
+            previewWebSound = c?.PreviewWebSound ?? true,
+            previewWebPanel = c?.PreviewWebPanel ?? true,
+            previewWebBanner = c?.PreviewWebBanner ?? true,
+            previewPhoneSound = c?.PreviewPhoneSound ?? true,
+            previewPhoneDetails = c?.PreviewPhoneDetails ?? true,
             previewPanelDelayMs = c?.PreviewPanelDelayMs ?? 2500,
             previewBannerDelayMs = c?.PreviewBannerDelayMs ?? 3000
         });
@@ -194,15 +199,16 @@ public class JellyReelController : ControllerBase
     /// <param name="status">all, ok, failed, kept or skipped.</param>
     /// <param name="start">First row.</param>
     /// <param name="limit">Rows per page (max 200).</param>
+    /// <param name="sort">new (default), old, az, za, big, small or library.</param>
     /// <returns>The page.</returns>
     [HttpGet("Clips/List")]
     [Authorize(Policy = Policies.RequiresElevation)]
     [Produces(MediaTypeNames.Application.Json)]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public ActionResult ListClips([FromQuery] string? search, [FromQuery] string? status, [FromQuery] int start = 0, [FromQuery] int limit = 50)
+    public ActionResult ListClips([FromQuery] string? search, [FromQuery] string? status, [FromQuery] int start = 0, [FromQuery] int limit = 50, [FromQuery] string? sort = null)
     {
         Response.Headers.CacheControl = "no-cache";
-        return Ok(_clips.List(search, status, start, limit));
+        return Ok(_clips.List(search, status, start, limit, sort));
     }
 
     /// <summary>Deletes one title's clip.</summary>
