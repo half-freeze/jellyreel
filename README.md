@@ -238,7 +238,7 @@ JellyReel reaches every app that loads Jellyfin's screens from your server.
 
 ## Requirements and other plugins
 
-> **Stable release: 0.7.7** (10 December 2026) for **Jellyfin 12.4** with the official **Jellyfin app for LG webOS TVs**, plus the web client and the phone apps. Tested on a real LG TV. If a later Jellyfin or LG TV update breaks something, 0.7.7 is the version to go back to: **Dashboard → Plugins → JellyReel → Revision history → 0.7.7 → Install**, then restart Jellyfin.
+> **Stable release: 0.7.10** (16 December 2026) for **Jellyfin 12.4** with the official **Jellyfin app for LG webOS TVs**, plus the web client and the phone apps. Tested on a real LG TV, the web and a phone. If a later Jellyfin or LG TV update breaks something, 0.7.10 is the version to go back to: **Dashboard → Plugins → JellyReel → Revision history → 0.7.10 → Install**, then restart Jellyfin. (The previous stable release was 0.7.7.)
 
 JellyReel needs **only one other plugin**. Everything else below is optional or a note about plugins that overlap with it.
 
