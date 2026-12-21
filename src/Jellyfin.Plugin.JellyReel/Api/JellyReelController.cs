@@ -1,5 +1,6 @@
 using System.Net.Mime;
 using Jellyfin.Plugin.JellyReel.Clips;
+using Jellyfin.Plugin.JellyReel.Festive;
 using MediaBrowser.Common.Api;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -17,14 +18,33 @@ namespace Jellyfin.Plugin.JellyReel.Api;
 public class JellyReelController : ControllerBase
 {
     private readonly ClipMaker _clips;
+    private readonly FestiveService _festive;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="JellyReelController"/> class.
     /// </summary>
     /// <param name="clips">The clip maker.</param>
-    public JellyReelController(ClipMaker clips)
+    /// <param name="festive">The festive row.</param>
+    public JellyReelController(ClipMaker clips, FestiveService festive)
     {
         _clips = clips;
+        _festive = festive;
+    }
+
+    /// <summary>
+    /// Gets the festival that is on now and the ids of the titles that fit it (best first).
+    /// Ids only: the apps ask Jellyfin for the titles as the signed-in person, so each person
+    /// only sees titles their own account may see.
+    /// </summary>
+    /// <returns>{ id, name, itemIds } — id is null when no festival is on.</returns>
+    [HttpGet("Festive")]
+    [Authorize]
+    [Produces(MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult GetFestive()
+    {
+        var r = _festive.Get();
+        return Ok(new { id = r.Id, name = r.Name, itemIds = r.ItemIds });
     }
 
     // Only these files can be served; nothing is read from a name the request supplies.
@@ -84,6 +104,13 @@ public class JellyReelController : ControllerBase
             bannerLibraryIds = c?.BannerLibraryIds ?? string.Empty,
             bannerUnwatchedOnly = c?.BannerUnwatchedOnly ?? false,
             bannerRotateSeconds = c?.BannerRotateSeconds ?? 0,
+            bannerSlides = Math.Clamp(c?.BannerSlides ?? 5, 5, 10),
+            festiveEnabled = c?.FestiveEnabled ?? false,
+            festiveCount = Math.Clamp(c?.FestiveCount ?? 5, 5, 10),
+            festivePosition = c?.FestivePosition ?? "top",
+            titleLayoutTv = c?.TitleLayoutTv ?? true,
+            qualityBadges = c?.QualityBadges ?? true,
+            previewPhoneBanner = c?.PreviewPhoneBanner ?? true,
             genresEnabled = c?.GenresEnabled ?? false,
             genreCount = c?.GenreCount ?? 6,
             genreImages = c?.GenreImages ?? true,

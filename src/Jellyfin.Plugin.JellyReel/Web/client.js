@@ -103,7 +103,7 @@
       return { sound: c.previewWebSound !== false, panel: c.previewWebPanel !== false, banner: c.previewWebBanner !== false };
     }
     if (state.device === 'phone') {
-      return { sound: c.previewPhoneSound !== false, panel: false, banner: false, details: c.previewPhoneDetails !== false };
+      return { sound: c.previewPhoneSound !== false, panel: false, banner: c.previewPhoneBanner !== false, details: c.previewPhoneDetails !== false };
     }
     return { sound: c.previewSound !== false, panel: c.previewPanel !== false, banner: c.previewBanner !== false };
   }
@@ -113,6 +113,26 @@
     if (cls) { e.className = cls; }
     if (text != null) { e.textContent = text; }
     return e;
+  }
+
+  // JellyReel's blocks above Jellyfin's Home rows always come in this order, whichever loads
+  // first: banner, festive row (top), genre boxes, collection boxes (top), festive row (under
+  // the boxes). Then Jellyfin's rows.
+  var ABOVE_ROWS = ['jr-banner', 'jr-festive--top', 'jr-genres', 'jr-collections', 'jr-festive--boxes'];
+  function aboveRank(node) {
+    for (var i = 0; i < ABOVE_ROWS.length; i++) {
+      if (node.classList && node.classList.contains(ABOVE_ROWS[i])) { return i; }
+    }
+    return -1;
+  }
+  function placeAboveRows(page, node, container) {
+    var mine = aboveRank(node);
+    var kids = page.children;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i] === container) { break; }
+      if (kids[i] !== node && aboveRank(kids[i]) > mine) { page.insertBefore(node, kids[i]); return; }
+    }
+    page.insertBefore(node, container);
   }
 
   function removeAll(selector) {
@@ -263,7 +283,13 @@
     function enabled(owner) {
       var c = state.config;
       if (!c.clipsEnabled) { return false; }
-      if (state.device === 'phone') { return owner === 'details' && c.previewsPhone === true && c.previewPhoneDetails !== false; }
+      // Phones: only the title page and (0.8.0) the home banner. Never a card.
+      if (state.device === 'phone') {
+        if (c.previewsPhone !== true) { return false; }
+        if (owner === 'details') { return c.previewPhoneDetails !== false; }
+        if (owner === 'banner') { return c.previewPhoneBanner !== false; }
+        return false;
+      }
       if (owner === 'details') { return false; }
       if (state.device === 'tv') { return c.previewsEnabled !== false; }
       if (state.device === 'web') { return c.previewsWeb === true; } // off unless ticked
@@ -301,7 +327,7 @@
     // While a clip plays, the panel or banner it sits in gets "jr-clip-playing", so the title,
     // logo and synopsis shrink out of the way and the clip can be seen (0.7.4: the logo covered it).
     function mark(v, on) {
-      var box = v && v.parentNode && v.parentNode.closest ? v.parentNode.closest('.jr-panel, .jr-banner') : null;
+      var box = v && v.parentNode && v.parentNode.closest ? v.parentNode.closest('.jr-panel, .jr-banner, .jr-festive__card') : null;
       if (box) {
         box.classList.toggle('jr-clip-playing', on);
         if (box.classList.contains('jr-banner')) { keepBannerTop(box); }
@@ -324,24 +350,45 @@
       if (cur.button && cur.button.parentNode) { cur.button.parentNode.removeChild(cur.button); }
     }
 
+    // Phones: sound on/off chosen with the speaker button is kept until the app is closed.
+    var phoneSound = null;
+
+    function finished(token) {
+      var hooks = token.hooks;
+      if (hooks && hooks.onEnd && !token.ended) {
+        token.ended = true;
+        try { hooks.onEnd(); } catch (e) { log('clip end', e); }
+      }
+    }
+
     function start(token, holder, id, before) {
       var v = document.createElement('video');
+      var phone = state.device === 'phone';
       v.className = 'jr-preview';
       v.setAttribute('playsinline', '');
       v.setAttribute('preload', 'auto');
-      v.muted = !deviceClip().sound;
-      v.addEventListener('playing', function () { v.classList.add('is-playing'); mark(v, true); });
+      // Phone home banner: always starts muted (0.8.0); the speaker button turns sound on.
+      if (phone && token.owner === 'banner') {
+        v.muted = phoneSound !== true;
+      } else {
+        v.muted = phone && phoneSound !== null ? !phoneSound : !deviceClip().sound;
+      }
+      v.addEventListener('playing', function () {
+        v.classList.add('is-playing');
+        mark(v, true);
+        if (token.hooks && token.hooks.onPlay) { token.hooks.onPlay(); }
+      });
       v.addEventListener('ended', function () {
         // Fade back to the picture, then free the video.
         v.classList.remove('is-playing');
         mark(v, false);
-        setTimeout(function () { if (current === token) { stop(); } }, 500);
+        setTimeout(function () { if (current === token) { stop(); } finished(token); }, 500);
       });
-      v.addEventListener('error', function () { if (current === token) { stop(); } });
+      v.addEventListener('error', function () { if (current === token) { stop(); } finished(token); });
       v.src = clipUrl(id);
       token.video = v;
       // Phones: a small sound button on the picture (phones usually start clips silently).
-      if (token.owner === 'details') {
+      if (phone) {
         var b = el('button', 'jr-clip-sound');
         b.type = 'button';
         b.setAttribute('aria-label', 'Sound on or off');
@@ -350,6 +397,7 @@
           e.preventDefault();
           e.stopPropagation();
           v.muted = !v.muted;
+          phoneSound = !v.muted;
           paint();
         });
         v.addEventListener('volumechange', paint);
@@ -367,9 +415,10 @@
           if (!v.muted) {
             v.muted = true;
             var again = v.play();
-            if (again && again.catch) { again.catch(function () { if (current === token) { stop(); } }); }
+            if (again && again.catch) { again.catch(function () { if (current === token) { stop(); } finished(token); }); }
           } else {
             stop();
+            finished(token);
           }
         });
       }
@@ -378,10 +427,12 @@
     // Plays the clip of item `id` inside `holder` after `delay` ms, unless something else
     // happens first. `owner` is "panel" or "banner"; `before` is the element the video goes
     // under (the dark fade), so the text stays on top.
-    function schedule(owner, holder, id, delay, beforeSelector) {
+    // `hooks` (optional): { onPlay, onEnd } — the home banner uses them to move to the next
+    // slide when its clip ends.
+    function schedule(owner, holder, id, delay, beforeSelector, hooks) {
       stop();
       if (!enabled(owner) || !holder || !id) { return; }
-      var token = { owner: owner, timer: null, video: null };
+      var token = { owner: owner, timer: null, video: null, hooks: hooks || null };
       current = token;
       check(id); // ask early, during the wait
       token.timer = setTimeout(function () {
@@ -416,6 +467,8 @@
     var running = false;
     var visit = 0;
     var rotateTimer = null;
+    // 0.8.0 slides: { box, items, index, device, timer }
+    var show = null;
 
     function homeContainer() {
       var page = visiblePage();
@@ -424,6 +477,9 @@
 
     function fill(box, item, device) {
       Preview.stop('banner');
+      // Moving to the next slide keeps focus on the same kind of button (TV).
+      var had = document.activeElement && box.contains(document.activeElement)
+        ? (document.activeElement.getAttribute('data-jr-role') || 'play') : null;
       box.innerHTML = '';
       box.classList.remove('jr-banner--loading');
 
@@ -460,6 +516,7 @@
       var buttons = el('div', 'jr-banner__buttons');
       var playBtn = el('button', 'jr-btn jr-btn--play', '\u25B6\uFE0E Play');
       playBtn.type = 'button';
+      playBtn.setAttribute('data-jr-role', 'play');
       playBtn.addEventListener('click', function () { play(item); });
       buttons.appendChild(playBtn);
 
@@ -472,13 +529,22 @@
         second.addEventListener('click', function () { openDetails(item); });
       }
       second.type = 'button';
+      second.setAttribute('data-jr-role', 'second');
       buttons.appendChild(second);
       info.appendChild(buttons);
       box.appendChild(info);
+      addNav(box, device);
+      if (had) {
+        var back = box.querySelector('[data-jr-role="' + had + '"]') || playBtn;
+        try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); }
+      }
 
       // Tapping the picture on a phone opens the title, like Netflix.
       if (device === 'phone') {
-        media.addEventListener('click', function () { openDetails(item); });
+        media.addEventListener('click', function () {
+          if (box._jrSwiped && Date.now() - box._jrSwiped < 600) { return; }
+          openDetails(item);
+        });
       }
 
       // TV: the title's preview clip starts after a few seconds, under the dark fade.
@@ -486,13 +552,106 @@
         box._jrTopWatch = true;
         box.addEventListener('focusin', function () { keepBannerTop(box); });
       }
-      if ((device === 'tv' || device === 'web') && deviceClip().banner) {
-        box._jrClip = { media: media, id: item.Id };
+      box._jrClip = deviceClip().banner && Preview.enabled('banner') ? { media: media, id: item.Id } : null;
+      if (box._jrClip) {
         watchVisible(box);
         watchFocus();
         if (bannerVisible(box) && focusAllowsClip(box)) { scheduleClip(box); }
       }
+      if (box._jrSwipe !== true && device === 'phone') { watchSwipe(box); }
+      timeSlide();
     }
+
+    // ---- 0.8.0: slides ---------------------------------------------------------------------
+    // Each slide plays its own clip and moves on when the clip ends. A title without a clip
+    // (or with clips switched off) stays for "seconds per slide" (default 10). The banner does
+    // not move on while it is off screen or while focus is down in the rows (TV).
+    function slideSeconds() {
+      var secs = parseInt(state.config.bannerRotateSeconds, 10);
+      return secs >= 5 ? Math.min(secs, 600) : 10;
+    }
+
+    function timeSlide() {
+      if (!show) { return; }
+      if (show.timer) { clearTimeout(show.timer); }
+      show.timer = null;
+      if (show.items.length < 2) { return; }
+      var wait = slideSeconds() * 1000;
+      // A clip may still start: give it its start delay on top before giving up on it.
+      if (show.box._jrClip) {
+        var d = parseInt(state.config.previewBannerDelayMs, 10);
+        wait += (d >= 500 ? d : 3000) + 1500;
+      }
+      var mine = show;
+      mine.timer = setTimeout(function () {
+        mine.timer = null;
+        if (show !== mine || !document.body.contains(mine.box)) { return; }
+        if (Preview.playing('banner')) { return; } // the clip's end moves it on
+        if (!bannerVisible(mine.box) || !focusAllowsClip(mine.box)) { timeSlide(); return; }
+        go(1);
+      }, wait);
+    }
+
+    function go(step, to) {
+      if (!show || show.items.length < 2) { return; }
+      var n = show.items.length;
+      show.index = typeof to === 'number' ? to : (show.index + step + n) % n;
+      fill(show.box, show.items[show.index], show.device);
+    }
+
+    function addNav(box, device) {
+      if (!show || show.items.length < 2) { return; }
+      var dots = el('div', 'jr-banner__dots');
+      show.items.forEach(function (it, i) {
+        var d = el('button', 'jr-banner__dot' + (i === show.index ? ' is-on' : ''));
+        d.type = 'button';
+        d.setAttribute('aria-label', 'Slide ' + (i + 1) + ': ' + (it.Name || ''));
+        if (device === 'tv') {
+          d.tabIndex = -1; // TV: the dots only show where you are; the > button moves on
+        } else {
+          d.addEventListener('click', function (e) { e.stopPropagation(); go(0, i); });
+        }
+        dots.appendChild(d);
+      });
+      box.appendChild(dots);
+      if (device === 'tv') {
+        var next = el('button', 'jr-banner__next', '\u203A');
+        next.type = 'button';
+        next.setAttribute('data-jr-role', 'next');
+        next.setAttribute('aria-label', 'Next title');
+        next.addEventListener('click', function () { go(1); });
+        box.appendChild(next);
+      } else if (device === 'web') {
+        [['prev', '\u2039', -1, 'Previous title'], ['next', '\u203A', 1, 'Next title']].forEach(function (a) {
+          var b = el('button', 'jr-banner__arrow jr-banner__arrow--' + a[0], a[1]);
+          b.type = 'button';
+          b.setAttribute('aria-label', a[3]);
+          b.addEventListener('click', function (e) { e.stopPropagation(); go(a[2]); });
+          box.appendChild(b);
+        });
+      }
+    }
+
+    // Phones: swipe left or right on the banner.
+    function watchSwipe(box) {
+      box._jrSwipe = true;
+      var x0 = null, y0 = 0;
+      box.addEventListener('touchstart', function (e) {
+        var t = e.touches && e.touches[0];
+        if (t) { x0 = t.clientX; y0 = t.clientY; }
+      }, { passive: true });
+      box.addEventListener('touchend', function (e) {
+        var t = e.changedTouches && e.changedTouches[0];
+        if (x0 === null || !t) { return; }
+        var dx = t.clientX - x0, dy = t.clientY - y0;
+        x0 = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          box._jrSwiped = Date.now();
+          go(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    }
+
 
     // The banner's clip belongs to the banner: it plays while focus is on the banner (or on the
     // menu bar above it) and stops as soon as focus moves down to the genre boxes or a row,
@@ -525,7 +684,13 @@
       var c = box._jrClip;
       if (!c || !document.body.contains(c.media)) { return; }
       var wait = parseInt(state.config.previewBannerDelayMs, 10);
-      Preview.schedule('banner', c.media, c.id, wait >= 500 ? wait : 3000, null);
+      Preview.schedule('banner', c.media, c.id, wait >= 500 ? wait : 3000, null, {
+        onPlay: function () { if (show && show.timer) { clearTimeout(show.timer); show.timer = null; } },
+        onEnd: function () {
+          if (!show || show.box !== box || !document.body.contains(box)) { return; }
+          if (bannerVisible(box) && focusAllowsClip(box)) { go(1); } else { timeSlide(); }
+        }
+      });
     }
 
     // The banner's clip only plays while the banner is on screen. Scrolling down to the rows
@@ -559,7 +724,7 @@
         IncludeItemTypes: 'Movie,Series',
         Recursive: true,
         SortBy: 'Random',
-        Limit: 15,
+        Limit: 24,
         ImageTypes: 'Backdrop',
         Fields: 'Overview,Genres,ProductionYear,EndDate,Status,OfficialRating,RunTimeTicks,ChildCount',
         EnableUserData: true,
@@ -584,37 +749,35 @@
       var old = page.querySelector(':scope > .jr-banner');
       if (old) { old.parentNode.removeChild(old); }
       if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+      endShow();
 
       var device = state.device;
       var box = el('div', 'jr-banner jr-banner--' + device + ' jr-banner--loading');
       // Space is reserved straight away so the rows below don't jump when the picture arrives.
       // The banner always sits above the genre boxes.
-      var boxRow = page.querySelector(':scope > .jr-genres, :scope > .jr-collections');
-      page.insertBefore(box, boxRow || container);
+      placeAboveRows(page, box, container);
 
       a.getItems(a.getCurrentUserId(), query()).then(function (res) {
         if (myVisit !== visit || !document.body.contains(box)) { return; }
         var items = order((res && res.Items) || []);
         if (!items.length) { box.parentNode.removeChild(box); log('banner: no titles found'); return; }
-        var index = 0;
-        fill(box, items[0], device);
-        var secs = parseInt(state.config.bannerRotateSeconds, 10);
-        if (secs >= 5 && items.length > 1) {
-          rotateTimer = setInterval(function () {
-            if (!document.body.contains(box)) { clearInterval(rotateTimer); rotateTimer = null; return; }
-            // Don't swap the title while a banner button has focus or its clip is playing.
-            if (box.contains(document.activeElement) || Preview.playing('banner')) { return; }
-            index = (index + 1) % items.length;
-            fill(box, items[index], device);
-          }, secs * 1000);
-        }
+        var count = parseInt(state.config.bannerSlides, 10);
+        count = isNaN(count) ? 5 : Math.max(5, Math.min(10, count));
+        show = { box: box, items: items.slice(0, count), index: 0, device: device, timer: null };
+        fill(box, show.items[0], device);
       }, function (err) {
         log('banner: could not load titles', err);
         if (box.parentNode) { box.parentNode.removeChild(box); }
       });
     }
 
+    function endShow() {
+      if (show && show.timer) { clearTimeout(show.timer); }
+      show = null;
+    }
+
     function onView() {
+      if (!onHome()) { endShow(); }
       if (!running || !onHome()) { return; }
       var myVisit = ++visit;
       waitFor(homeContainer, 8000, function (container) {
@@ -636,6 +799,7 @@
         running = false;
         visit++;
         if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+        endShow();
         Preview.stop('banner');
         removeAll('.jr-banner');
       }
@@ -769,8 +933,7 @@
         section.appendChild(row);
         // Below the banner, above the collection row when that is fixed at the top,
         // otherwise directly above Jellyfin's rows. Never in the same row as collections.
-        var fixedCollections = page.querySelector(':scope > .jr-collections');
-        page.insertBefore(section, fixedCollections || container);
+        placeAboveRows(page, section, container);
         if (state.config.genreImages !== false) { loadPictures(boxes, myVisit); }
       }, function (err) {
         log('genres: could not load', err);
@@ -905,7 +1068,7 @@
       var page = container.parentNode;
       if (state.config.collectionPosition === 'top') {
         // Fixed: under the genre boxes, above Jellyfin's rows.
-        page.insertBefore(section, container);
+        placeAboveRows(page, section, container);
         return;
       }
       var list = rows(container);
@@ -1052,6 +1215,158 @@
     };
   })();
 
+  // ---- 0.8.0: festive row -------------------------------------------------------------------
+  // Big cards (about 2.5 on screen) for the festival that is on (Christmas, Chinese New Year,
+  // Hari Raya, Deepavali, ...). The server knows the dates and which titles fit; the titles are
+  // then asked for as the signed-in person, so each person only sees what their account may
+  // see. Shown only with at least 3 titles. "Hide this row" hides it on this device until the
+  // next festival. TV: the clip plays on the card that has focus; web: when the mouse rests on
+  // a card (both follow the "In the wide panel" clip tick box). Phones: picture only.
+  var Festive = (function () {
+    var running = false;
+    var visit = 0;
+
+    function hideKey() { return 'jellyreel-festive-hidden-' + state.device; }
+    function hiddenFor(id) {
+      try { return window.localStorage.getItem(hideKey()) === id + ':' + new Date().getFullYear(); } catch (e) { return false; }
+    }
+    function hide(id) {
+      try { window.localStorage.setItem(hideKey(), id + ':' + new Date().getFullYear()); } catch (e) { }
+    }
+
+    function clipsOn() {
+      return state.device !== 'phone' && deviceClip().panel && Preview.enabled('festive');
+    }
+
+    function card(item, device) {
+      var b = el('button', 'jr-festive__card');
+      b.type = 'button';
+      b.setAttribute('data-id', item.Id);
+      var media = el('div', 'jr-festive__media');
+      var src = imageUrl(item, 'Backdrop', device === 'phone' ? 720 : 960) || imageUrl(item, 'Thumb', 960) || imageUrl(item, 'Primary', 720);
+      if (src) {
+        var img = el('img', 'jr-festive__img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.loading = 'lazy';
+        img.onload = function () { img.classList.add('is-loaded'); };
+        img.src = src;
+        media.appendChild(img);
+      }
+      b.appendChild(media);
+      b.appendChild(el('div', 'jr-festive__shade'));
+      var info = el('div', 'jr-festive__info');
+      var logo = imageUrl(item, 'Logo', 500);
+      if (logo) {
+        var l = el('img', 'jr-festive__logo');
+        l.alt = item.Name || '';
+        l.src = logo;
+        info.appendChild(l);
+      } else {
+        info.appendChild(el('div', 'jr-festive__name', item.Name || ''));
+      }
+      info.appendChild(el('div', 'jr-festive__meta', metaLine(item)));
+      b.appendChild(info);
+      b.addEventListener('click', function () { openDetails(item); });
+
+      if (clipsOn()) {
+        var wait = function () {
+          var d = parseInt(state.config.previewPanelDelayMs, 10);
+          return d >= 500 ? d : 2500;
+        };
+        var go = function () { Preview.schedule('festive', media, item.Id, wait(), null); };
+        if (device === 'tv') {
+          b.addEventListener('focus', go);
+          b.addEventListener('blur', function () { Preview.stop('festive'); });
+        } else {
+          b.addEventListener('mouseenter', go);
+          b.addEventListener('mouseleave', function () { Preview.stop('festive'); });
+        }
+      }
+      return b;
+    }
+
+    function render(container, myVisit) {
+      var a = api();
+      if (!a || !a.getJSON) { return; }
+      removeAll('.jr-festive');
+      a.getJSON(a.getUrl('JellyReel/Festive')).then(function (f) {
+        if (myVisit !== visit || !running || !f || !f.id || !f.itemIds || !f.itemIds.length) { return; }
+        if (hiddenFor(f.id)) { log('festive: hidden on this device'); return; }
+        var count = parseInt(state.config.festiveCount, 10);
+        count = isNaN(count) ? 5 : Math.max(5, Math.min(10, count));
+        var ids = f.itemIds.slice(0, 40);
+        return a.getItems(a.getCurrentUserId(), {
+          Ids: ids.join(','),
+          Fields: 'Overview,Genres,ProductionYear,EndDate,Status,OfficialRating,RunTimeTicks,ChildCount',
+          EnableUserData: true,
+          EnableTotalRecordCount: false
+        }).then(function (res) {
+          if (myVisit !== visit || !running || !document.body.contains(container)) { return; }
+          // Keep the server's best-first order (Jellyfin returns them in its own order).
+          var byId = {};
+          ((res && res.Items) || []).forEach(function (i) { if (i && i.Id) { byId[String(i.Id).replace(/-/g, '').toLowerCase()] = i; } });
+          var items = [];
+          ids.forEach(function (id) {
+            var it = byId[String(id).replace(/-/g, '').toLowerCase()];
+            if (it && items.length < count) { items.push(it); }
+          });
+          if (items.length < 3) { log('festive: only ' + items.length + ' titles for this person'); return; }
+          var device = state.device;
+          var top = state.config.festivePosition !== 'boxes';
+          var section = el('div', 'jr-festive verticalSection jr-festive--' + device + ' ' + (top ? 'jr-festive--top' : 'jr-festive--boxes'));
+          section.setAttribute('data-festival', f.id);
+          var head = el('div', 'jr-festive__head padded-left padded-right');
+          head.appendChild(el('h2', 'sectionTitle sectionTitle-cards jr-festive__title', f.name || 'Festive picks'));
+          var hideBtn = el('button', 'jr-festive__hide', 'Hide this row');
+          hideBtn.type = 'button';
+          hideBtn.addEventListener('click', function () {
+            hide(f.id);
+            Preview.stop('festive');
+            if (section.parentNode) { section.parentNode.removeChild(section); }
+          });
+          head.appendChild(hideBtn);
+          section.appendChild(head);
+          var row = el('div', 'jr-festive__row padded-left padded-right');
+          items.forEach(function (i) { row.appendChild(card(i, device)); });
+          section.appendChild(row);
+          placeAboveRows(container.parentNode, section, container);
+        });
+      }).then(null, function (err) { log('festive: could not load', err); });
+    }
+
+    function homeContainer() {
+      var page = visiblePage();
+      return page ? page.querySelector('.homeSectionsContainer') : null;
+    }
+
+    function onView() {
+      if (!running || !onHome()) { return; }
+      var myVisit = ++visit;
+      waitFor(homeContainer, 8000, function (container) {
+        if (myVisit !== visit || !onHome() || !running) { return; }
+        render(container, myVisit);
+      });
+    }
+
+    onViewChange(function () { onView(); });
+
+    return {
+      start: function () {
+        if (running) { return; }
+        running = true;
+        onView();
+      },
+      stop: function () {
+        if (!running) { return; }
+        running = false;
+        visit++;
+        Preview.stop('festive');
+        removeAll('.jr-festive');
+      }
+    };
+  })();
+
   // ---- Title pages: full-screen picture behind the page (TV and web) ----------------
   // Netflix-style title page on the TV: the title's wide picture fills the screen on the right,
   // fading into the dark background on the left where the name, buttons and synopsis sit.
@@ -1168,7 +1483,7 @@
       var n = Math.min(all.length, 800);
       for (var i = 0; i < n; i++) {
         var node = all[i];
-        if (node.closest && node.closest('.itemsContainer, .emby-scroller, .jr-episodes, .card')) { continue; }
+        if (node.closest && node.closest('.itemsContainer, .emby-scroller, .jr-episodes, .card, .jr-ti')) { continue; }
         var cs = window.getComputedStyle(node);
         if (cs.position === 'fixed' || cs.position === 'absolute' || cs.display === 'none') { continue; }
         // A big left gap: the outermost element gets the normal page margin, anything inside
@@ -1191,7 +1506,7 @@
         // rows of cards (one that holds no cards) is kept to 46% of the screen width.
         var inCol = node.parentElement && node.parentElement.closest ? node.parentElement.closest('[data-jr-col]') : null;
         var r = inCol ? null : node.getBoundingClientRect();
-        if (r && r.height > 0 && r.width > vw * 0.55 && !node.querySelector('.card, .itemsContainer, .emby-scroller')) {
+        if (r && r.height > 0 && r.width > vw * 0.55 && !node.querySelector('.card, .itemsContainer, .emby-scroller, .jr-ti')) {
           node.style.setProperty('max-width', '46vw', 'important');
           node.style.setProperty('box-sizing', 'border-box', 'important');
           node.setAttribute('data-jr-col', '');
@@ -1281,6 +1596,264 @@
   // ---- Phase 3: series pages: episode list with a season picker ----------------------
   // Replaces Jellyfin's "Seasons" row (posters you click into) with the episodes of one season,
   // a row of season buttons above them, like Netflix. Choosing an episode plays it.
+  // ---- 0.8.0: neat title pages and quality badges ------------------------------------
+  // TV: Jellyfin's top block (name, details, buttons, synopsis, audio/subtitle box) is replaced
+  // by one tidy block at the bottom left, in the style of big streaming apps: logo, type and
+  // genres, synopsis, year and length with quality badges, a big Play button and round buttons.
+  // JellyReel's buttons press Jellyfin's own (hidden) buttons, so play, resume, favourites,
+  // trailers and the menu keep working exactly as before. The rows below stay Jellyfin's.
+  // Web and phones: only the quality badges are added, under Jellyfin's details line.
+  var TitleInfo = (function () {
+    var running = false;
+    var visit = 0;
+    var mode = { layout: false, badges: false };
+
+    // Quality badges from the file itself.
+    function badges(item) {
+      var src = item && item.MediaSources && item.MediaSources[0];
+      var streams = (src && src.MediaStreams) || item.MediaStreams || [];
+      var out = [];
+      var video = null, audio = [], subs = [];
+      for (var i = 0; i < streams.length; i++) {
+        var s = streams[i];
+        if (s.Type === 'Video' && !video) { video = s; }
+        else if (s.Type === 'Audio') { audio.push(s); }
+        else if (s.Type === 'Subtitle') { subs.push(s); }
+      }
+      if (video) {
+        var hgt = video.Height || 0, wid = video.Width || 0;
+        if (hgt >= 1600 || wid >= 3200) { out.push('4K'); }
+        else if (hgt >= 700 || wid >= 1200) { out.push('HD'); }
+        var rt = String(video.VideoRangeType || '');
+        if (/^DOVI/i.test(rt)) { out.push('Dolby Vision'); }
+        else if (/HDR10Plus/i.test(rt)) { out.push('HDR10+'); }
+        else if (/HDR|HLG/i.test(rt) || video.VideoRange === 'HDR') { out.push('HDR'); }
+      }
+      var atmos = false, ch = 0, ad = false;
+      for (var j = 0; j < audio.length; j++) {
+        var t = (audio[j].Profile || '') + ' ' + (audio[j].DisplayTitle || '') + ' ' + (audio[j].Title || '');
+        if (/atmos/i.test(t)) { atmos = true; }
+        if (/descri|\bAD\b/i.test(audio[j].Title || '')) { ad = true; }
+        ch = Math.max(ch, audio[j].Channels || 0);
+      }
+      if (atmos) { out.push('Dolby Atmos'); }
+      else if (ch >= 8) { out.push('7.1'); }
+      else if (ch >= 6) { out.push('5.1'); }
+      if (subs.length) {
+        out.push('CC');
+        for (var k = 0; k < subs.length; k++) {
+          var st = (subs[k].Title || '') + ' ' + (subs[k].DisplayTitle || '');
+          if (subs[k].IsHearingImpaired || /\bSDH\b/i.test(st)) { out.push('SDH'); break; }
+        }
+      }
+      if (ad) { out.push('AD'); }
+      return out;
+    }
+
+    function badgeRow(list) {
+      var row = el('span', 'jr-badges');
+      list.forEach(function (b) { row.appendChild(el('span', 'jr-badge', b)); });
+      return row;
+    }
+
+    // A series has no file of its own: its badges come from its first episode.
+    function mediaItem(item) {
+      if (item.Type !== 'Series' && item.Type !== 'Season') { return Promise.resolve(item); }
+      var a = api();
+      var parent = item.Type === 'Season' ? item.Id : item.Id;
+      return a.getItems(a.getCurrentUserId(), {
+        ParentId: parent, IncludeItemTypes: 'Episode', Recursive: true, Limit: 1,
+        SortBy: 'ParentIndexNumber,IndexNumber', Fields: 'MediaSources,MediaStreams', IsMissing: false
+      }).then(function (r) { return (r.Items && r.Items[0]) || item; }, function () { return item; });
+    }
+
+    function nativeButton(page, sel) {
+      var b = page.querySelector(sel);
+      return b && !b.classList.contains('hide') ? b : null;
+    }
+
+    // Small line icons drawn in place (no icon font needed).
+    var ICONS = {
+      play_arrow: 'M8 5v14l11-7z',
+      replay: 'M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z',
+      favorite: 'M12 21l-1.4-1.3C5.4 15 2 12 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.5-3.4 6.5-8.6 11.2z',
+      favorite_border: 'M16.5 3c-1.7 0-3.4.8-4.5 2.1C10.9 3.8 9.2 3 7.5 3 4.4 3 2 5.4 2 8.5c0 3.8 3.4 6.9 8.6 11.5L12 21l1.4-1.3C18.6 15.4 22 12.3 22 8.5 22 5.4 19.6 3 16.5 3zm-4.4 15.6l-.1.1-.1-.1C7.1 14.2 4 11.4 4 8.5 4 6.5 5.5 5 7.5 5c1.5 0 3 1 3.6 2.4h1.9C13.5 6 15 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.9-3.1 5.7-7.9 10.1z',
+      check: 'M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
+      theaters: 'M18 3v2h-2V3H8v2H6V3H4v18h2v-2h2v2h8v-2h2v2h2V3h-2zM8 17H6v-2h2v2zm0-4H6v-2h2v2zm0-4H6V7h2v2zm10 8h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V7h2v2z',
+      more_horiz: 'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'
+    };
+    function drawIcon(name) {
+      var ns = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('class', 'jr-ti__icon');
+      svg.setAttribute('aria-hidden', 'true');
+      var path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', ICONS[name] || '');
+      path.setAttribute('fill', 'currentColor');
+      svg.appendChild(path);
+      return svg;
+    }
+
+    function roundButton(cls, label, icon, target) {
+      var b = el('button', 'jr-ti__round ' + cls);
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      b.appendChild(drawIcon(icon));
+      b.setAttribute('data-icon', icon);
+      b.addEventListener('click', function (e) { e.preventDefault(); target.click(); });
+      return b;
+    }
+
+    function buildBlock(page, item, media) {
+      var box = el('div', 'jr-ti');
+      var left = el('div', 'jr-ti__main');
+      var logo = imageUrl(item, 'Logo', 900);
+      if (logo) {
+        var img = el('img', 'jr-ti__logo');
+        img.alt = item.Name || '';
+        img.src = logo;
+        left.appendChild(img);
+      } else {
+        left.appendChild(el('h1', 'jr-ti__name', item.Name || ''));
+      }
+      if (item.Type === 'Episode' && item.SeriesName) {
+        left.appendChild(el('div', 'jr-ti__episode', (item.ParentIndexNumber != null ? 'Season ' + item.ParentIndexNumber + ' · ' : '') + (item.IndexNumber != null ? item.IndexNumber + '. ' : '') + (item.Name || '')));
+      }
+      var kind = item.Type === 'Series' ? 'TV Show' : item.Type === 'Episode' ? 'Episode' : item.Type === 'Season' ? 'Season' : 'Movie';
+      var line = el('div', 'jr-ti__kind');
+      line.appendChild(document.createTextNode([kind].concat((item.Genres || []).slice(0, 2)).join(' · ')));
+      if (item.OfficialRating) { line.appendChild(el('span', 'jr-ti__rating', item.OfficialRating)); }
+      left.appendChild(line);
+      if (item.Overview) { left.appendChild(el('p', 'jr-ti__overview', item.Overview)); }
+      var facts = el('div', 'jr-ti__facts');
+      var bits = [];
+      if (item.Type === 'Episode' && item.PremiereDate) {
+        try { bits.push(new Date(item.PremiereDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })); } catch (e) { }
+      } else if (item.ProductionYear) {
+        bits.push(String(item.ProductionYear) + (item.Type === 'Series' && item.EndDate ? ' – ' + String(item.EndDate).slice(0, 4) : (item.Type === 'Series' && item.Status === 'Continuing' ? ' – Present' : '')));
+      }
+      if (item.Type === 'Series' && item.ChildCount) { bits.push(item.ChildCount + (item.ChildCount === 1 ? ' season' : ' seasons')); }
+      else if (item.RunTimeTicks) { bits.push(runtimeText(item.RunTimeTicks)); }
+      if (bits.length) { facts.appendChild(el('span', 'jr-ti__fact', bits.join(' · '))); }
+      if (mode.badges) { facts.appendChild(badgeRow(badges(media))); }
+      left.appendChild(facts);
+
+      var buttons = el('div', 'jr-ti__buttons focuscontainer-x');
+      var nPlay = nativeButton(page, '.btnPlay') || nativeButton(page, '.btnResume');
+      if (nPlay) {
+        var play = el('button', 'jr-ti__play');
+        play.type = 'button';
+        var label = (nPlay.getAttribute('title') || nPlay.textContent || '').trim();
+        play.appendChild(drawIcon('play_arrow'));
+        play.appendChild(el('span', 'jr-ti__play-label', label && label.length < 40 ? label : 'Play'));
+        play.addEventListener('click', function (e) { e.preventDefault(); nPlay.click(); });
+        buttons.appendChild(play);
+      }
+      var nReplay = nativeButton(page, '.btnReplay');
+      if (nReplay) { buttons.appendChild(roundButton('jr-ti__replay', 'Play from the beginning', 'replay', nReplay)); }
+      var nFav = nativeButton(page, '.btnUserRating, button[is="emby-ratingbutton"]');
+      if (nFav) {
+        var fav = roundButton('jr-ti__fav', 'Favourite', item.UserData && item.UserData.IsFavorite ? 'favorite' : 'favorite_border', nFav);
+        fav.addEventListener('click', function () {
+          setTimeout(function () {
+            var on = nFav.classList.contains('ratingbutton-withrating') || nFav.getAttribute('data-isfavorite') === 'true';
+            var old = fav.querySelector('.jr-ti__icon');
+            fav.replaceChild(drawIcon(on ? 'favorite' : 'favorite_border'), old);
+          }, 600);
+        });
+        buttons.appendChild(fav);
+      }
+      var nWatched = nativeButton(page, '.btnPlaystate, button[is="emby-playstatebutton"]');
+      if (nWatched) { buttons.appendChild(roundButton('jr-ti__watched', 'Mark as watched', 'check', nWatched)); }
+      var nTrailer = nativeButton(page, '.btnPlayTrailer');
+      if (nTrailer) { buttons.appendChild(roundButton('jr-ti__trailer', 'Trailer', 'theaters', nTrailer)); }
+      var nMore = nativeButton(page, '.btnMoreCommands');
+      if (nMore) { buttons.appendChild(roundButton('jr-ti__more', 'More', 'more_horiz', nMore)); }
+      left.appendChild(buttons);
+      box.appendChild(left);
+
+      var cast = (item.People || []).filter(function (x) { return x.Type === 'Actor'; }).slice(0, 3).map(function (x) { return x.Name; });
+      if (cast.length) {
+        var side = el('div', 'jr-ti__side');
+        side.appendChild(el('span', 'jr-ti__label', 'Starring '));
+        side.appendChild(document.createTextNode(cast.join(', ')));
+        box.appendChild(side);
+      }
+      return box;
+    }
+
+    function clear(page) {
+      var root = page || document;
+      Array.prototype.forEach.call(root.querySelectorAll('.jr-ti, .jr-badges--native'), function (n) { n.parentNode.removeChild(n); });
+      Array.prototype.forEach.call(root.querySelectorAll('.itemDetailPage.jr-ti-on'), function (n) { n.classList.remove('jr-ti-on'); });
+    }
+
+    function render(myVisit, id, tries) {
+      if (myVisit !== visit || detailsId() !== id) { return; }
+      var page = visiblePage();
+      // Wait until Jellyfin has drawn its own buttons (they carry the play/resume logic).
+      if (!page || (mode.layout && !nativeButton(page, '.btnPlay') && !nativeButton(page, '.btnResume') && tries < 12)) {
+        setTimeout(function () { render(myVisit, id, tries + 1); }, 250);
+        return;
+      }
+      getItem(id).then(function (item) {
+        return mediaItem(item).then(function (media) { return [item, media]; });
+      }).then(function (pair) {
+        if (myVisit !== visit || detailsId() !== id) { return; }
+        var item = pair[0], media = pair[1];
+        clear(page);
+        if (mode.layout) {
+          var host = page.querySelector('.detailPageWrapperContainer') || page.querySelector('.detailPagePrimaryContainer') || page;
+          var block = buildBlock(page, item, media);
+          host.insertBefore(block, host.firstChild);
+          page.classList.add('jr-ti-on');
+          // Jellyfin focuses its own (now hidden) Play button: move focus to ours.
+          var a = document.activeElement;
+          if (!a || a === document.body || !a.offsetParent || (page.contains(a) && a.closest('.detailRibbon, .mainDetailButtons'))) {
+            var first = block.querySelector('button');
+            if (first) { try { first.focus(); } catch (e) { } }
+          }
+        } else if (mode.badges) {
+          var list = badges(media);
+          if (!list.length) { return; }
+          var row = badgeRow(list);
+          row.classList.add('jr-badges--native');
+          var spot = page.querySelector('.itemMiscInfo-primary') || page.querySelector('.itemMiscInfo') || page.querySelector('.nameContainer');
+          if (spot && spot.parentNode) { spot.parentNode.insertBefore(row, spot.nextSibling); }
+        }
+      }).catch(function (e) { log('title page info failed', e); });
+    }
+
+    function onView() {
+      var myVisit = ++visit;
+      var id = detailsId();
+      if (!id) { clear(); return; }
+      setTimeout(function () { render(myVisit, id, 0); }, 150);
+    }
+
+    onViewChange(function () { if (running) { onView(); } });
+
+    return {
+      start: function (layout, showBadges) {
+        var changed = mode.layout !== layout || mode.badges !== showBadges;
+        mode = { layout: layout, badges: showBadges };
+        if (running && !changed) { return; }
+        running = true;
+        clear();
+        onView();
+      },
+      stop: function () {
+        if (!running) { return; }
+        running = false;
+        visit++;
+        clear();
+      },
+      badges: badges
+    };
+  })();
+
   var Episodes = (function () {
     var running = false;
     var visit = 0;
@@ -1856,8 +2429,10 @@
       Banner.stop();
       Genres.stop();
       Collections.stop();
+      Festive.stop();
       Episodes.stop();
       DetailBg.stop();
+      TitleInfo.stop();
       Panel.stop();
       Preview.stop();
       return;
@@ -1884,21 +2459,25 @@
       Banner.stop();
     }
 
-    // genres.css styles both box rows (genres and collections).
-    setLink('jellyreel-genres', (c.genresEnabled || c.collectionsEnabled) ? BASE + 'theme/genres.css' + v : null);
+    // genres.css styles both box rows (genres and collections) and the festive row.
+    setLink('jellyreel-genres', (c.genresEnabled || c.collectionsEnabled || c.festiveEnabled) ? BASE + 'theme/genres.css' + v : null);
     if (c.genresEnabled) { Genres.start(); } else { Genres.stop(); }
     if (c.collectionsEnabled) { Collections.start(); } else { Collections.stop(); }
+    if (c.festiveEnabled) { Festive.start(); } else { Festive.stop(); }
 
     // TV and web (phones keep Jellyfin's own header picture, which already works there).
     var detailBgOn = c.detailsBackdrop && device !== 'phone';
     var phoneClipOn = device === 'phone' && c.clipsEnabled && c.previewsPhone === true && c.previewPhoneDetails !== false;
-    var detailsOn = c.episodesEnabled || c.hidePosterOnDetails || detailBgOn || phoneClipOn;
+    var detailsOn = c.episodesEnabled || c.hidePosterOnDetails || detailBgOn || phoneClipOn || (device === 'tv' && c.titleLayoutTv !== false) || c.qualityBadges !== false;
     setLink('jellyreel-details', detailsOn ? BASE + 'theme/details.css' + v : null);
     var leftOn = c.hidePosterOnDetails && device !== 'phone';
     if (phoneClipOn) { PhoneClip.start(); } else { PhoneClip.stop(); }
     if (detailBgOn || leftOn) { DetailBg.start(detailBgOn); } else { DetailBg.stop(); }
     setClass('jr-hide-poster', c.hidePosterOnDetails && device !== 'phone');
     if (c.episodesEnabled) { Episodes.start(); } else { Episodes.stop(); }
+    var tiLayout = device === 'tv' && c.titleLayoutTv !== false;
+    var tiBadges = c.qualityBadges !== false;
+    if (tiLayout || tiBadges) { TitleInfo.start(tiLayout, tiBadges); } else { TitleInfo.stop(); }
 
     var panelOn = c.panelEnabled && device !== 'phone';
     setLink('jellyreel-panel', panelOn ? BASE + 'theme/panel.css' + v : null);

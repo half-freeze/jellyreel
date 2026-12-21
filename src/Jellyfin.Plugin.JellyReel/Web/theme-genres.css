@@ -111,3 +111,162 @@
 .homeSectionsContainer > .jr-collections {
   margin-top: 0.4em;
 }
+
+/* ---- 0.8.0: festive row -------------------------------------------------------------------
+   Big landscape cards, about two and a half on screen, with the title's logo and a short line
+   at the bottom. TV: the focused card grows a little and plays its clip; web: the same when
+   the mouse rests on it; phones: the picture only. */
+.jr-festive__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+}
+.jr-festive__title {
+  margin-bottom: 0.4em;
+}
+.jr-festive__hide {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  font: inherit;
+  font-size: 0.85em;
+  padding: 0.3em 0.6em;
+  border-radius: 999px;
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+}
+.jr-festive__hide:hover,
+.jr-festive__hide:focus {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+}
+.jr-festive__row {
+  display: flex;
+  gap: 1.2vw;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-top: 0.6vw;
+  padding-bottom: 1.2vw;
+  scroll-padding: 0 4vw;
+}
+.jr-festive__row::-webkit-scrollbar {
+  display: none;
+}
+.jr-festive__card {
+  position: relative;
+  flex: 0 0 37vw;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  background: #1a2036;
+  color: #ffffff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+.jr-festive__media,
+.jr-festive__shade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.jr-festive__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+.jr-festive__img.is-loaded {
+  opacity: 1;
+}
+.jr-festive__media .jr-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease-out;
+  pointer-events: none;
+}
+.jr-festive__media .jr-preview.is-playing {
+  opacity: 1;
+}
+.jr-festive__shade {
+  background: linear-gradient(0deg, rgba(8, 10, 20, 0.9) 0%, rgba(8, 10, 20, 0.35) 38%, rgba(8, 10, 20, 0) 62%);
+  transition: opacity 0.5s ease-out;
+}
+.jr-festive__info {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 6%;
+  transition: opacity 0.5s ease-out;
+}
+.jr-festive__logo {
+  display: block;
+  max-width: 55%;
+  max-height: 5.5vw;
+  object-fit: contain;
+  object-position: left bottom;
+  margin-bottom: 0.4em;
+}
+.jr-festive__name {
+  font-size: 1.6em;
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 0.25em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.jr-festive__meta {
+  font-size: 0.9em;
+  font-weight: 600;
+  color: #dfe2ee;
+}
+.jr-festive__card.jr-clip-playing .jr-festive__shade {
+  opacity: 0.4;
+}
+.jr-festive__card.jr-clip-playing .jr-festive__meta {
+  opacity: 0;
+}
+/* TV */
+.jr-festive--tv .jr-festive__card:focus {
+  transform: scale(1.04);
+  box-shadow: 0 0 0 4px #ffffff;
+}
+.jr-festive--tv .jr-festive__row {
+  padding-top: 1.2vw;
+  padding-bottom: 1.6vw;
+}
+/* Web */
+.jr-festive--web .jr-festive__card:hover,
+.jr-festive--web .jr-festive__card:focus-visible {
+  transform: scale(1.02);
+  box-shadow: 0 0 0 3px var(--jr-accent, #00a4dc);
+}
+/* Phones: one big card and a peek of the next */
+.jr-festive--phone .jr-festive__card {
+  flex-basis: 80vw;
+  border-radius: 10px;
+}
+.jr-festive--phone .jr-festive__row {
+  gap: 3vw;
+  scroll-snap-type: x mandatory;
+}
+.jr-festive--phone .jr-festive__card {
+  scroll-snap-align: start;
+}
+.jr-festive--phone .jr-festive__logo {
+  max-height: 14vw;
+}

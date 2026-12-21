@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.JellyReel.Configuration;
+using Jellyfin.Plugin.JellyReel.Festive;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
@@ -42,6 +43,7 @@ public sealed class ClipMaker : IDisposable
     private readonly IMediaEncoder _mediaEncoder;
     private readonly ITaskManager _taskManager;
     private readonly ILogger<ClipMaker> _logger;
+    private readonly FestiveService _festive;
     private readonly SemaphoreSlim _running = new(1, 1);
     private readonly object _gate = new();
 
@@ -61,8 +63,10 @@ public sealed class ClipMaker : IDisposable
     /// <param name="mediaEncoder">Jellyfin's ffmpeg.</param>
     /// <param name="taskManager">Jellyfin's scheduled tasks (to wait for Intro Skipper).</param>
     /// <param name="logger">The log.</param>
-    public ClipMaker(ILibraryManager libraryManager, IMediaEncoder mediaEncoder, ITaskManager taskManager, ILogger<ClipMaker> logger)
+    /// <param name="festive">The festive row (its titles get their clips first).</param>
+    public ClipMaker(ILibraryManager libraryManager, IMediaEncoder mediaEncoder, ITaskManager taskManager, ILogger<ClipMaker> logger, FestiveService festive)
     {
+        _festive = festive;
         _libraryManager = libraryManager;
         _mediaEncoder = mediaEncoder;
         _taskManager = taskManager;
@@ -249,12 +253,25 @@ public sealed class ClipMaker : IDisposable
             }
         }
 
-        // Titles in the priority folders first; within each group the most recently added first,
-        // so new downloads get their clip at the first clip-making time after they arrive.
+        // Titles of the festival that is on (festive row) first, then the priority folders; within
+        // each group the most recently added first, so new downloads get their clip at the first
+        // clip-making time after they arrive.
+        HashSet<Guid> festiveIds;
+        try
+        {
+            festiveIds = _festive.CurrentIds();
+        }
+        catch (Exception e)
+        {
+            _logger.LogDebug(e, "JellyReel: festive titles not available");
+            festiveIds = new HashSet<Guid>();
+        }
+
         var ordered = candidates
             .GroupBy(x => x.Title.Id)
             .Select(g => g.First())
-            .OrderBy(x => priorityPaths.Count > 0 && IsExcludedPath(x.Title.Path, priorityPaths) ? 0 : 1)
+            .OrderBy(x => festiveIds.Contains(x.Title.Id) ? 0 : 1)
+            .ThenBy(x => priorityPaths.Count > 0 && IsExcludedPath(x.Title.Path, priorityPaths) ? 0 : 1)
             .ThenByDescending(x => x.Title.DateCreated);
 
         foreach (var (title, libraryId) in ordered)

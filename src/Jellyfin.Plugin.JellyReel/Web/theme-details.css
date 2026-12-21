@@ -412,3 +412,184 @@ html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .nameContainer > * {
   padding: 0;
   cursor: pointer;
 }
+
+/* ---- 0.8.0: neat title page (TV) and quality badges -------------------------------------
+   TV: JellyReel's own block replaces Jellyfin's top block (which stays in the page, hidden,
+   because JellyReel's buttons press its buttons). Everything below (episodes, cast, more)
+   is still Jellyfin's. */
+.itemDetailPage.jr-ti-on .detailRibbon,
+.itemDetailPage.jr-ti-on .detailLogo,
+.itemDetailPage.jr-ti-on .detailImageContainer,
+.itemDetailPage.jr-ti-on .detailPagePrimaryContent .overview-container,
+.itemDetailPage.jr-ti-on .detailPagePrimaryContent .overview,
+.itemDetailPage.jr-ti-on .detailPagePrimaryContent .tagline,
+.itemDetailPage.jr-ti-on .detailPagePrimaryContent .trackSelections,
+.itemDetailPage.jr-ti-on .detailPagePrimaryContent .itemDetailsGroup,
+.itemDetailPage.jr-ti-on .detailPagePrimaryContent .itemMiscInfo,
+.itemDetailPage.jr-ti-on .detailPagePrimaryContent .mediaInfoContent,
+.itemDetailPage.jr-ti-on .detailPagePrimaryContent .itemExternalLinks {
+  display: none !important;
+}
+.jr-ti {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 3vw;
+  box-sizing: border-box;
+  min-height: 74vh;
+  padding: 0 4.5vw 4vh;
+  color: #fff;
+}
+.jr-ti__main {
+  max-width: 44vw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9vh;
+}
+.jr-ti__logo {
+  display: block;
+  max-width: 26vw;
+  max-height: 15vh;
+  object-fit: contain;
+  object-position: left bottom;
+  margin-bottom: 1vh;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.6));
+}
+.jr-ti__name {
+  margin: 0 0 0.6vh;
+  font-size: 3.2vw;
+  line-height: 1.1;
+  font-weight: 800;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.jr-ti__episode {
+  font-size: 1.25vw;
+  font-weight: 600;
+  opacity: 0.95;
+}
+.jr-ti__kind {
+  display: flex;
+  align-items: center;
+  gap: 0.6vw;
+  font-size: 1.15vw;
+  font-weight: 600;
+}
+.jr-ti__rating,
+.jr-badge {
+  display: inline-block;
+  padding: 0.05em 0.45em;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 0.3em;
+  font-size: 0.78em;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.jr-ti__overview {
+  margin: 0.4vh 0;
+  font-size: 1.05vw;
+  line-height: 1.45;
+  opacity: 0.88;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.jr-ti__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7vw;
+  font-size: 1vw;
+  opacity: 0.9;
+}
+.jr-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.45em;
+  align-items: center;
+}
+.jr-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.jr-ti__buttons {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  margin-top: 1.6vh;
+}
+.jr-ti__play,
+.jr-ti__round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  transition: transform 0.15s ease-out, background-color 0.15s ease-out;
+}
+.jr-ti__play {
+  gap: 0.5vw;
+  min-width: 13vw;
+  height: 4.6vw;
+  padding: 0 2.2vw;
+  border-radius: 2.3vw;
+  background: rgba(255, 255, 255, 0.92);
+  color: #111;
+  font-size: 1.35vw;
+  font-weight: 700;
+}
+.jr-ti__round {
+  width: 4vw;
+  height: 4vw;
+  border-radius: 50%;
+  background: rgba(30, 30, 40, 0.65);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.jr-ti__icon {
+  width: 1.9vw;
+  height: 1.9vw;
+  flex: none;
+}
+.jr-ti__play:focus,
+.jr-ti__round:focus,
+.jr-ti__play:hover,
+.jr-ti__round:hover {
+  outline: none;
+  transform: scale(1.08);
+}
+.jr-ti__round:focus,
+.jr-ti__round:hover {
+  background: #fff;
+  color: #111;
+}
+.jr-ti__play:focus,
+.jr-ti__play:hover {
+  background: #fff;
+  box-shadow: 0 0 0 0.25vw rgba(255, 255, 255, 0.35);
+}
+.jr-ti__side {
+  min-width: 16vw;
+  max-width: 26vw;
+  margin-bottom: 1vh;
+  font-size: 1.05vw;
+  line-height: 1.4;
+  text-align: right;
+}
+.jr-ti__label {
+  opacity: 0.65;
+}
+/* Web and phones: badges under Jellyfin's details line. */
+.jr-badges--native {
+  display: flex;
+  margin: 0.4em 0 0.6em;
+  font-size: 0.85em;
+}
+html[data-jellyreel="phone"] .jr-badges--native {
+  justify-content: center;
+}

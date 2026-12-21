@@ -52,6 +52,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how often the banner changes title, in seconds. 0 = one title per visit.</summary>
     public int BannerRotateSeconds { get; set; }
 
+    /// <summary>Gets or sets how many titles the home banner slides through (5 to 10).</summary>
+    public int BannerSlides { get; set; } = 5;
+
     // ---- Home genre boxes ----
 
     /// <summary>Gets or sets a value indicating whether Home shows a row of random genre boxes.</summary>
@@ -77,6 +80,29 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets where the collection row goes: "random" (a random place among Home's rows on each visit) or "top" (under the genre boxes).</summary>
     public string CollectionPosition { get; set; } = "random";
 
+    /// <summary>Gets or sets a value indicating whether the festive row (big cards for an upcoming festival) is shown.</summary>
+    public bool FestiveEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets how many big cards the festive row shows (5 to 10).</summary>
+    public int FestiveCount { get; set; } = 5;
+
+    /// <summary>Gets or sets the festivals that are switched on, comma-separated ids (see FestiveCalendar).</summary>
+    public string FestiveEvents { get; set; } = "newyear,cny,thaipusam,raya,rayahaji,deepavali,christmas";
+
+    /// <summary>
+    /// Gets or sets extra things that pick titles for each built-in festival, one line per festival:
+    /// "id: Family, Hallmark, snow" (genres, tags, studios or words, comma-separated).
+    /// </summary>
+    public string FestiveExtra { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets custom events, one per line: Name | from (yyyy-MM-dd or MM-dd) | to | words to match (comma-separated).
+    /// </summary>
+    public string FestiveCustom { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets where the festive row goes: "top" (right under the banner) or "boxes" (under the genre and collection boxes).</summary>
+    public string FestivePosition { get; set; } = "top";
+
     // ---- Title pages (phase 3) ----
 
     /// <summary>Gets or sets a value indicating whether series pages show the episode list with a season picker.</summary>
@@ -84,6 +110,12 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether the separate poster box is hidden on title pages (TV and web).</summary>
     public bool HidePosterOnDetails { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether TV title pages use JellyReel's neat block (logo, details, badges, buttons) instead of Jellyfin's top block.</summary>
+    public bool TitleLayoutTv { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether title pages show quality badges (4K, HDR, Dolby Vision, Atmos, 5.1, CC, SDH, AD) read from the file.</summary>
+    public bool QualityBadges { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether TV and web title pages show the title's picture full screen behind the page (Netflix style).</summary>
     public bool DetailsBackdrop { get; set; } = true;
@@ -151,6 +183,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether phones play the clip at the top of a title's page.</summary>
     public bool PreviewPhoneDetails { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether phones play the home banner's clip (muted at first, speaker button).</summary>
+    public bool PreviewPhoneBanner { get; set; } = true;
 
     /// <summary>Gets or sets how long focus must stay on a card before its clip plays, in milliseconds (counted from the focus).</summary>
     public int PreviewPanelDelayMs { get; set; } = 2500;

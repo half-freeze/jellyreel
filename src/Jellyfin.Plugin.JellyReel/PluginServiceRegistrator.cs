@@ -1,4 +1,5 @@
 using Jellyfin.Plugin.JellyReel.Clips;
+using Jellyfin.Plugin.JellyReel.Festive;
 using Jellyfin.Plugin.JellyReel.Services;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
@@ -15,6 +16,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddHostedService<FileTransformationRegistrar>();
+        serviceCollection.AddSingleton<FestiveService>();
         serviceCollection.AddSingleton<ClipMaker>();
         serviceCollection.AddHostedService<ClipCleanup>();
     }

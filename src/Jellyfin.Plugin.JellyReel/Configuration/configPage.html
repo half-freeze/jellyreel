@@ -39,7 +39,9 @@
                 #JellyReelConfigPage .checkboxContainer-withDescription .checkboxFieldDescription { padding-left: 2.4em; margin-top: 0.1em; }
                 #JellyReelConfigPage .jr-libpick { display: flex; align-items: center; gap: 0.7em; margin: 0.45em 0; cursor: pointer; }
                 #JellyReelConfigPage .jr-libpick input { width: 1.35em; height: 1.35em; margin: 0; accent-color: #00a4dc; cursor: pointer; flex: none; }
-                #JellyReelConfigPage .jr-subhead { margin: 1.6em 0 0.4em; padding-top: 1em; border-top: 1px solid rgba(255,255,255,0.1); font-size: 1.1em; font-weight: 600; }
+                #JellyReelConfigPage .jr-muted { opacity: 0.6; font-weight: normal; }
+                #JellyReelConfigPage .jr-festive-extra { margin: -0.4em 0 1.2em 2.4em; }
+        #JellyReelConfigPage .jr-subhead { margin: 1.6em 0 0.4em; padding-top: 1em; border-top: 1px solid rgba(255,255,255,0.1); font-size: 1.1em; font-weight: 600; }
                 #JellyReelConfigPage .jr-delete-choice { display: flex; align-items: center; gap: 0.6em; flex-wrap: wrap; padding: 0.6em 0.4em; background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.07); }
                 #JellyReelConfigPage .jr-badge { font-size: 0.75em; padding: 0.1em 0.5em; border-radius: 4px; background: rgba(255,255,255,0.12); }
                 #JellyReelConfigPage .jr-badge.failed { background: rgba(220,60,60,0.35); }
@@ -68,6 +70,7 @@
                     <button type="button" data-go="banner">Home banner</button>
                     <button type="button" data-go="genres">Genre boxes</button>
                     <button type="button" data-go="collections">Collection boxes</button>
+                    <button type="button" data-go="festive">Festive row</button>
                     <div class="jr-nav-group">Pages</div>
                     <button type="button" data-go="titles">Title pages</button>
                     <button type="button" data-go="panel">Wide panel &amp; TV cards</button>
@@ -162,9 +165,9 @@
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="BannerEnabled" />
-                            <span>Show a random title at the top of Home</span>
+                            <span>Show random titles at the top of Home, as slides</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">TV: large banner. Web: wide banner. Phone: poster card. Each person only sees titles their own account may see.</div>
+                        <div class="fieldDescription checkboxFieldDescription">TV: large banner. Web: wide banner. Phone: poster card. Each slide plays its own clip (when clips are on for that device) and moves to the next title when the clip ends. Dots show where you are. TV: press the round &gt; button on the right for the next title. Web: click the &lt; &gt; arrows or a dot. Phones: swipe left or right. Each person only sees titles their own account may see.</div>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -173,7 +176,18 @@
                         </label>
                     </div>
                     <div class="inputContainer">
-                        <input is="emby-input" type="number" id="BannerRotateSeconds" min="0" max="600" label="Change title every N seconds (0 = one title per visit)" />
+                        <select is="emby-select" id="BannerSlides" label="How many titles the banner slides through">
+                            <option value="5">5 (default)</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10 (most)</option>
+                        </select>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="BannerRotateSeconds" min="0" max="600" label="Seconds per slide when a title has no clip (0 = 10 seconds)" />
+                        <div class="fieldDescription">A title with a clip moves on when its clip ends. The banner waits while it is off screen, and on the TV while you are down in the rows.</div>
                     </div>
                     <div>
                         <p style="margin-bottom:0.2em;">Libraries the banner picks its random title from:</p>
@@ -228,6 +242,124 @@
                     </div>
                 </div>
 
+                <div class="verticalSection jr-tab" data-jr-tab="festive">
+                    <h3 class="sectionTitle">Festive row on Home</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="FestiveEnabled" />
+                            <span>Show a row of big cards for the festival that is coming</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Shows from 3 weeks before a festival until 3 days after it, with titles that fit it. It only appears when the person can see at least 3 such titles. Anyone can hide it on their own device with "Hide this row" (it comes back for the next festival). TV: the clip plays on the card that has focus. Web: when the mouse rests on a card. Both follow the "In the wide panel" clip tick box in 2. Play clips. Phones: picture only, tap to open the title.</div>
+                    </div>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="FestiveCount" label="How many big cards">
+                            <option value="5">5 (default)</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10 (most)</option>
+                        </select>
+                    </div>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="FestivePosition" label="Where the row goes">
+                            <option value="top">Right under the home banner</option>
+                            <option value="boxes">Under the genre and collection boxes</option>
+                        </select>
+                    </div>
+                    <h4 class="jr-subhead">Festivals</h4>
+                    <div class="fieldDescription" style="margin-bottom:0.8em;">Dates up to 2036 are built in. Islamic dates may move by a day when the moon is sighted, which does not matter for a 3-week row. When two festivals are close (Christmas and New Year), the nearer one is shown.</div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" class="jrFestival" value="christmas" />
+                            <span>Christmas <span class="jr-muted">(25 December)</span></span>
+                        </label>
+                    </div>
+                    <div class="inputContainer jr-festive-extra">
+                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="christmas" id="FestiveExtra_christmas" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Family, Hallmark, snow" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" class="jrFestival" value="newyear" />
+                            <span>New Year <span class="jr-muted">(1 January)</span></span>
+                        </label>
+                    </div>
+                    <div class="inputContainer jr-festive-extra">
+                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="newyear" id="FestiveExtra_newyear" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Party, fireworks" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" class="jrFestival" value="cny" />
+                            <span>Chinese New Year</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer jr-festive-extra">
+                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="cny" id="FestiveExtra_cny" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Family, kungfu, Jackie Chan" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" class="jrFestival" value="thaipusam" />
+                            <span>Thaipusam</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer jr-festive-extra">
+                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="thaipusam" id="FestiveExtra_thaipusam" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Tamil, India" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" class="jrFestival" value="raya" />
+                            <span>Ramadan and Hari Raya Aidilfitri</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer jr-festive-extra">
+                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="raya" id="FestiveExtra_raya" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Malay, Family, Islamic" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" class="jrFestival" value="rayahaji" />
+                            <span>Hari Raya Haji (Aidiladha)</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer jr-festive-extra">
+                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="rayahaji" id="FestiveExtra_rayahaji" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Malay, Islamic, Family" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" class="jrFestival" value="deepavali" />
+                            <span>Deepavali</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer jr-festive-extra">
+                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="deepavali" id="FestiveExtra_deepavali" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Tamil, Bollywood, India" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" class="jrFestival" value="halloween" />
+                            <span>Halloween <span class="jr-muted">(31 October; also uses the Horror genre)</span></span>
+                        </label>
+                    </div>
+                    <div class="inputContainer jr-festive-extra">
+                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="halloween" id="FestiveExtra_halloween" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Thriller, Zombie, ghost" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" class="jrFestival" value="valentine" />
+                            <span>Valentine's Day <span class="jr-muted">(14 February; also uses the Romance genre)</span></span>
+                        </label>
+                    </div>
+                    <div class="inputContainer jr-festive-extra">
+                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="valentine" id="FestiveExtra_valentine" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Romantic Comedy, love" />
+                    </div>
+                    <h4 class="jr-subhead">Which titles fit</h4>
+                    <div class="fieldDescription" style="margin-bottom:0.8em;">Titles are matched once a day by words in English, Malay and Chinese (for example "Christmas", "Hari Raya", "春节") in the name, genres, tags and synopsis. To put a title in a festival yourself, give it the tag <b>jellyreel-festive-</b> plus the festival's id: christmas, newyear, cny, thaipusam, raya, rayahaji, deepavali, halloween, valentine (for example <b>jellyreel-festive-raya</b>). Tagged titles come first. Titles of the coming festival also get their clips made first.</div>
+                    <div class="fieldDescription" style="margin-bottom:0.8em;"><b>Also pick titles with</b> (the box under each festival): add your own genres, tags, studios or words, comma-separated, for example <code>Family, Hallmark, snow</code> for Christmas. A title counts when one of them is its genre, tag or studio, or appears in its name or synopsis. Leave empty to use only JellyReel's own words.</div>
+                    <div class="inputContainer">
+                        <p style="margin:0 0 0.3em;">Your own events, one per line: Name | from | to | words</p>
+                        <textarea is="emby-textarea" id="FestiveCustom" rows="4" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.5em;font-family:monospace;" placeholder="Merdeka Day | 08-24 | 09-02 | merdeka, kemerdekaan"></textarea>
+                        <div class="fieldDescription">Dates as 2027-08-31, or 08-31 for every year. Words are optional, comma-separated, and work the same way: genres, tags, studios or words. Your events come before the built-in ones while they are on. Tag a title with jellyreel-festive- plus the name in small letters with dashes (Merdeka Day: jellyreel-festive-merdeka-day). Example: <code>Merdeka Day | 08-24 | 09-02 | merdeka, malaysia, kemerdekaan</code></div>
+                    </div>
+                </div>
+
                 <div class="verticalSection jr-tab" data-jr-tab="titles">
                     <h3 class="sectionTitle">Title pages</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
@@ -249,6 +381,20 @@
                             <span>Full-screen picture behind title pages (TV and web)</span>
                         </label>
                         <div class="fieldDescription checkboxFieldDescription">The title's picture fills the screen behind the name, buttons and synopsis, like Netflix. Collections without a picture use one from a title inside them.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="TitleLayoutTv" />
+                            <span>Neat title page on the TV</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">One tidy block at the bottom left: logo, type and genres, synopsis, year and length with quality badges, a big Play button and round buttons (play from the beginning, favourite, watched, trailer, more), with "Starring" on the right. The buttons use Jellyfin's own, so resume and menus work as before. Episodes, cast and the rows below stay Jellyfin's.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="QualityBadges" />
+                            <span>Quality badges (TV, web and phones)</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Small tags read from the file itself: 4K or HD, HDR / HDR10+ / Dolby Vision, Dolby Atmos / 7.1 / 5.1, CC (subtitles), SDH (subtitles for the deaf and hard of hearing) and AD (audio description). For a series they come from its first episode.</div>
                     </div>
                 </div>
 
@@ -423,7 +569,7 @@
                         </label>
                     </div>
                     <h4 class="jr-subhead">Phones</h4>
-                    <div class="fieldDescription" style="margin-bottom:1em;">Like Netflix on a phone: never on the home screen. When you open a movie or series, its clip plays in the picture at the top of the page. It stops when you scroll down or leave the page. Uses mobile data when not on Wi-Fi (a clip is about 4-6 MB).</div>
+                    <div class="fieldDescription" style="margin-bottom:1em;">Never on a card. A clip plays in the home banner and in the picture at the top of a title page. It starts without sound (tap the speaker button) and stops when you scroll down or leave the page. Uses mobile data when not on Wi-Fi (a clip is about 4-6 MB).</div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="PreviewPhoneEnabled" />
@@ -441,6 +587,12 @@
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="PreviewPhoneDetails" />
                             <span>On the title page (in the picture at the top)</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewPhoneBanner" />
+                            <span>In the home banner</span>
                         </label>
                     </div>
                     <h4 class="jr-subhead">For all devices</h4>
@@ -515,8 +667,8 @@
     <script type="text/javascript">
         var JellyReelConfig = {
             pluginUniqueId: '2ecff2c1-7195-4cf3-a1f9-234f2e5bc81b',
-            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'GenresEnabled', 'GenreImages', 'CollectionsEnabled', 'CollectionImages', 'EpisodesEnabled', 'HidePosterOnDetails', 'DetailsBackdrop', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv', 'ClipsEnabled', 'PreviewsEnabled', 'PreviewWebEnabled', 'PreviewPhoneEnabled', 'PreviewSound', 'PreviewWebSound', 'PreviewWebPanel', 'PreviewWebBanner', 'PreviewPhoneSound', 'PreviewPhoneDetails', 'PreviewPanel', 'PreviewBanner'],
-            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'GenreCount', 'CollectionCount', 'CollectionPosition', 'PanelRatio', 'TvCardSize', 'PanelFocusDelayMs', 'PanelHoverDelayMs', 'PreviewPanelDelayMs', 'PreviewBannerDelayMs', 'ClipFolder', 'ClipExcludedPaths', 'ClipPriorityPaths', 'ClipWaitForTasks', 'ClipAudioLanguage', 'ClipSeconds', 'ClipMaxStorageGb', 'ClipMinFreeGb']
+            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'GenresEnabled', 'GenreImages', 'CollectionsEnabled', 'CollectionImages', 'EpisodesEnabled', 'HidePosterOnDetails', 'DetailsBackdrop', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv', 'ClipsEnabled', 'PreviewsEnabled', 'PreviewWebEnabled', 'PreviewPhoneEnabled', 'PreviewSound', 'PreviewWebSound', 'PreviewWebPanel', 'PreviewWebBanner', 'PreviewPhoneSound', 'PreviewPhoneDetails', 'PreviewPanel', 'PreviewBanner', 'TitleLayoutTv', 'QualityBadges', 'PreviewPhoneBanner', 'FestiveEnabled'],
+            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'BannerSlides', 'FestiveCount', 'FestivePosition', 'FestiveCustom', 'GenreCount', 'CollectionCount', 'CollectionPosition', 'PanelRatio', 'TvCardSize', 'PanelFocusDelayMs', 'PanelHoverDelayMs', 'PreviewPanelDelayMs', 'PreviewBannerDelayMs', 'ClipFolder', 'ClipExcludedPaths', 'ClipPriorityPaths', 'ClipWaitForTasks', 'ClipAudioLanguage', 'ClipSeconds', 'ClipMaxStorageGb', 'ClipMinFreeGb']
         };
 
         // Lists movie and show libraries as tick boxes in a box; ticked ones are saved as a list of ids.
@@ -548,7 +700,7 @@
         }
 
         // ---- Tabs, search and overview ----
-        var jrTabNames = { overview: 'Overview', general: 'General & devices', theme: 'Theme', banner: 'Home banner', genres: 'Genre boxes', collections: 'Collection boxes', titles: 'Title pages', panel: 'Wide panel & TV cards', previews: '2. Play clips', clips: '1. Make clips', cliplist: '3. Clip list', about: 'Help & releases' };
+        var jrTabNames = { overview: 'Overview', general: 'General & devices', theme: 'Theme', banner: 'Home banner', genres: 'Genre boxes', collections: 'Collection boxes', festive: 'Festive row', titles: 'Title pages', panel: 'Wide panel & TV cards', previews: '2. Play clips', clips: '1. Make clips', cliplist: '3. Clip list', about: 'Help & releases' };
         var jrCurrentTab = 'overview';
         function jrShowTab(name) {
             if (!jrTabNames[name]) { name = 'overview'; }
@@ -607,10 +759,11 @@
             var cards = [
                 ['general', 'JellyReel', state + ' · devices: ' + devices],
                 ['theme', 'Theme', onOff(config.ThemeEnabled) + ' · gap ' + config.CardGapPx + ' px'],
-                ['banner', 'Home banner', onOff(config.BannerEnabled)],
+                ['banner', 'Home banner', onOff(config.BannerEnabled) + ' · ' + (config.BannerSlides || 5) + ' slides'],
                 ['genres', 'Genre boxes', onOff(config.GenresEnabled) + ' · ' + config.GenreCount + ' boxes'],
+                ['festive', 'Festive row', onOff(config.FestiveEnabled) + ' · ' + (config.FestiveCount || 5) + ' cards'],
                 ['collections', 'Collection boxes', onOff(config.CollectionsEnabled) + ' · ' + config.CollectionCount + ' boxes'],
-                ['titles', 'Title pages', 'Episode list ' + onOff(config.EpisodesEnabled) + ' · full-screen picture ' + onOff(config.DetailsBackdrop)],
+                ['titles', 'Title pages', 'Neat TV page ' + onOff(config.TitleLayoutTv) + ' · badges ' + onOff(config.QualityBadges) + ' · episode list ' + onOff(config.EpisodesEnabled)],
                 ['panel', 'Wide panel', onOff(config.PanelEnabled) + ' · TV cards: ' + (config.TvCardSize || 'large')],
                 ['clips', '1. Make clips', onOff(config.ClipsEnabled) + '<span id="jrOvClips"></span>'],
                 ['previews', '2. Play clips', 'TV ' + onOff(config.PreviewsEnabled) + ' · web ' + onOff(config.PreviewWebEnabled) + ' · phone ' + onOff(config.PreviewPhoneEnabled)]
@@ -876,6 +1029,14 @@
                     document.querySelector('#' + key).value = config[key] == null ? '' : config[key];
                 });
                 jrLoadLibraries(config.BannerLibraryIds);
+                var fest = String(config.FestiveEvents == null ? 'newyear,cny,thaipusam,raya,rayahaji,deepavali,christmas' : config.FestiveEvents).split(',');
+                Array.prototype.forEach.call(document.querySelectorAll('.jrFestival'), function (b) { b.checked = fest.indexOf(b.value) >= 0; });
+                var extra = {};
+                String(config.FestiveExtra || '').split('\n').forEach(function (line) {
+                    var at = line.indexOf(':');
+                    if (at > 0) { extra[line.slice(0, at).trim()] = line.slice(at + 1).trim(); }
+                });
+                Array.prototype.forEach.call(document.querySelectorAll('.jrFestivalExtra'), function (i) { i.value = extra[i.getAttribute('data-festival')] || ''; });
                 jrLoadLibraries(config.ClipLibraryIds, '#ClipLibraries', 'jrClipLibrary');
                 document.querySelector('#ClipWindowStart').value = config.ClipWindowStart || jrHour(config.ClipWindowStartHour, 2);
                 document.querySelector('#ClipWindowEnd').value = config.ClipWindowEnd || jrHour(config.ClipWindowEndHour, 6);
@@ -901,6 +1062,17 @@
                 config.CardGapPx = isNaN(gap) ? 8 : Math.max(0, Math.min(40, gap));
                 var rotate = parseInt(document.querySelector('#BannerRotateSeconds').value, 10);
                 config.BannerRotateSeconds = isNaN(rotate) ? 0 : Math.max(0, Math.min(600, rotate));
+                var slides = parseInt(document.querySelector('#BannerSlides').value, 10);
+                config.BannerSlides = isNaN(slides) ? 5 : Math.max(5, Math.min(10, slides));
+                var festiveCount = parseInt(document.querySelector('#FestiveCount').value, 10);
+                config.FestiveCount = isNaN(festiveCount) ? 5 : Math.max(5, Math.min(10, festiveCount));
+                config.FestivePosition = document.querySelector('#FestivePosition').value === 'boxes' ? 'boxes' : 'top';
+                config.FestiveCustom = document.querySelector('#FestiveCustom').value;
+                config.FestiveEvents = Array.prototype.map.call(document.querySelectorAll('.jrFestival:checked'), function (b) { return b.value; }).join(',');
+                config.FestiveExtra = Array.prototype.map.call(document.querySelectorAll('.jrFestivalExtra'), function (i) {
+                    var v = i.value.split(/[,\n]/).map(function (x) { return x.replace(/:/g, ' ').trim(); }).filter(function (x) { return x; }).join(', ');
+                    return v ? i.getAttribute('data-festival') + ': ' + v : '';
+                }).filter(function (x) { return x; }).join('\n');
                 var genreCount = parseInt(document.querySelector('#GenreCount').value, 10);
                 config.GenreCount = isNaN(genreCount) ? 6 : Math.max(1, Math.min(10, genreCount));
                 var collectionCount = parseInt(document.querySelector('#CollectionCount').value, 10);

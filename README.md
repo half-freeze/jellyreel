@@ -14,29 +14,39 @@ JellyReel is a normal Jellyfin server plugin. It does **not** change Jellyfin's 
 
 ## What it looks like
 
+Real pictures from a Jellyfin 12.4 server with JellyReel (TV photos taken from the sofa and straightened).
+
 ### TV: home screen
 
-At the top of Home, a large banner shows a random title, with Play and More Info. Its preview clip starts after about 3 seconds (once the clip maker has made it).
+At the top of Home, a large banner shows a title with its logo, details, synopsis, Play and More Info. Its preview clip starts after about 3 seconds (once the clip maker has made it).
 
-![TV home screen with the large banner](docs/images/tv-home-banner.svg)
+![TV home screen with the large banner](docs/images/tv-home-banner.jpg)
 
 ### TV: browsing a row
 
-When focus rests on a card for a moment, it opens into a panel about half the screen wide, with its synopsis inside the picture; it lies over the next card or two, which stay where they are, so moving left and right stays smooth. Its preview clip starts after 2.5 seconds. Posters sit about 8 px apart.
+When focus rests on a card for a moment, it opens into a panel about half the screen wide, with its synopsis inside the picture; it lies over the next card or two, which stay where they are, so moving left and right stays smooth. Its preview clip starts after 2.5 seconds.
 
-![TV row with the wide focused panel](docs/images/tv-home-row.svg)
+![TV row with the wide focused panel](docs/images/tv-wide-panel.jpg)
 
 ### Web browser
 
-A wide banner at the top (picture only), and a panel with details when the mouse rests on a card.
+A wide banner at the top, then the rows. When the mouse rests on a card, a panel with its details opens (and, if ticked, its preview clip plays).
 
-![Web home page with banner and hover panel](docs/images/web-home.svg)
+![Web home page with the banner and rows](docs/images/web-home.jpg)
+
+![Web panel when the mouse rests on a card](docs/images/web-hover-panel.jpg)
 
 ### Phone
 
-A tall poster card with Play and My List, then the usual rows. No video on phones.
+A tall poster card with Play and My List, then the usual rows. On a title's page, its preview clip can play in the picture at the top (if ticked).
 
-<img src="docs/images/phone-home.svg" alt="Phone home screen with the poster card banner" width="300">
+<img src="docs/images/phone-home.jpg" alt="Phone home screen with the poster card" width="280"> <img src="docs/images/phone-title-page.jpg" alt="Phone title page" width="280">
+
+### Settings
+
+Everything is set in **Dashboard → JellyReel**, with a tab for each part, for example the Clip list:
+
+![JellyReel settings, Clip list tab](docs/images/settings-clip-list.jpg)
 
 ---
 
@@ -114,11 +124,18 @@ If you also have a theme pasted in **Dashboard → General → Custom CSS** (Ele
 
 ### 3. Home banner (tab: Home banner)
 
-The large picture at the top of Home with a random title, **Play** and **More Info**.
+The large picture at the top of Home with random titles as **slides**, each with **Play** and **More Info** (phones: **+ My List**). Each slide plays its own clip (when clips are on for that device) and moves to the next title when the clip ends. Dots under the banner show which title you are on.
 
-- **Show a random title at the top of Home**: on or off.
+- **TV**: press the round **›** button on the right of the banner for the next title.
+- **Web**: click the **‹ ›** arrows (they show when the mouse is over the banner) or a dot.
+- **Phones**: swipe left or right on the poster card, or tap a dot.
+
+The banner waits while it is off screen, and on the TV while you are down in the rows.
+
+- **Show random titles at the top of Home, as slides**: on or off.
 - **Only titles the person hasn't watched**: skip watched titles.
-- **Change title every N seconds**: `0` keeps one title per visit.
+- **How many titles the banner slides through**: 5 to 10 (default 5).
+- **Seconds per slide when a title has no clip**: `0` means 10 seconds. A title with a clip moves on when its clip ends.
 - **Libraries the banner picks its random title from**: tick only the libraries you want in the banner, for example tick **Movies** and **Shows** to keep **Recordings** out. Leave all unticked to use every movie and show library. This only affects the banner.
 
 ### 4. Genre boxes (tab: Genre boxes)
@@ -140,11 +157,32 @@ A separate row of your collections (box sets), never mixed with the genre boxes.
 
 Tip: a collection with an empty poster box on its own page has no picture in Jellyfin. To add one: open the collection, **⋮ → Edit Images**, click the **search** icon next to **Primary** (or **Backdrop**) and pick a picture.
 
+### 5b. Festive row (tab: Festive row)
+
+A row of **big cards** (about two and a half on screen) for the festival that is coming: Christmas, New Year, Chinese New Year, Thaipusam, Ramadan and Hari Raya Aidilfitri, Hari Raya Haji, Deepavali, and (if you tick them) Halloween and Valentine's Day. It shows from **3 weeks before** the festival until **3 days after**, with titles that fit it, and only when the person can see **at least 3** such titles.
+
+- **TV**: the clip plays on the card that has focus. **Web**: when the mouse rests on a card. Both follow the **In the wide panel** clip tick box in **2. Play clips**. **Phones**: picture only; tap to open the title.
+- **Hide this row** (next to the row's name): hides it on that device until the next festival.
+
+Settings:
+- **Show a row of big cards for the festival that is coming**: on or off.
+- **How many big cards**: 5 to 10 (default 5).
+- **Where the row goes**: right under the home banner, or under the genre and collection boxes.
+- **Festivals**: a tick box for each. The Malaysian festivals are ticked by default. Dates up to 2036 are built in; Islamic dates may move by a day when the moon is sighted, which does not matter for a 3-week row. When two are close (Christmas and New Year), the nearer one shows.
+- **Also pick titles with** (a box under each festival): your own genres, tags, studios or words, comma-separated, for example `Family, Hallmark, snow` for Christmas or `Malay, Islamic` for Hari Raya. A title counts when one of them is its genre, tag or studio, or appears in its name or synopsis. Leave it empty to use only JellyReel's own words.
+- **Your own events**: one per line, `Name | from | to | words`. The words work the same way: genres, tags, studios or words. Dates as `2027-08-31`, or `08-31` for every year. Example: `Merdeka Day | 08-24 | 09-02 | merdeka, kemerdekaan`. Your events come first while they are on.
+
+**Which titles fit.** Once a day the server looks for the festival's words, in English, Malay and Chinese (for example "Christmas", "Hari Raya", "春节"), plus anything you typed in **Also pick titles with**, in each title's name, genres, tags, studios and synopsis. Halloween also uses the Horror genre and Valentine's Day the Romance genre. To put a title in a festival yourself, add the tag `jellyreel-festive-` plus the festival's id: `christmas`, `newyear`, `cny`, `thaipusam`, `raya`, `rayahaji`, `deepavali`, `halloween`, `valentine` (for example `jellyreel-festive-raya`). For your own event, use its name in small letters with dashes (`jellyreel-festive-merdeka-day`). Tagged titles come first. To add a tag: open the title, **⋮ → Edit Metadata**, scroll to **Tags**, click **+**, type the tag, then **Save**.
+
+Titles of the coming festival also get their **clips made first**.
+
 ### 6. Title pages (tab: Title pages)
 
 - **Episode list with season buttons**: series pages list the episodes directly, with a button per season, instead of a "Seasons" row.
 - **Hide the poster box on title pages**: the page leads with the picture and the text starts at the left edge (TV and web). On the TV the name, details, buttons, synopsis and sound/subtitle boxes stay in the left half of the screen, with the title logo on the left above them (as in the home banner), a smaller name and at most four lines of synopsis, like Netflix.
 - **Full-screen picture behind title pages (TV and web)**: Netflix style; the title's picture fills the screen behind the name, buttons and synopsis.
+- **Neat title page on the TV**: one tidy block at the bottom left. It has the logo; the type, genres and age rating; the synopsis (3 lines); the year and length with quality badges; a big **Play** pill (it says **Resume** when you are part way through); and round buttons for play from the beginning, favourite, watched, trailer and more. **Starring** sits on the right. The buttons press Jellyfin's own buttons, so resume, the menus and the trailer work as before. Episodes, cast and the rows below stay Jellyfin's.
+- **Quality badges (TV, web and phones)**: small tags read from the file itself: **4K** or **HD**, **HDR** / **HDR10+** / **Dolby Vision**, **Dolby Atmos** / **7.1** / **5.1**, **CC** (subtitles), **SDH** (subtitles for the deaf and hard of hearing) and **AD** (audio description). For a series they come from its first episode. On the web and phones they sit under the year and length.
 
 ### 7. Wide panel (tab: Wide panel & TV cards)
 
@@ -183,14 +221,17 @@ Once clips exist, they play Netflix-style (this works even while **Make preview 
 - **In the home banner**: the clip plays while the banner is on screen and stops when you scroll down.
 
 **Phones**
-- **Play preview clips on phones**: off by default. Like Netflix on a phone: **never on the home screen**.
-- **With sound**: phones usually start a clip without sound even when this is ticked; tap the **speaker button** on the picture to turn the sound on.
-- **On the title page**: when you open a movie or series, its clip plays in the picture at the top of the page after about a second. It stops when you scroll down past the picture or leave the page. On mobile data, each clip is about 4-6 MB.
+- **Play preview clips on phones**: off by default. **Never on a card.**
+- **With sound**: phones usually start a clip without sound even when this is ticked; tap the **speaker button** on the picture to turn the sound on. Once you turn sound on, it stays on until the app is closed.
+- **On the title page**: when you open a movie or series, its clip plays in the picture at the top of the page after about a second. It stops when you scroll down past the picture or leave the page.
+- **In the home banner** (0.8.0): each slide's clip plays in the poster card, always starting **without sound** (speaker button at the top right). When the clip ends the banner moves to the next title.
+
+On mobile data, each clip is about 4-6 MB.
 
 **For all devices**
 - **Wide panel / Home banner delays**: how long to wait before a clip starts, in milliseconds.
 
-The banner does not change title while its clip plays. Only titles that already have a clip play one (see **3. Clip list**).
+The banner does not change title while its clip plays; it moves on when the clip ends. Only titles that already have a clip play one (see **3. Clip list**).
 
 While a clip plays, the logo or title shrinks into the bottom-left corner and the synopsis fades out, so the clip can be seen.
 
@@ -205,6 +246,10 @@ Only one clip plays at a time. It stops the moment focus moves, the page changes
 | Blue-purple theme, tight card spacing | ✅ no blur effects | ✅ | ✅ readable text | **1** |
 | Settings page, safe mode, per-device switches | ✅ | ✅ | ✅ | **1** |
 | Home banner with a random title | Large framed banner | Wide banner | Poster card | **2** |
+| Home banner slides (5 to 10), each with its own clip, moving on when the clip ends | ✅ › button and dots | ✅ ‹ › arrows and dots | ✅ swipe and dots; clip starts muted | **7** |
+| Festive row: big cards for the coming festival (Malaysian festivals built in to 2036) | ✅ clip on focus | ✅ clip on hover | ✅ picture only | **7** |
+| Neat title page: logo, details, badges, Play pill and round buttons, Starring | ✅ | — | — | **7** |
+| Quality badges: 4K, HDR, Dolby Vision, Atmos, 5.1, CC, SDH, AD | ✅ | ✅ | ✅ | **7** |
 | Genre boxes: random genres from your server (1 to 10, default 6) | ✅ | ✅ | ✅ swipe | **2** |
 | Collection boxes, in their own row at a random place on Home | ✅ | ✅ | ✅ swipe | **2** |
 | Series page: season buttons and episode list | ✅ | ✅ | ✅ | **3** |
@@ -212,7 +257,7 @@ Only one clip plays at a time. It stops the moment focus moves, the page changes
 | Bigger TV cards: about two rows on screen | ✅ | — | — | **4** |
 | Wide focus panel with synopsis | On remote focus (portrait posters open into a landscape picture; details inside the picture) | On mouse hover (portrait posters get an enlarged portrait panel) | — | **4** |
 | Preview clip maker (runs at the time you choose, see [Preview clips](#preview-clips)) | Server side | | | **5** |
-| Preview clips in the panel and banner, with sound (see [Play clips](#9-play-clips-tab-2-play-clips)) | ✅ | ✅ (if ticked, 0.7.9+) | ✅ title page only (if ticked, 0.7.9+) | **6** |
+| Preview clips in the panel and banner, with sound (see [Play clips](#9-play-clips-tab-2-play-clips)) | ✅ | ✅ (if ticked, 0.7.9+) | ✅ title page (0.7.9+) and home banner (0.8.0+), if ticked; never on cards | **6** |
 
 Each family member only sees titles their own Jellyfin account may see; parental limits and hidden libraries are respected.
 
@@ -292,9 +337,10 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | Use the JellyReel theme | Colours, spacing, focus style | On |
 | Main colour / Second colour | Accent colours | `#00A4DC` / `#AA5CC3` |
 | Gap between cards on the TV and the web | Space between posters, in pixels (phones use their own tighter spacing) | 8 |
-| Show a random title at the top of Home | The home banner | On |
+| Show random titles at the top of Home, as slides | The home banner | On |
 | Only titles the person hasn't watched | Banner skips watched titles | Off |
-| Change title every N seconds | 0 = one title per visit | 0 |
+| How many titles the banner slides through | 5 to 10 | 5 |
+| Seconds per slide when a title has no clip | 0 = 10 seconds; a title with a clip moves on when its clip ends | 0 (10 s) |
 | Libraries for the banner | Which libraries the banner picks its random title from; none ticked = all movie and show libraries. Banner only; not an exclusion list | All |
 | Show a row of random genre boxes | Genres from this server's own metadata (including ones you added), a new random set each visit | On |
 | Number of genre boxes | 1 to 10 | 6 |
@@ -303,6 +349,14 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | Number of collection boxes | 1 to 10 | 6 |
 | Where the row goes | Random place among the Home rows (changes each visit), or always under the genre boxes | Random |
 | Show a picture in each box (collections) | The collection's own wide picture, or one from a title inside it | On |
+| Festive row | Big cards for the coming festival, from 3 weeks before to 3 days after; at least 3 titles needed | On |
+| How many big cards | 5 to 10 | 5 |
+| Where the festive row goes | Right under the home banner, or under the genre and collection boxes | Under the banner |
+| Festivals | Christmas, New Year, Chinese New Year, Thaipusam, Ramadan and Hari Raya, Hari Raya Haji, Deepavali, Halloween, Valentine's Day | All but Halloween and Valentine's |
+| Also pick titles with (one box per festival) | Your own genres, tags, studios or words for that festival, comma-separated | (empty) |
+| Your own events | One per line: `Name \| from \| to \| words` | (empty) |
+| Neat title page on the TV | One tidy block: logo, details, badges, Play pill, round buttons, Starring | On |
+| Quality badges | 4K / HD, HDR / HDR10+ / Dolby Vision, Dolby Atmos / 7.1 / 5.1, CC, SDH, AD, on TV, web and phones | On |
 | Episode list with season buttons | Series pages list episodes directly instead of the "Seasons" row | On |
 | Hide the poster box on title pages | TV and web title pages lead with the backdrop and text, starting at the left edge; only the poster box is hidden (collection items, cast and "More like this" stay) | On |
 | Full-screen picture behind title pages (TV and web) | The title's picture fills the screen behind the name, buttons and synopsis, like Netflix; collections without a picture use one from a title inside them | On |
@@ -323,7 +377,7 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | Clip length | 25 to 30 seconds | 28 |
 | TV: Play preview clips / With sound / In the wide panel / In the home banner | Clips on the TV, each switch on its own | On / On / On / On |
 | Web: Play preview clips / With sound / In the wide panel / In the home banner | Clips in a computer's browser (panel on mouse-over, banner while on screen) | Off / On / On / On |
-| Phones: Play preview clips / With sound / On the title page | Clips only at the top of a title's page, never on the home screen; speaker button for sound | Off / On / On |
+| Phones: Play preview clips / With sound / On the title page / In the home banner | Never on a card; the banner clip always starts muted; speaker button for sound | Off / On / On / On |
 | Wide panel / Home banner clip delay | Wait before the clip starts, in ms (panel: counted from focus or mouse-over); all devices | 2500 / 3000 |
 | Clip-making time | From / to, any time of day in server time (for example 02:00 to 04:00, or 12:00 to 14:00). Clip making works at most 4 hours per time, however long you set it | 02:00 to 06:00 |
 | Size limit | All clips together, in GB | 20 |
@@ -459,6 +513,12 @@ The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make previ
 
 **On the TV, the title page's name and buttons sit on the right instead of the left (0.7.4 and earlier).** Update to 0.7.5 or later and check **Hide the poster box on title pages** is ticked (tab **Title pages**).
 
+**The festive row doesn't show.** It shows only from 3 weeks before a ticked festival until 3 days after, and only when that person can see at least 3 titles that fit. Check **Festive row** is ticked and the festival is ticked in the **Festive row** tab. If you have few matching titles, tag some with `jellyreel-festive-<id>` (for example `jellyreel-festive-cny`); the list is worked out again the next day or when you save the settings. If someone pressed **Hide this row** on that device, it comes back for the next festival.
+
+**The neat TV title page is missing a box I want (for example the video/audio/subtitle choices).** Untick **Neat title page on the TV** (tab **Title pages**) to get Jellyfin's own top block back. The badges stay if **Quality badges** is ticked.
+
+**A badge is wrong (for example HD on a 4K file).** Badges come from what Jellyfin read from the file. Run **⋮ → Refresh metadata → Replace all metadata** on that title so Jellyfin reads the file again.
+
 **On the TV, moving left and right looks like the row is being dragged, or cards overlap (0.7.5 and earlier).** Update to 0.7.6 or later.
 
 **On the TV, title page text is very big and runs across the whole screen (0.7.5 and earlier).** Update to 0.7.6 or later, with **Hide the poster box on title pages** ticked.
@@ -517,6 +577,7 @@ The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make previ
 4. ✅ **Phase 4**: wide focus panel (TV) and hover panel (web)
 5. ✅ **Phase 5**: preview clip maker (at the time you choose, per library, own disk folder, storage summary)
 6. ✅ **Phase 6**: preview clips on the TV in the focus panel and the home banner, with sound
+7. ✅ **Phase 7** (0.8.0): home banner slides, festive row, neat TV title page and quality badges
 
 ---
 
@@ -579,6 +640,7 @@ src/Jellyfin.Plugin.JellyReel/
   Api/JellyReelController.cs        serves the script, theme and public settings
   Services/                         File Transformation registration and index.html change
   Clips/                            preview clip maker: scheduled task, ffmpeg, index, storage limits, clean-up
+  Festive/FestiveService.cs         festive row: festival dates (to 2036), custom events, matching titles once a day
   Web/                              client.js, the theme files (base, tv, web, phone), banner, genre and collection boxes, details and panel styles
 .github/workflows/release.yml       build, zip and manifest on each release
 docs/images/                        README images
