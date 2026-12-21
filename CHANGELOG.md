@@ -4,6 +4,21 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.8.1 - 2026-12-21
+
+Changes after trying 0.8.0.
+
+- New: **quality badges in the home banner** (TV, web and phones), under the title's details: 4K or HD, HDR / HDR10+ / Dolby Vision, Dolby Atmos / 7.1 / 5.1, CC, SDH, AD. They follow the **Quality badges** tick box in **Title pages**.
+- New: **phones play the festive row's clips**. On phones the festive row is now one tall card with a peek of the next, showing the title's poster, logo, details and tagline. The card in the middle of the screen plays its clip by itself, without sound at first (speaker button at the top right). Swipe to the next card and that one plays; scrolling the row off the screen stops it. New tick box **On the festive row's big cards** under **Phones** in **2. Play clips** (on by default). Phones still never play a clip on ordinary cards.
+- New: **‹ ›** buttons next to the festive row's name move one card at a time (TV and web; phones swipe). They grey out at the start and end of the row.
+- Removed: the festive row's **Hide this row** button, because a hidden row could not be brought back. A row hidden in 0.8.0 shows again after updating. To switch the row off for everyone, untick it in the **Festive row** tab.
+- Changed: the festive row always goes to a **random place among the Home rows** (a new place each visit, never at the very top). The **Where the row goes** setting is gone. It shares the collection row's random placing and the two are not put next to each other when there is a choice.
+- Changed: **Also pick titles with** (under each festival) is now a list of labels. Type a genre, tag, studio or word, then click **Add** (or press Enter). Each shows as a label with a count; click a label to change it, **×** to remove it. The same one can't be added twice. Anything already saved in 0.8.0 is kept.
+- Changed: **Your own events** use a form instead of one line per event: Name, **Show from**, **Show until**, **Every year**, and labels for what picks its titles, then **Add event**. Events are listed with their dates and their tag, with **Edit** and **Delete**. The form checks for a missing name or date, "until" before "from", and two events with the same name. Events saved in 0.8.0 are kept.
+- Changed: the **Genre boxes** and **Collection boxes** tabs are one tab, **Genre & collection boxes**, with matching headings for its two parts.
+- Changed: JellyReel's blocks above the home rows: banner, genre boxes, collection boxes (if fixed at the top). The festive row is no longer one of them.
+- Checked: the device tests (TV, web and phone), the banner, badge and festive row tests, and the settings page test (164 checks: every tick box, field, list, label and event form loads, saves and comes back after reopening the page, and every menu button opens its own tab). The real TV and phone still need to be checked after installing.
+
 ## 0.8.0 - 2026-12-21
 
 A bigger release: slides in the home banner, a festive row, a neat TV title page and quality badges.

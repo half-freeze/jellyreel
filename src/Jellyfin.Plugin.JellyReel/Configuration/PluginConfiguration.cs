@@ -100,8 +100,6 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public string FestiveCustom { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets where the festive row goes: "top" (right under the banner) or "boxes" (under the genre and collection boxes).</summary>
-    public string FestivePosition { get; set; } = "top";
 
     // ---- Title pages (phase 3) ----
 
@@ -186,6 +184,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether phones play the home banner's clip (muted at first, speaker button).</summary>
     public bool PreviewPhoneBanner { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether phones play the clip of the festive row's big card in the middle of the screen (muted at first, speaker button).</summary>
+    public bool PreviewPhoneFestive { get; set; } = true;
 
     /// <summary>Gets or sets how long focus must stay on a card before its clip plays, in milliseconds (counted from the focus).</summary>
     public int PreviewPanelDelayMs { get; set; } = 2500;

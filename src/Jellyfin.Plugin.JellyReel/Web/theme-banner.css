@@ -350,3 +350,33 @@
 .jr-banner--phone.jr-clip-playing .jr-banner__info {
   transform: none;
 }
+
+/* ---- 0.8.0: quality badges in the banner (4K, HDR, Dolby Vision, Atmos, 5.1, CC, SDH, AD) ---- */
+.jr-banner__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin: -0.2em 0 0.7em;
+}
+.jr-banner__badges:empty {
+  display: none;
+}
+.jr-banner .jr-badge {
+  display: inline-block;
+  padding: 0.05em 0.45em;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 0.3em;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.jr-banner--phone .jr-banner__badges {
+  justify-content: center;
+}
+.jr-banner.jr-clip-playing .jr-banner__badges {
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+}

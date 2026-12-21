@@ -118,29 +118,47 @@
    the mouse rests on it; phones: the picture only. */
 .jr-festive__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 1em;
 }
 .jr-festive__title {
   margin-bottom: 0.4em;
 }
-.jr-festive__hide {
+.jr-festive__nav {
+  display: flex;
+  gap: 0.5em;
+  flex: none;
+}
+.jr-festive__arrow {
+  width: 2.2em;
+  height: 2.2em;
+  padding: 0 0 0.12em;
   border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
   font: inherit;
-  font-size: 0.85em;
-  padding: 0.3em 0.6em;
-  border-radius: 999px;
+  font-size: 1.15em;
+  line-height: 1;
   cursor: pointer;
   outline: none;
-  white-space: nowrap;
+  transition: background-color 0.2s ease-out, opacity 0.2s ease-out;
 }
-.jr-festive__hide:hover,
-.jr-festive__hide:focus {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.16);
+.jr-festive__arrow:hover,
+.jr-festive__arrow:focus {
+  background: #ffffff;
+  color: #0a0d18;
+}
+.jr-festive__arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.jr-festive--tv .jr-festive__arrow:focus {
+  transform: scale(1.1);
+}
+.jr-festive__head {
+  align-items: center;
 }
 .jr-festive__row {
   display: flex;
@@ -269,4 +287,81 @@
 }
 .jr-festive--phone .jr-festive__logo {
   max-height: 14vw;
+}
+
+/* ---- 0.8.0: phones — one tall card with a peek of the next, playing its clip ----------------
+   The card in the middle of the screen plays its clip by itself, without sound at first (the
+   speaker button is at the top right). The logo and details stay at the bottom. */
+.jr-festive--phone .jr-festive__row {
+  gap: 3.5vw;
+}
+.jr-festive--phone .jr-festive__card {
+  flex: 0 0 86vw;
+  aspect-ratio: 4 / 5;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+.jr-festive--phone .jr-festive__img {
+  object-position: center top;
+}
+.jr-festive--phone .jr-festive__shade {
+  background: linear-gradient(0deg, rgba(8, 10, 20, 0.95) 0%, rgba(8, 10, 20, 0.55) 28%, rgba(8, 10, 20, 0) 55%);
+}
+.jr-festive--phone .jr-festive__info {
+  left: 6%;
+  right: 6%;
+  bottom: 5%;
+}
+.jr-festive--phone .jr-festive__logo {
+  max-width: 78%;
+  max-height: 22vw;
+  margin-bottom: 0.5em;
+}
+.jr-festive--phone .jr-festive__name {
+  font-size: 2em;
+}
+.jr-festive--phone .jr-festive__meta {
+  font-size: 1em;
+}
+.jr-festive__tagline {
+  margin-top: 0.45em;
+  font-size: 0.95em;
+  font-weight: 600;
+  color: #ffffff;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.jr-festive--phone .jr-festive__card.jr-clip-playing .jr-festive__meta {
+  opacity: 1;
+}
+.jr-festive--phone .jr-festive__card.jr-clip-playing .jr-festive__shade {
+  opacity: 1;
+  background: linear-gradient(0deg, rgba(8, 10, 20, 0.85) 0%, rgba(8, 10, 20, 0.3) 25%, rgba(8, 10, 20, 0) 45%);
+}
+.jr-festive--phone .jr-festive__media .jr-preview {
+  object-fit: cover;
+}
+.jr-festive--phone .jr-clip-sound {
+  position: absolute;
+  top: 0.9em;
+  right: 0.9em;
+  bottom: auto;
+  z-index: 3;
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(30, 30, 30, 0.7);
+  color: #ffffff;
+  font-size: 1em;
+  line-height: 1;
+  padding: 0;
+}
+.jr-festive--phone .jr-festive__info,
+.jr-festive--phone .jr-festive__shade {
+  z-index: 2;
 }

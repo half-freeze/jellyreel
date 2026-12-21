@@ -40,7 +40,35 @@
                 #JellyReelConfigPage .jr-libpick { display: flex; align-items: center; gap: 0.7em; margin: 0.45em 0; cursor: pointer; }
                 #JellyReelConfigPage .jr-libpick input { width: 1.35em; height: 1.35em; margin: 0; accent-color: #00a4dc; cursor: pointer; flex: none; }
                 #JellyReelConfigPage .jr-muted { opacity: 0.6; font-weight: normal; }
-                #JellyReelConfigPage .jr-festive-extra { margin: -0.4em 0 1.2em 2.4em; }
+                #JellyReelConfigPage .jr-festive-extra { margin: -0.4em 0 1.4em 2.4em; }
+                #JellyReelConfigPage .jr-festive-extra__label { font-size: 0.9em; opacity: 0.75; }
+                #JellyReelConfigPage .jr-chips__list { display: flex; flex-wrap: wrap; gap: 0.4em; align-items: center; margin: 0.3em 0 0.5em; }
+                #JellyReelConfigPage .jr-chip { display: inline-flex; align-items: center; border-radius: 999px; background: rgba(0,164,220,0.18); border: 1px solid rgba(0,164,220,0.55); overflow: hidden; }
+                #JellyReelConfigPage .jr-chip button { background: transparent; border: 0; color: inherit; font: inherit; cursor: pointer; }
+                #JellyReelConfigPage .jr-chip__text { padding: 0.25em 0.3em 0.25em 0.8em; }
+                #JellyReelConfigPage .jr-chip__text:hover { text-decoration: underline; }
+                #JellyReelConfigPage .jr-chip__remove { padding: 0.15em 0.6em 0.25em 0.4em; font-size: 1.15em; line-height: 1; opacity: 0.8; }
+                #JellyReelConfigPage .jr-chip__remove:hover { opacity: 1; color: #ff8a80; }
+                #JellyReelConfigPage .jr-chips__count { font-size: 0.85em; opacity: 0.6; margin-left: 0.3em; }
+                #JellyReelConfigPage .jr-chips__add { display: flex; gap: 0.5em; max-width: 34em; }
+                #JellyReelConfigPage .jr-chips__input { flex: 1; min-width: 0; background: #292929; color: inherit; border: 1px solid rgba(255,255,255,0.15); border-radius: 0.3em; padding: 0.5em 0.7em; font: inherit; }
+                #JellyReelConfigPage .jr-chips__btn { background: #00a4dc; color: #fff; border: 0; border-radius: 0.3em; padding: 0 1.2em; font: inherit; font-weight: 600; cursor: pointer; }
+                #JellyReelConfigPage .jr-chips__msg, #JellyReelConfigPage .jr-event-form__msg { min-height: 1.2em; font-size: 0.85em; color: #ffd27f; margin-top: 0.3em; }
+                #JellyReelConfigPage .jr-events { display: flex; flex-direction: column; gap: 0.5em; margin-bottom: 1em; }
+                #JellyReelConfigPage .jr-events__none { opacity: 0.6; }
+                #JellyReelConfigPage .jr-event { display: flex; align-items: center; gap: 0.6em; padding: 0.7em 0.9em; border-radius: 0.4em; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
+                #JellyReelConfigPage .jr-event.is-editing { border-color: #00a4dc; }
+                #JellyReelConfigPage .jr-event__info { flex: 1; min-width: 0; }
+                #JellyReelConfigPage .jr-event__when, #JellyReelConfigPage .jr-event__words { font-size: 0.88em; opacity: 0.7; margin-top: 0.15em; overflow-wrap: anywhere; }
+                #JellyReelConfigPage .jr-event__btn { background: rgba(255,255,255,0.1); color: inherit; border: 0; border-radius: 0.3em; padding: 0.45em 0.9em; font: inherit; cursor: pointer; }
+                #JellyReelConfigPage .jr-event__btn--delete:hover { background: rgba(255,80,80,0.3); }
+                #JellyReelConfigPage .jr-event-form { padding: 1em 1.1em 0.6em; border-radius: 0.5em; background: rgba(255,255,255,0.04); border: 1px dashed rgba(255,255,255,0.18); max-width: 40em; }
+                #JellyReelConfigPage .jr-event-form__title { font-weight: 600; margin-bottom: 0.8em; }
+                #JellyReelConfigPage .jr-event-form__dates { display: flex; gap: 1em; flex-wrap: wrap; }
+                #JellyReelConfigPage .jr-event-form__dates .inputContainer { flex: 1; min-width: 12em; }
+                #JellyReelConfigPage .jr-event-form__label { margin: 0.6em 0 0; }
+                #JellyReelConfigPage .jr-event-form__buttons { display: flex; gap: 0.6em; margin: 0.4em 0 0.4em; }
+        #JellyReelConfigPage .jr-subhead--first { margin-top: 0.2em !important; padding-top: 0 !important; border-top: 0 !important; }
         #JellyReelConfigPage .jr-subhead { margin: 1.6em 0 0.4em; padding-top: 1em; border-top: 1px solid rgba(255,255,255,0.1); font-size: 1.1em; font-weight: 600; }
                 #JellyReelConfigPage .jr-delete-choice { display: flex; align-items: center; gap: 0.6em; flex-wrap: wrap; padding: 0.6em 0.4em; background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.07); }
                 #JellyReelConfigPage .jr-badge { font-size: 0.75em; padding: 0.1em 0.5em; border-radius: 4px; background: rgba(255,255,255,0.12); }
@@ -68,8 +96,7 @@
                     <button type="button" data-go="theme">Theme</button>
                     <div class="jr-nav-group">Home</div>
                     <button type="button" data-go="banner">Home banner</button>
-                    <button type="button" data-go="genres">Genre boxes</button>
-                    <button type="button" data-go="collections">Collection boxes</button>
+                    <button type="button" data-go="genres">Genre &amp; collection boxes</button>
                     <button type="button" data-go="festive">Festive row</button>
                     <div class="jr-nav-group">Pages</div>
                     <button type="button" data-go="titles">Title pages</button>
@@ -197,7 +224,8 @@
                 </div>
 
                 <div class="verticalSection jr-tab" data-jr-tab="genres">
-                    <h3 class="sectionTitle">Genre boxes on Home</h3>
+                    <h3 class="sectionTitle">Genre &amp; collection boxes on Home</h3>
+                    <h4 class="jr-subhead jr-subhead--first">Genre boxes</h4>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="GenresEnabled" />
@@ -216,8 +244,8 @@
                     </div>
                 </div>
 
-                <div class="verticalSection jr-tab" data-jr-tab="collections">
-                    <h3 class="sectionTitle">Collection boxes on Home</h3>
+                <div class="verticalSection jr-tab" data-jr-tab="genres">
+                    <h4 class="jr-subhead">Collection boxes</h4>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="CollectionsEnabled" />
@@ -249,7 +277,7 @@
                             <input is="emby-checkbox" type="checkbox" id="FestiveEnabled" />
                             <span>Show a row of big cards for the festival that is coming</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Shows from 3 weeks before a festival until 3 days after it, with titles that fit it. It only appears when the person can see at least 3 such titles. Anyone can hide it on their own device with "Hide this row" (it comes back for the next festival). TV: the clip plays on the card that has focus. Web: when the mouse rests on a card. Both follow the "In the wide panel" clip tick box in 2. Play clips. Phones: picture only, tap to open the title.</div>
+                        <div class="fieldDescription checkboxFieldDescription">Shows from 3 weeks before a festival until 3 days after it, with titles that fit it. It only appears when the person can see at least 3 such titles, at a random place among the Home rows (a new place each visit). The ‹ › buttons beside the row's name move one card at a time (phones: swipe). TV: the clip plays on the card that has focus. Web: when the mouse rests on a card. Both follow the "In the wide panel" clip tick box in 2. Play clips. Phones: one tall card with a peek of the next; the card in the middle plays its clip by itself, without sound at first (tick box "On the festive row's big cards" in 2. Play clips).</div>
                     </div>
                     <div class="selectContainer">
                         <select is="emby-select" id="FestiveCount" label="How many big cards">
@@ -261,12 +289,6 @@
                             <option value="10">10 (most)</option>
                         </select>
                     </div>
-                    <div class="selectContainer">
-                        <select is="emby-select" id="FestivePosition" label="Where the row goes">
-                            <option value="top">Right under the home banner</option>
-                            <option value="boxes">Under the genre and collection boxes</option>
-                        </select>
-                    </div>
                     <h4 class="jr-subhead">Festivals</h4>
                     <div class="fieldDescription" style="margin-bottom:0.8em;">Dates up to 2036 are built in. Islamic dates may move by a day when the moon is sighted, which does not matter for a 3-week row. When two festivals are close (Christmas and New Year), the nearer one is shown.</div>
                     <div class="checkboxContainer">
@@ -275,8 +297,9 @@
                             <span>Christmas <span class="jr-muted">(25 December)</span></span>
                         </label>
                     </div>
-                    <div class="inputContainer jr-festive-extra">
-                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="christmas" id="FestiveExtra_christmas" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Family, Hallmark, snow" />
+                    <div class="jr-festive-extra">
+                        <div class="jr-festive-extra__label">Also pick titles with:</div>
+                        <div class="jr-chips" data-festival="christmas" data-example="Family, Hallmark, snow"></div>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -284,8 +307,9 @@
                             <span>New Year <span class="jr-muted">(1 January)</span></span>
                         </label>
                     </div>
-                    <div class="inputContainer jr-festive-extra">
-                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="newyear" id="FestiveExtra_newyear" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Party, fireworks" />
+                    <div class="jr-festive-extra">
+                        <div class="jr-festive-extra__label">Also pick titles with:</div>
+                        <div class="jr-chips" data-festival="newyear" data-example="Party, fireworks"></div>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -293,8 +317,9 @@
                             <span>Chinese New Year</span>
                         </label>
                     </div>
-                    <div class="inputContainer jr-festive-extra">
-                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="cny" id="FestiveExtra_cny" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Family, kungfu, Jackie Chan" />
+                    <div class="jr-festive-extra">
+                        <div class="jr-festive-extra__label">Also pick titles with:</div>
+                        <div class="jr-chips" data-festival="cny" data-example="Family, kungfu, Jackie Chan"></div>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -302,8 +327,9 @@
                             <span>Thaipusam</span>
                         </label>
                     </div>
-                    <div class="inputContainer jr-festive-extra">
-                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="thaipusam" id="FestiveExtra_thaipusam" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Tamil, India" />
+                    <div class="jr-festive-extra">
+                        <div class="jr-festive-extra__label">Also pick titles with:</div>
+                        <div class="jr-chips" data-festival="thaipusam" data-example="Tamil, India"></div>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -311,8 +337,9 @@
                             <span>Ramadan and Hari Raya Aidilfitri</span>
                         </label>
                     </div>
-                    <div class="inputContainer jr-festive-extra">
-                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="raya" id="FestiveExtra_raya" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Malay, Family, Islamic" />
+                    <div class="jr-festive-extra">
+                        <div class="jr-festive-extra__label">Also pick titles with:</div>
+                        <div class="jr-chips" data-festival="raya" data-example="Malay, Family, Islamic"></div>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -320,8 +347,9 @@
                             <span>Hari Raya Haji (Aidiladha)</span>
                         </label>
                     </div>
-                    <div class="inputContainer jr-festive-extra">
-                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="rayahaji" id="FestiveExtra_rayahaji" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Malay, Islamic, Family" />
+                    <div class="jr-festive-extra">
+                        <div class="jr-festive-extra__label">Also pick titles with:</div>
+                        <div class="jr-chips" data-festival="rayahaji" data-example="Malay, Islamic, Family"></div>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -329,8 +357,9 @@
                             <span>Deepavali</span>
                         </label>
                     </div>
-                    <div class="inputContainer jr-festive-extra">
-                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="deepavali" id="FestiveExtra_deepavali" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Tamil, Bollywood, India" />
+                    <div class="jr-festive-extra">
+                        <div class="jr-festive-extra__label">Also pick titles with:</div>
+                        <div class="jr-chips" data-festival="deepavali" data-example="Tamil, Bollywood, India"></div>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -338,8 +367,9 @@
                             <span>Halloween <span class="jr-muted">(31 October; also uses the Horror genre)</span></span>
                         </label>
                     </div>
-                    <div class="inputContainer jr-festive-extra">
-                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="halloween" id="FestiveExtra_halloween" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Thriller, Zombie, ghost" />
+                    <div class="jr-festive-extra">
+                        <div class="jr-festive-extra__label">Also pick titles with:</div>
+                        <div class="jr-chips" data-festival="halloween" data-example="Thriller, Zombie, ghost"></div>
                     </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
@@ -347,16 +377,42 @@
                             <span>Valentine's Day <span class="jr-muted">(14 February; also uses the Romance genre)</span></span>
                         </label>
                     </div>
-                    <div class="inputContainer jr-festive-extra">
-                        <input is="emby-input" type="text" class="jrFestivalExtra" data-festival="valentine" id="FestiveExtra_valentine" label="Also pick titles with (genres, tags, studios or words, comma-separated)" placeholder="for example Romantic Comedy, love" />
+                    <div class="jr-festive-extra">
+                        <div class="jr-festive-extra__label">Also pick titles with:</div>
+                        <div class="jr-chips" data-festival="valentine" data-example="Romantic Comedy, love"></div>
                     </div>
                     <h4 class="jr-subhead">Which titles fit</h4>
                     <div class="fieldDescription" style="margin-bottom:0.8em;">Titles are matched once a day by words in English, Malay and Chinese (for example "Christmas", "Hari Raya", "春节") in the name, genres, tags and synopsis. To put a title in a festival yourself, give it the tag <b>jellyreel-festive-</b> plus the festival's id: christmas, newyear, cny, thaipusam, raya, rayahaji, deepavali, halloween, valentine (for example <b>jellyreel-festive-raya</b>). Tagged titles come first. Titles of the coming festival also get their clips made first.</div>
-                    <div class="fieldDescription" style="margin-bottom:0.8em;"><b>Also pick titles with</b> (the box under each festival): add your own genres, tags, studios or words, comma-separated, for example <code>Family, Hallmark, snow</code> for Christmas. A title counts when one of them is its genre, tag or studio, or appears in its name or synopsis. Leave empty to use only JellyReel's own words.</div>
-                    <div class="inputContainer">
-                        <p style="margin:0 0 0.3em;">Your own events, one per line: Name | from | to | words</p>
-                        <textarea is="emby-textarea" id="FestiveCustom" rows="4" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:0.5em;font-family:monospace;" placeholder="Merdeka Day | 08-24 | 09-02 | merdeka, kemerdekaan"></textarea>
-                        <div class="fieldDescription">Dates as 2027-08-31, or 08-31 for every year. Words are optional, comma-separated, and work the same way: genres, tags, studios or words. Your events come before the built-in ones while they are on. Tag a title with jellyreel-festive- plus the name in small letters with dashes (Merdeka Day: jellyreel-festive-merdeka-day). Example: <code>Merdeka Day | 08-24 | 09-02 | merdeka, malaysia, kemerdekaan</code></div>
+                    <div class="fieldDescription" style="margin-bottom:0.8em;"><b>Also pick titles with</b> (under each festival): type a genre, tag, studio or word and press <b>Add</b> (or Enter). Each one shows as a small label: click its name to change it, or <b>×</b> to remove it. A title counts when one of them is its genre, tag or studio, or appears in its name or synopsis. Leave the list empty to use only JellyReel's own words.</div>
+                    <h4 class="jr-subhead">Your own events</h4>
+                    <div class="fieldDescription" style="margin-bottom:0.8em;">Add a day of your own, for example Merdeka Day or a birthday. While your event is on, its row comes before the built-in festivals. To put a title in it by hand, give the title the tag shown next to the event.</div>
+                    <div id="jrEventList" class="jr-events"></div>
+                    <div id="jrEventForm" class="jr-event-form">
+                        <div class="jr-event-form__title" id="jrEventFormTitle">Add an event</div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="text" id="jrEventName" label="Name" placeholder="for example Merdeka Day" maxlength="60" />
+                        </div>
+                        <div class="jr-event-form__dates">
+                            <div class="inputContainer">
+                                <input is="emby-input" type="date" id="jrEventFrom" label="Show from" />
+                            </div>
+                            <div class="inputContainer">
+                                <input is="emby-input" type="date" id="jrEventTo" label="Show until" />
+                            </div>
+                        </div>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" id="jrEventYearly" />
+                                <span>Every year (same days each year)</span>
+                            </label>
+                        </div>
+                        <p class="jr-event-form__label">Pick titles with (genres, tags, studios or words):</p>
+                        <div class="jr-chips" id="jrEventWords" data-example="merdeka, kemerdekaan, Malaysia"></div>
+                        <div class="jr-event-form__msg" id="jrEventMsg"></div>
+                        <div class="jr-event-form__buttons">
+                            <button is="emby-button" type="button" class="raised button-submit jr-event-save" id="jrEventSave"><span>Add event</span></button>
+                            <button is="emby-button" type="button" class="raised" id="jrEventCancel" style="display:none;"><span>Cancel</span></button>
+                        </div>
                     </div>
                 </div>
 
@@ -569,7 +625,7 @@
                         </label>
                     </div>
                     <h4 class="jr-subhead">Phones</h4>
-                    <div class="fieldDescription" style="margin-bottom:1em;">Never on a card. A clip plays in the home banner and in the picture at the top of a title page. It starts without sound (tap the speaker button) and stops when you scroll down or leave the page. Uses mobile data when not on Wi-Fi (a clip is about 4-6 MB).</div>
+                    <div class="fieldDescription" style="margin-bottom:1em;">Never on ordinary cards. A clip plays in the home banner, on the festive row's big cards and in the picture at the top of a title page. It starts without sound (tap the speaker button) and stops when you scroll down or leave the page. Uses mobile data when not on Wi-Fi (a clip is about 4-6 MB).</div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" type="checkbox" id="PreviewPhoneEnabled" />
@@ -594,6 +650,13 @@
                             <input is="emby-checkbox" type="checkbox" id="PreviewPhoneBanner" />
                             <span>In the home banner</span>
                         </label>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="PreviewPhoneFestive" />
+                            <span>On the festive row's big cards</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">The big card in the middle of the screen plays its clip by itself; swipe to the next card to play that one.</div>
                     </div>
                     <h4 class="jr-subhead">For all devices</h4>
                     <div class="inputContainer">
@@ -667,8 +730,8 @@
     <script type="text/javascript">
         var JellyReelConfig = {
             pluginUniqueId: '2ecff2c1-7195-4cf3-a1f9-234f2e5bc81b',
-            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'GenresEnabled', 'GenreImages', 'CollectionsEnabled', 'CollectionImages', 'EpisodesEnabled', 'HidePosterOnDetails', 'DetailsBackdrop', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv', 'ClipsEnabled', 'PreviewsEnabled', 'PreviewWebEnabled', 'PreviewPhoneEnabled', 'PreviewSound', 'PreviewWebSound', 'PreviewWebPanel', 'PreviewWebBanner', 'PreviewPhoneSound', 'PreviewPhoneDetails', 'PreviewPanel', 'PreviewBanner', 'TitleLayoutTv', 'QualityBadges', 'PreviewPhoneBanner', 'FestiveEnabled'],
-            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'BannerSlides', 'FestiveCount', 'FestivePosition', 'FestiveCustom', 'GenreCount', 'CollectionCount', 'CollectionPosition', 'PanelRatio', 'TvCardSize', 'PanelFocusDelayMs', 'PanelHoverDelayMs', 'PreviewPanelDelayMs', 'PreviewBannerDelayMs', 'ClipFolder', 'ClipExcludedPaths', 'ClipPriorityPaths', 'ClipWaitForTasks', 'ClipAudioLanguage', 'ClipSeconds', 'ClipMaxStorageGb', 'ClipMinFreeGb']
+            checkboxes: ['Enabled', 'SafeMode', 'DebugLogging', 'TvEnabled', 'WebEnabled', 'PhoneEnabled', 'ThemeEnabled', 'BannerEnabled', 'BannerUnwatchedOnly', 'GenresEnabled', 'GenreImages', 'CollectionsEnabled', 'CollectionImages', 'EpisodesEnabled', 'HidePosterOnDetails', 'DetailsBackdrop', 'PanelEnabled', 'PanelShowSynopsis', 'HideCardTitlesTv', 'ClipsEnabled', 'PreviewsEnabled', 'PreviewWebEnabled', 'PreviewPhoneEnabled', 'PreviewSound', 'PreviewWebSound', 'PreviewWebPanel', 'PreviewWebBanner', 'PreviewPhoneSound', 'PreviewPhoneDetails', 'PreviewPanel', 'PreviewBanner', 'TitleLayoutTv', 'QualityBadges', 'PreviewPhoneBanner', 'PreviewPhoneFestive', 'FestiveEnabled'],
+            texts: ['AccentColor', 'AccentColor2', 'CardGapPx', 'BannerRotateSeconds', 'BannerSlides', 'FestiveCount', 'GenreCount', 'CollectionCount', 'CollectionPosition', 'PanelRatio', 'TvCardSize', 'PanelFocusDelayMs', 'PanelHoverDelayMs', 'PreviewPanelDelayMs', 'PreviewBannerDelayMs', 'ClipFolder', 'ClipExcludedPaths', 'ClipPriorityPaths', 'ClipWaitForTasks', 'ClipAudioLanguage', 'ClipSeconds', 'ClipMaxStorageGb', 'ClipMinFreeGb']
         };
 
         // Lists movie and show libraries as tick boxes in a box; ticked ones are saved as a list of ids.
@@ -700,7 +763,7 @@
         }
 
         // ---- Tabs, search and overview ----
-        var jrTabNames = { overview: 'Overview', general: 'General & devices', theme: 'Theme', banner: 'Home banner', genres: 'Genre boxes', collections: 'Collection boxes', festive: 'Festive row', titles: 'Title pages', panel: 'Wide panel & TV cards', previews: '2. Play clips', clips: '1. Make clips', cliplist: '3. Clip list', about: 'Help & releases' };
+        var jrTabNames = { overview: 'Overview', general: 'General & devices', theme: 'Theme', banner: 'Home banner', genres: 'Genre & collection boxes', festive: 'Festive row', titles: 'Title pages', panel: 'Wide panel & TV cards', previews: '2. Play clips', clips: '1. Make clips', cliplist: '3. Clip list', about: 'Help & releases' };
         var jrCurrentTab = 'overview';
         function jrShowTab(name) {
             if (!jrTabNames[name]) { name = 'overview'; }
@@ -750,6 +813,235 @@
         }
         document.querySelector('#jrSearch').addEventListener('input', function (e) { jrSearch(e.target.value); });
 
+        // ---- 0.8.0: festive row tab — label lists and your own events -------------------------
+        // A label list: type, press Add (or Enter); each entry shows as a label with × to remove;
+        // click a label's name to change it. No entry twice (capital letters don't count).
+        function jrChips(box, values) {
+            var list = [];
+            box.innerHTML = '';
+            var shown = document.createElement('div');
+            shown.className = 'jr-chips__list';
+            var row = document.createElement('div');
+            row.className = 'jr-chips__add';
+            var input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'jr-chips__input';
+            input.maxLength = 80;
+            input.placeholder = 'for example ' + (box.getAttribute('data-example') || 'Family');
+            var add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'jr-chips__btn';
+            add.textContent = 'Add';
+            var msg = document.createElement('div');
+            msg.className = 'jr-chips__msg';
+            row.appendChild(input);
+            row.appendChild(add);
+            box.appendChild(shown);
+            box.appendChild(row);
+            box.appendChild(msg);
+            function clean(v) { return String(v).replace(/[|:,\n]/g, ' ').replace(/\s+/g, ' ').trim(); }
+            function has(v) { return list.some(function (x) { return x.toLowerCase() === v.toLowerCase(); }); }
+            function paint() {
+                shown.innerHTML = '';
+                list.forEach(function (v, i) {
+                    var chip = document.createElement('span');
+                    chip.className = 'jr-chip';
+                    var t = document.createElement('button');
+                    t.type = 'button';
+                    t.className = 'jr-chip__text';
+                    t.textContent = v;
+                    t.title = 'Change';
+                    t.addEventListener('click', function () {
+                        list.splice(i, 1);
+                        paint();
+                        input.value = v;
+                        input.focus();
+                        msg.textContent = 'Change it and press Add.';
+                    });
+                    var x = document.createElement('button');
+                    x.type = 'button';
+                    x.className = 'jr-chip__remove';
+                    x.textContent = '\u00D7';
+                    x.title = 'Remove ' + v;
+                    x.setAttribute('aria-label', 'Remove ' + v);
+                    x.addEventListener('click', function () { list.splice(i, 1); paint(); msg.textContent = ''; });
+                    chip.appendChild(t);
+                    chip.appendChild(x);
+                    shown.appendChild(chip);
+                });
+                var count = document.createElement('span');
+                count.className = 'jr-chips__count';
+                count.textContent = list.length ? list.length + (list.length === 1 ? ' added' : ' added') : 'Nothing added yet';
+                shown.appendChild(count);
+            }
+            function addNow() {
+                var parts = input.value.split(',').map(clean).filter(function (x) { return x; });
+                if (!parts.length) { msg.textContent = 'Type something first.'; return; }
+                var twice = [];
+                parts.forEach(function (v) { if (has(v)) { twice.push(v); } else { list.push(v); } });
+                input.value = '';
+                msg.textContent = twice.length ? '"' + twice.join('", "') + '" ' + (twice.length === 1 ? 'is' : 'are') + ' already in the list.' : '';
+                paint();
+            }
+            add.addEventListener('click', addNow);
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); addNow(); }
+            });
+            (values || []).map(clean).forEach(function (v) { if (v && !has(v)) { list.push(v); } });
+            paint();
+            box._jrValues = function () {
+                // Something typed but not added yet still counts when saving.
+                var pending = input.value.split(',').map(clean).filter(function (x) { return x && !has(x); });
+                return list.concat(pending);
+            };
+            box._jrSet = function (vals) { list = []; (vals || []).map(clean).forEach(function (v) { if (v && !has(v)) { list.push(v); } }); input.value = ''; msg.textContent = ''; paint(); };
+            return box;
+        }
+
+        var jrEvents = [];     // { name, from: 'yyyy-mm-dd' or 'mm-dd', to, words: [] }
+        var jrEventEditing = -1;
+
+        function jrSlug(name) {
+            return String(name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'custom';
+        }
+        function jrNiceDate(d) {
+            var m = /^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(d || '');
+            if (!m) { return d || ''; }
+            var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            return parseInt(m[3], 10) + ' ' + months[parseInt(m[2], 10) - 1] + (m[1] ? ' ' + m[1] : '');
+        }
+        function jrEventsPaint() {
+            var box = document.querySelector('#jrEventList');
+            box.innerHTML = '';
+            if (!jrEvents.length) {
+                var none = document.createElement('div');
+                none.className = 'jr-events__none';
+                none.textContent = 'No events of your own yet.';
+                box.appendChild(none);
+                return;
+            }
+            jrEvents.forEach(function (ev, i) {
+                var row = document.createElement('div');
+                row.className = 'jr-event' + (i === jrEventEditing ? ' is-editing' : '');
+                var info = document.createElement('div');
+                info.className = 'jr-event__info';
+                var name = document.createElement('b');
+                name.textContent = ev.name;
+                var when = document.createElement('div');
+                when.className = 'jr-event__when';
+                var yearly = ev.from.length === 5;
+                when.textContent = jrNiceDate(ev.from) + ' \u2013 ' + jrNiceDate(ev.to) + (yearly ? ' (every year)' : '') +
+                    ' \u00B7 tag: jellyreel-festive-' + jrSlug(ev.name);
+                var words = document.createElement('div');
+                words.className = 'jr-event__words';
+                words.textContent = ev.words.length ? 'Picks titles with: ' + ev.words.join(', ') : 'Picks titles with its name only';
+                info.appendChild(name);
+                info.appendChild(when);
+                info.appendChild(words);
+                var edit = document.createElement('button');
+                edit.type = 'button';
+                edit.className = 'jr-event__btn';
+                edit.textContent = 'Edit';
+                edit.addEventListener('click', function () { jrEventEdit(i); });
+                var del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'jr-event__btn jr-event__btn--delete';
+                del.textContent = 'Delete';
+                del.addEventListener('click', function () {
+                    jrEvents.splice(i, 1);
+                    if (jrEventEditing === i) { jrEventReset(); } else if (jrEventEditing > i) { jrEventEditing--; }
+                    jrEventsPaint();
+                });
+                row.appendChild(info);
+                row.appendChild(edit);
+                row.appendChild(del);
+                box.appendChild(row);
+            });
+        }
+        function jrEventReset() {
+            jrEventEditing = -1;
+            document.querySelector('#jrEventName').value = '';
+            document.querySelector('#jrEventFrom').value = '';
+            document.querySelector('#jrEventTo').value = '';
+            document.querySelector('#jrEventYearly').checked = false;
+            document.querySelector('#jrEventWords')._jrSet([]);
+            document.querySelector('#jrEventMsg').textContent = '';
+            document.querySelector('#jrEventFormTitle').textContent = 'Add an event';
+            document.querySelector('#jrEventSave span').textContent = 'Add event';
+            document.querySelector('#jrEventCancel').style.display = 'none';
+        }
+        function jrEventEdit(i) {
+            var ev = jrEvents[i];
+            var y = new Date().getFullYear();
+            jrEventEditing = i;
+            document.querySelector('#jrEventName').value = ev.name;
+            document.querySelector('#jrEventFrom').value = ev.from.length === 5 ? y + '-' + ev.from : ev.from;
+            document.querySelector('#jrEventTo').value = ev.to.length === 5 ? y + '-' + ev.to : ev.to;
+            document.querySelector('#jrEventYearly').checked = ev.from.length === 5;
+            document.querySelector('#jrEventWords')._jrSet(ev.words);
+            document.querySelector('#jrEventMsg').textContent = '';
+            document.querySelector('#jrEventFormTitle').textContent = 'Change "' + ev.name + '"';
+            document.querySelector('#jrEventSave span').textContent = 'Save changes';
+            document.querySelector('#jrEventCancel').style.display = '';
+            jrEventsPaint();
+            document.querySelector('#jrEventForm').scrollIntoView({ block: 'nearest' });
+        }
+        function jrEventSubmit() {
+            var msg = document.querySelector('#jrEventMsg');
+            var name = document.querySelector('#jrEventName').value.replace(/[|\n]/g, ' ').trim();
+            var from = document.querySelector('#jrEventFrom').value;
+            var to = document.querySelector('#jrEventTo').value;
+            var yearly = document.querySelector('#jrEventYearly').checked;
+            if (!name) { msg.textContent = 'Give the event a name.'; return; }
+            if (!from || !to) { msg.textContent = 'Pick both dates.'; return; }
+            if (!yearly && to < from) { msg.textContent = '"Show until" is before "Show from".'; return; }
+            var twice = jrEvents.some(function (ev, i) { return i !== jrEventEditing && jrSlug(ev.name) === jrSlug(name); });
+            if (twice) { msg.textContent = 'There is already an event called "' + name + '".'; return; }
+            var ev = {
+                name: name,
+                from: yearly ? from.slice(5) : from,
+                to: yearly ? to.slice(5) : to,
+                words: document.querySelector('#jrEventWords')._jrValues()
+            };
+            if (jrEventEditing >= 0) { jrEvents[jrEventEditing] = ev; } else { jrEvents.push(ev); }
+            jrEventReset();
+            jrEventsPaint();
+            msg.textContent = 'Done. Press Save settings at the bottom to keep it.';
+        }
+        document.querySelector('#jrEventSave').addEventListener('click', jrEventSubmit);
+        document.querySelector('#jrEventCancel').addEventListener('click', function () { jrEventReset(); jrEventsPaint(); });
+
+        function jrFestiveLoad(config) {
+            var extra = {};
+            String(config.FestiveExtra || '').split('\n').forEach(function (line) {
+                var at = line.indexOf(':');
+                if (at > 0) { extra[line.slice(0, at).trim()] = line.slice(at + 1).split(','); }
+            });
+            Array.prototype.forEach.call(document.querySelectorAll('.jr-chips[data-festival]'), function (b) {
+                jrChips(b, extra[b.getAttribute('data-festival')] || []);
+            });
+            jrEvents = [];
+            String(config.FestiveCustom || '').split('\n').forEach(function (line) {
+                var p = line.split('|').map(function (x) { return x.trim(); });
+                if (p.length < 3 || !p[0]) { return; }
+                if (!/^(\d{4}-)?\d{2}-\d{2}$/.test(p[1]) || !/^(\d{4}-)?\d{2}-\d{2}$/.test(p[2])) { return; }
+                jrEvents.push({ name: p[0], from: p[1], to: p[2], words: (p[3] || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; }) });
+            });
+            jrChips(document.querySelector('#jrEventWords'), []);
+            jrEventReset();
+            jrEventsPaint();
+        }
+        function jrFestiveSave(config) {
+            config.FestiveEvents = Array.prototype.map.call(document.querySelectorAll('.jrFestival:checked'), function (b) { return b.value; }).join(',');
+            config.FestiveExtra = Array.prototype.map.call(document.querySelectorAll('.jr-chips[data-festival]'), function (b) {
+                var v = b._jrValues ? b._jrValues() : [];
+                return v.length ? b.getAttribute('data-festival') + ': ' + v.join(', ') : '';
+            }).filter(function (x) { return x; }).join('\n');
+            config.FestiveCustom = jrEvents.map(function (ev) {
+                return ev.name + ' | ' + ev.from + ' | ' + ev.to + (ev.words.length ? ' | ' + ev.words.join(', ') : '');
+            }).join('\n');
+        }
+
         function jrOverview(config) {
             var box = document.querySelector('#jrOverviewCards');
             if (!box) { return; }
@@ -762,7 +1054,7 @@
                 ['banner', 'Home banner', onOff(config.BannerEnabled) + ' · ' + (config.BannerSlides || 5) + ' slides'],
                 ['genres', 'Genre boxes', onOff(config.GenresEnabled) + ' · ' + config.GenreCount + ' boxes'],
                 ['festive', 'Festive row', onOff(config.FestiveEnabled) + ' · ' + (config.FestiveCount || 5) + ' cards'],
-                ['collections', 'Collection boxes', onOff(config.CollectionsEnabled) + ' · ' + config.CollectionCount + ' boxes'],
+                ['genres', 'Collection boxes', onOff(config.CollectionsEnabled) + ' · ' + config.CollectionCount + ' boxes'],
                 ['titles', 'Title pages', 'Neat TV page ' + onOff(config.TitleLayoutTv) + ' · badges ' + onOff(config.QualityBadges) + ' · episode list ' + onOff(config.EpisodesEnabled)],
                 ['panel', 'Wide panel', onOff(config.PanelEnabled) + ' · TV cards: ' + (config.TvCardSize || 'large')],
                 ['clips', '1. Make clips', onOff(config.ClipsEnabled) + '<span id="jrOvClips"></span>'],
@@ -1031,12 +1323,7 @@
                 jrLoadLibraries(config.BannerLibraryIds);
                 var fest = String(config.FestiveEvents == null ? 'newyear,cny,thaipusam,raya,rayahaji,deepavali,christmas' : config.FestiveEvents).split(',');
                 Array.prototype.forEach.call(document.querySelectorAll('.jrFestival'), function (b) { b.checked = fest.indexOf(b.value) >= 0; });
-                var extra = {};
-                String(config.FestiveExtra || '').split('\n').forEach(function (line) {
-                    var at = line.indexOf(':');
-                    if (at > 0) { extra[line.slice(0, at).trim()] = line.slice(at + 1).trim(); }
-                });
-                Array.prototype.forEach.call(document.querySelectorAll('.jrFestivalExtra'), function (i) { i.value = extra[i.getAttribute('data-festival')] || ''; });
+                jrFestiveLoad(config);
                 jrLoadLibraries(config.ClipLibraryIds, '#ClipLibraries', 'jrClipLibrary');
                 document.querySelector('#ClipWindowStart').value = config.ClipWindowStart || jrHour(config.ClipWindowStartHour, 2);
                 document.querySelector('#ClipWindowEnd').value = config.ClipWindowEnd || jrHour(config.ClipWindowEndHour, 6);
@@ -1066,13 +1353,7 @@
                 config.BannerSlides = isNaN(slides) ? 5 : Math.max(5, Math.min(10, slides));
                 var festiveCount = parseInt(document.querySelector('#FestiveCount').value, 10);
                 config.FestiveCount = isNaN(festiveCount) ? 5 : Math.max(5, Math.min(10, festiveCount));
-                config.FestivePosition = document.querySelector('#FestivePosition').value === 'boxes' ? 'boxes' : 'top';
-                config.FestiveCustom = document.querySelector('#FestiveCustom').value;
-                config.FestiveEvents = Array.prototype.map.call(document.querySelectorAll('.jrFestival:checked'), function (b) { return b.value; }).join(',');
-                config.FestiveExtra = Array.prototype.map.call(document.querySelectorAll('.jrFestivalExtra'), function (i) {
-                    var v = i.value.split(/[,\n]/).map(function (x) { return x.replace(/:/g, ' ').trim(); }).filter(function (x) { return x; }).join(', ');
-                    return v ? i.getAttribute('data-festival') + ': ' + v : '';
-                }).filter(function (x) { return x; }).join('\n');
+                jrFestiveSave(config);
                 var genreCount = parseInt(document.querySelector('#GenreCount').value, 10);
                 config.GenreCount = isNaN(genreCount) ? 6 : Math.max(1, Math.min(10, genreCount));
                 var collectionCount = parseInt(document.querySelector('#CollectionCount').value, 10);

@@ -103,7 +103,7 @@
       return { sound: c.previewWebSound !== false, panel: c.previewWebPanel !== false, banner: c.previewWebBanner !== false };
     }
     if (state.device === 'phone') {
-      return { sound: c.previewPhoneSound !== false, panel: false, banner: c.previewPhoneBanner !== false, details: c.previewPhoneDetails !== false };
+      return { sound: c.previewPhoneSound !== false, panel: false, banner: c.previewPhoneBanner !== false, details: c.previewPhoneDetails !== false, festive: c.previewPhoneFestive !== false };
     }
     return { sound: c.previewSound !== false, panel: c.previewPanel !== false, banner: c.previewBanner !== false };
   }
@@ -116,9 +116,8 @@
   }
 
   // JellyReel's blocks above Jellyfin's Home rows always come in this order, whichever loads
-  // first: banner, festive row (top), genre boxes, collection boxes (top), festive row (under
-  // the boxes). Then Jellyfin's rows.
-  var ABOVE_ROWS = ['jr-banner', 'jr-festive--top', 'jr-genres', 'jr-collections', 'jr-festive--boxes'];
+  // first: banner, genre boxes, collection boxes (when fixed at the top). Then Jellyfin's rows.
+  var ABOVE_ROWS = ['jr-banner', 'jr-genres', 'jr-collections'];
   function aboveRank(node) {
     for (var i = 0; i < ABOVE_ROWS.length; i++) {
       if (node.classList && node.classList.contains(ABOVE_ROWS[i])) { return i; }
@@ -283,11 +282,13 @@
     function enabled(owner) {
       var c = state.config;
       if (!c.clipsEnabled) { return false; }
-      // Phones: only the title page and (0.8.0) the home banner. Never a card.
+      // Phones: the title page, the home banner (0.8.0) and the festive row's big card (0.8.1).
+      // Never an ordinary card.
       if (state.device === 'phone') {
         if (c.previewsPhone !== true) { return false; }
         if (owner === 'details') { return c.previewPhoneDetails !== false; }
         if (owner === 'banner') { return c.previewPhoneBanner !== false; }
+        if (owner === 'festive') { return c.previewPhoneFestive !== false; } // the festive row's big card (0.8.1)
         return false;
       }
       if (owner === 'details') { return false; }
@@ -367,8 +368,8 @@
       v.className = 'jr-preview';
       v.setAttribute('playsinline', '');
       v.setAttribute('preload', 'auto');
-      // Phone home banner: always starts muted (0.8.0); the speaker button turns sound on.
-      if (phone && token.owner === 'banner') {
+      // Phone home banner and festive card: always start muted (0.8.0); the speaker button turns sound on.
+      if (phone && (token.owner === 'banner' || token.owner === 'festive')) {
         v.muted = phoneSound !== true;
       } else {
         v.muted = phone && phoneSound !== null ? !phoneSound : !deviceClip().sound;
@@ -454,7 +455,8 @@
     onViewChange(function () { stop(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { stop(); } });
 
-    function busy() { return !!current; } // a clip is playing or waiting to start
+    // A clip is playing or waiting to start (of this owner, when one is given).
+    function busy(owner) { return !!current && (!owner || current.owner === owner); }
 
     return { schedule: schedule, stop: stop, playing: playing, enabled: enabled, busy: busy };
   })();
@@ -509,6 +511,15 @@
         info.appendChild(el('h2', 'jr-banner__title', item.Name || ''));
       }
       info.appendChild(el('div', 'jr-banner__meta', metaLine(item)));
+      // 0.8.0: quality badges (4K, HDR, Dolby Vision, Atmos, 5.1, CC, SDH, AD) under the details.
+      if (state.config.qualityBadges !== false) {
+        var badgeRow = el('div', 'jr-badges jr-banner__badges');
+        info.appendChild(badgeRow);
+        TitleInfo.badgesFor(item).then(function (list) {
+          if (!document.body.contains(badgeRow)) { return; }
+          (list || []).forEach(function (b) { badgeRow.appendChild(el('span', 'jr-badge', b)); });
+        });
+      }
       if (device !== 'phone' && item.Overview) {
         info.appendChild(el('p', 'jr-banner__overview', item.Overview));
       }
@@ -971,6 +982,115 @@
     };
   })();
 
+  // ---- Placing a JellyReel row at a random place among Jellyfin's Home rows ------------------
+  // Used by the collection row (when "random") and the festive row (always random, 0.8.0).
+  // Jellyfin's Home rows: every visible row section, at any depth (plugins such as Home Screen
+  // Sections wrap their rows in an extra box, 0.5.x-0.7.0), sorted by where they are drawn
+  // (Home Screen Sections uses the CSS "order" property, 0.7.1).
+  var RANDOM_ROWS = '.jr-collections, .jr-festive';
+  function rowOrder(n) {
+    var o = parseInt(window.getComputedStyle ? window.getComputedStyle(n).order : '0', 10);
+    return isNaN(o) ? 0 : o;
+  }
+  function homeRows(container) {
+    var all = container.querySelectorAll('.verticalSection, .homeSection, [class*="section"]');
+    var list = [];
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (n.matches && n.matches(RANDOM_ROWS)) { continue; }
+      if (n.closest && n.closest(RANDOM_ROWS)) { continue; }
+      if (!/(^|\s)(verticalSection|homeSection|section\d+)(\s|$)/.test(n.className)) { continue; }
+      if (n.hidden || n.id === 'hssLoadingIndicator' || n.classList.contains('hide')) { continue; }
+      var parentRow = n.parentNode && n.parentNode.closest ? n.parentNode.closest('.verticalSection, .homeSection') : null;
+      if (parentRow && container.contains(parentRow)) { continue; } // a row inside a row
+      list.push(n);
+    }
+    var visible = list.filter(function (n) { return n.offsetHeight > 0; });
+    var anyLayout = list.some(function (n) { return n.offsetHeight > 0; }) || container.offsetHeight > 0;
+    if (anyLayout) { list = visible; }
+    var withPos = list.map(function (n, i) { return { n: n, o: rowOrder(n), i: i }; });
+    withPos.sort(function (a, b) { return a.o - b.o || a.i - b.i; });
+    return withPos.map(function (x) { return x.n; });
+  }
+  // A random place among the rows, never right at the top (before row 2, 3, ... or after the
+  // last), and not straight next to the other JellyReel row when there is a choice.
+  function placeAmongRows(section, container, label) {
+    var list = homeRows(container);
+    if (!list.length) { container.appendChild(section); return; }
+    var at = list.length === 1 ? 1 : 1 + Math.floor(Math.random() * list.length);
+    for (var tries = 0; tries < 6 && list.length > 2; tries++) {
+      var t = list[at];
+      var prev = t ? t.previousElementSibling : list[list.length - 1].nextElementSibling;
+      var next = t || null;
+      var nearOther = (prev && prev !== section && prev.matches && prev.matches(RANDOM_ROWS)) ||
+        (t && t.previousElementSibling && t.previousElementSibling !== section && t.previousElementSibling.matches && t.previousElementSibling.matches(RANDOM_ROWS)) ||
+        (next && next !== section && next.matches && next.matches(RANDOM_ROWS));
+      if (!nearOther) { break; }
+      at = 1 + Math.floor(Math.random() * list.length);
+    }
+    if (at >= list.length) {
+      var last = list[list.length - 1];
+      section.style.order = String(rowOrder(last) + 1);
+      last.parentNode.insertBefore(section, last.nextSibling);
+    } else {
+      var target = list[at];
+      var before = list[at - 1];
+      section.style.order = String(before ? Math.max(rowOrder(before), rowOrder(target) - 1) : rowOrder(target));
+      target.parentNode.insertBefore(section, target);
+    }
+    log((label || 'row') + ': placed at row ' + at + ' of ' + list.length);
+  }
+  // Home Screen Sections keeps adding rows for a few seconds and Jellyfin sometimes redraws its
+  // rows: check the place again as the rows settle, and put the row back once if it was wiped.
+  // Returns a function that stops watching.
+  function keepAmongRows(section, container, alive, label) {
+    var timers = [1500, 4000, 8000].map(function (ms) {
+      return setTimeout(function () {
+        if (!alive() || !document.body.contains(section)) { return; }
+        var list = homeRows(container);
+        if (list.length < 2) { return; }
+        var top = section.getBoundingClientRect().top;
+        var second = list[1].getBoundingClientRect().top;
+        if ((top > 0 || second > 0) && top < second) { placeAmongRows(section, container, label); }
+      }, ms);
+    });
+    var watcher = null, again = null;
+    function stop() {
+      timers.forEach(clearTimeout);
+      if (again) { clearTimeout(again); again = null; }
+      if (watcher) { watcher.disconnect(); watcher = null; }
+    }
+    if (window.MutationObserver) {
+      watcher = new MutationObserver(function () {
+        if (!alive() || !document.body.contains(container)) { stop(); return; }
+        if (container.contains(section)) { return; }
+        if (again) { clearTimeout(again); }
+        again = setTimeout(function () {
+          again = null;
+          if (alive() && !container.contains(section) && homeRows(container).length) { placeAmongRows(section, container, label); }
+        }, 1000);
+      });
+      watcher.observe(container, { childList: true });
+      if (section.parentNode && section.parentNode !== container) { watcher.observe(section.parentNode, { childList: true }); }
+    }
+    return stop;
+  }
+  // Waits until the number of Home rows stays the same for about a second (rows arrive one by
+  // one as they load), then gives the rows container. One waiter per row module.
+  function settledHome() {
+    var lastCount = -1, sameFor = 0;
+    return function () {
+      var page = visiblePage();
+      var c = page ? page.querySelector('.homeSectionsContainer') : null;
+      if (!c) { lastCount = -1; sameFor = 0; return null; }
+      var n = homeRows(c).length;
+      if (n > 0 && n === lastCount) { sameFor++; } else { sameFor = 0; }
+      lastCount = n;
+      if (sameFor >= 4) { lastCount = -1; sameFor = 0; return c; }
+      return null;
+    };
+  }
+
   // ---- Home collection boxes ----------------------------------------------------
   // A second row, separate from the genre boxes: random collections (box sets) from
   // this server. Hidden when the server has no collections. By default the row lands
@@ -1030,71 +1150,17 @@
       return b;
     }
 
-    // Jellyfin's Home rows: every visible element directly inside the rows container
-    // (Jellyfin's own rows and those added by plugins such as Home Screen Sections).
-    // Plugins such as Home Screen Sections can wrap their rows in an extra box, so the rows are
-    // found at any depth: every row section that is not inside another row (0.5.x-0.7.0 only
-    // looked at direct children, saw one wrapper and kept placing the row at the top).
-    function rows(container) {
-      var all = container.querySelectorAll('.verticalSection, .homeSection, [class*="section"]');
-      var list = [];
-      for (var i = 0; i < all.length; i++) {
-        var n = all[i];
-        if (n.classList.contains('jr-collections') || n.closest('.jr-collections')) { continue; }
-        if (!/(^|\s)(verticalSection|homeSection|section\d+)(\s|$)/.test(n.className)) { continue; }
-        if (n.hidden || n.id === 'hssLoadingIndicator' || n.classList.contains('hide')) { continue; }
-        var parentRow = n.parentNode && n.parentNode.closest ? n.parentNode.closest('.verticalSection, .homeSection') : null;
-        if (parentRow && container.contains(parentRow)) { continue; } // a row inside a row
-        list.push(n);
-      }
-      // Only rows you can see: Home Screen Sections keeps a loading spinner and hidden rows
-      // (0 px tall) at the top; counting them kept the collection row at the top (0.7.1).
-      var visible = list.filter(function (n) { return n.offsetHeight > 0; });
-      var anyLayout = list.some(function (n) { return n.offsetHeight > 0; }) || container.offsetHeight > 0;
-      if (anyLayout) { list = visible; }
-      // Home Screen Sections arranges its rows on screen with the CSS "order" property, not by
-      // their place in the page code. Sort by that, so "row 2" means the second row you see.
-      var withPos = list.map(function (n, i) { return { n: n, o: orderOf(n), i: i }; });
-      withPos.sort(function (a, b) { return a.o - b.o || a.i - b.i; });
-      return withPos.map(function (x) { return x.n; });
-    }
-
-    function orderOf(n) {
-      var o = parseInt(window.getComputedStyle ? window.getComputedStyle(n).order : '0', 10);
-      return isNaN(o) ? 0 : o;
-    }
-
     function place(section, container) {
-      var page = container.parentNode;
       if (state.config.collectionPosition === 'top') {
         // Fixed: under the genre boxes, above Jellyfin's rows.
-        placeAboveRows(page, section, container);
+        placeAboveRows(container.parentNode, section, container);
         return;
       }
-      var list = rows(container);
-      if (!list.length) { container.appendChild(section); return; }
-      // A random place among the rows, but never straight under the genre boxes (that is what
-      // the "Always under the genre boxes" option is for): before row 2, 3, ... or after the last.
-      var at = list.length === 1 ? 1 : 1 + Math.floor(Math.random() * list.length);
-      // Take the screen position of the chosen row as well as its place in the code: without an
-      // "order" of its own the row was always drawn first, right under the genre boxes
-      // (0.5.1-0.7.4), wherever it sat in the code.
-      if (at >= list.length) {
-        var last = list[list.length - 1];
-        section.style.order = String(orderOf(last) + 1);
-        last.parentNode.insertBefore(section, last.nextSibling);
-      } else {
-        var target = list[at];
-        var before = list[at - 1];
-        // Between the row before and the chosen row; equal numbers keep the code order.
-        section.style.order = String(before ? Math.max(orderOf(before), orderOf(target) - 1) : orderOf(target));
-        target.parentNode.insertBefore(section, target);
-      }
-      log('collections: placed at row ' + at + ' of ' + list.length);
+      placeAmongRows(section, container, 'collections');
     }
 
     function stopWatching() {
-      if (watcher) { watcher.disconnect(); watcher = null; }
+      if (watcher) { watcher(); watcher = null; }
     }
 
     function render(container, myVisit) {
@@ -1124,73 +1190,29 @@
         picked.forEach(function (i) { row.appendChild(box(i, device)); });
         section.appendChild(row);
         place(section, container);
-        // Home Screen Sections keeps adding and showing rows for a few seconds. Check the place
-        // again as the rows settle, and move the row if it is still above the second visible
-        // row (0.5.x-0.7.3: it stayed right under the genre boxes).
-        [1500, 4000, 8000].forEach(function (ms) {
-          setTimeout(function () {
-            if (myVisit !== visit || !running || state.config.collectionPosition === 'top') { return; }
-            if (!document.body.contains(section)) { return; }
-            var list = rows(container);
-            if (list.length < 2) { return; }
-            // Compare where they are drawn on screen, not their place in the code.
-            var top = section.getBoundingClientRect().top;
-            var second = list[1].getBoundingClientRect().top;
-            if (top > 0 || second > 0) {
-              if (top < second) { place(section, container); } // still above row 2: move it down
-            }
-          }, ms);
-        });
-        // Jellyfin sometimes redraws its rows (for example after playback). Watch only the
-        // direct children of this one container, and put the row back once if it was wiped.
-        if (state.config.collectionPosition !== 'top' && window.MutationObserver) {
-          var again = null;
-          watcher = new MutationObserver(function () {
-            if (myVisit !== visit || !running) { stopWatching(); return; }
-            if (!document.body.contains(container)) { stopWatching(); return; }
-            if (container.contains(section)) { return; }
-            // Wiped by a redraw: put it back (at a new random place) once the rows settle.
-            if (again) { clearTimeout(again); }
-            again = setTimeout(function () {
-              again = null;
-              if (myVisit === visit && running && !container.contains(section) && rows(container).length) {
-                place(section, container);
-              }
-            }, 1000);
-          });
-          watcher.observe(container, { childList: true });
-          // Also watch the box the row was put in, when that is a wrapper inside the container.
-          if (section.parentNode && section.parentNode !== container) {
-            watcher.observe(section.parentNode, { childList: true });
-          }
+        if (state.config.collectionPosition !== 'top') {
+          watcher = keepAmongRows(section, container, function () { return myVisit === visit && running; }, 'collections');
         }
       }, function (err) {
         log('collections: could not load', err);
       });
     }
 
-    // For the random place, wait until Jellyfin has finished adding its rows: the number of
-    // rows must stay the same for about a second (rows arrive one by one as they load).
-    var lastCount = -1;
-    var sameFor = 0;
+    // For the random place, wait until Jellyfin has finished adding its rows.
+    var settled = settledHome();
     function homeContainer() {
-      var page = visiblePage();
-      var c = page ? page.querySelector('.homeSectionsContainer') : null;
-      if (!c) { lastCount = -1; sameFor = 0; return null; }
-      if (state.config.collectionPosition === 'top') { return c; }
-      var n = rows(c).length;
-      if (n > 0 && n === lastCount) { sameFor++; } else { sameFor = 0; }
-      lastCount = n;
-      if (sameFor >= 4) { lastCount = -1; sameFor = 0; return c; }
-      return null;
+      if (state.config.collectionPosition === 'top') {
+        var page = visiblePage();
+        return page ? page.querySelector('.homeSectionsContainer') : null;
+      }
+      return settled();
     }
 
     function onView() {
       if (!running) { return; }
       if (!onHome()) { stopWatching(); return; }
       var myVisit = ++visit;
-      lastCount = -1;
-      sameFor = 0;
+      settled = settledHome();
       waitFor(homeContainer, 15000, function (container) {
         if (myVisit !== visit || !onHome() || !running) { return; }
         render(container, myVisit);
@@ -1219,31 +1241,92 @@
   // Big cards (about 2.5 on screen) for the festival that is on (Christmas, Chinese New Year,
   // Hari Raya, Deepavali, ...). The server knows the dates and which titles fit; the titles are
   // then asked for as the signed-in person, so each person only sees what their account may
-  // see. Shown only with at least 3 titles. "Hide this row" hides it on this device until the
-  // next festival. TV: the clip plays on the card that has focus; web: when the mouse rests on
-  // a card (both follow the "In the wide panel" clip tick box). Phones: picture only.
+  // see. Shown only with at least 3 titles, at a random place among the Home rows. The ‹ ›
+  // buttons beside the row's name move one card at a time (TV and web; phones swipe).
+  // TV: the clip plays on the card that has focus; web: when the mouse rests on a card (both
+  // follow the "In the wide panel" clip tick box). Phones: picture only.
   var Festive = (function () {
     var running = false;
     var visit = 0;
+    var stopKeeping = null;
+    var settled = settledHome();
 
-    function hideKey() { return 'jellyreel-festive-hidden-' + state.device; }
-    function hiddenFor(id) {
-      try { return window.localStorage.getItem(hideKey()) === id + ':' + new Date().getFullYear(); } catch (e) { return false; }
+    // 0.8.0 had a "Hide this row" button with no way back (removed in 0.8.1): forget what it stored.
+    try {
+      ['tv', 'web', 'phone'].forEach(function (d) { window.localStorage.removeItem('jellyreel-festive-hidden-' + d); });
+    } catch (e) { }
+
+    // Moves the row one card left or right and updates the buttons at the ends.
+    function scrollRow(row, dir) {
+      var first = row.querySelector('.jr-festive__card');
+      if (!first) { return; }
+      var gap = parseFloat(window.getComputedStyle ? window.getComputedStyle(row).columnGap : '0') || 0;
+      var step = (first.getBoundingClientRect().width || first.offsetWidth || row.clientWidth * 0.4 || 320) + gap;
+      if (typeof row.scrollBy === 'function') {
+        row.scrollBy({ left: dir * step, behavior: 'smooth' });
+      } else {
+        row.scrollLeft += dir * step;
+      }
     }
-    function hide(id) {
-      try { window.localStorage.setItem(hideKey(), id + ':' + new Date().getFullYear()); } catch (e) { }
+    function paintArrows(row, prev, next) {
+      var max = row.scrollWidth - row.clientWidth;
+      prev.disabled = row.scrollLeft <= 2;
+      next.disabled = max <= 2 || row.scrollLeft >= max - 2;
     }
 
     function clipsOn() {
-      return state.device !== 'phone' && deviceClip().panel && Preview.enabled('festive');
+      if (state.device === 'phone') { return deviceClip().festive && Preview.enabled('festive'); }
+      return deviceClip().panel && Preview.enabled('festive');
+    }
+
+    // Phones: the big card in the middle of the screen plays its clip by itself, like the
+    // big cards of other streaming apps. Swiping to the next card plays that one; scrolling the
+    // row off the screen stops it.
+    function watchPhoneCards(row, myVisit) {
+      if (typeof window.IntersectionObserver !== 'function') { return; }
+      var seen = {};
+      var playingCard = null;
+      var timer = null;
+      var obs = new window.IntersectionObserver(function (entries) {
+        if (myVisit !== visit || !running || !document.body.contains(row)) { obs.disconnect(); return; }
+        entries.forEach(function (e) { seen[e.target.getAttribute('data-id')] = { r: e.intersectionRatio, el: e.target }; });
+        var best = null;
+        Object.keys(seen).forEach(function (k) {
+          if (seen[k].r >= 0.6 && (!best || seen[k].r > best.r)) { best = seen[k]; }
+        });
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (!best) {
+          if (playingCard) { Preview.stop('festive'); playingCard = null; }
+          return;
+        }
+        if (best.el === playingCard && Preview.busy('festive')) { return; }
+        // Wait until the swipe has settled.
+        timer = setTimeout(function () {
+          timer = null;
+          if (myVisit !== visit || !running) { return; }
+          playingCard = best.el;
+          Preview.schedule('festive', best.el.querySelector('.jr-festive__media'), best.el.getAttribute('data-id'), 700, null);
+        }, 250);
+      }, { threshold: [0, 0.6, 0.9, 1] });
+      Array.prototype.forEach.call(row.querySelectorAll('.jr-festive__card'), function (c) { obs.observe(c); });
+      return obs;
     }
 
     function card(item, device) {
-      var b = el('button', 'jr-festive__card');
-      b.type = 'button';
+      var phone = device === 'phone';
+      // Phones: a div, because the clip's speaker button sits inside the card.
+      var b = el(phone ? 'div' : 'button', 'jr-festive__card');
+      if (phone) {
+        b.setAttribute('role', 'button');
+        b.tabIndex = 0;
+      } else {
+        b.type = 'button';
+      }
       b.setAttribute('data-id', item.Id);
       var media = el('div', 'jr-festive__media');
-      var src = imageUrl(item, 'Backdrop', device === 'phone' ? 720 : 960) || imageUrl(item, 'Thumb', 960) || imageUrl(item, 'Primary', 720);
+      var src = phone
+        ? (imageUrl(item, 'Primary', 720) || imageUrl(item, 'Backdrop', 720))
+        : (imageUrl(item, 'Backdrop', 960) || imageUrl(item, 'Thumb', 960) || imageUrl(item, 'Primary', 720));
       if (src) {
         var img = el('img', 'jr-festive__img');
         img.alt = '';
@@ -1266,10 +1349,15 @@
         info.appendChild(el('div', 'jr-festive__name', item.Name || ''));
       }
       info.appendChild(el('div', 'jr-festive__meta', metaLine(item)));
+      var line = (item.Taglines && item.Taglines[0]) || (phone ? item.Overview : '');
+      if (phone && line) { info.appendChild(el('div', 'jr-festive__tagline', line)); }
       b.appendChild(info);
       b.addEventListener('click', function () { openDetails(item); });
+      if (phone) {
+        b.addEventListener('keydown', function (e) { if (e.key === 'Enter') { openDetails(item); } });
+      }
 
-      if (clipsOn()) {
+      if (clipsOn() && !phone) {
         var wait = function () {
           var d = parseInt(state.config.previewPanelDelayMs, 10);
           return d >= 500 ? d : 2500;
@@ -1292,13 +1380,12 @@
       removeAll('.jr-festive');
       a.getJSON(a.getUrl('JellyReel/Festive')).then(function (f) {
         if (myVisit !== visit || !running || !f || !f.id || !f.itemIds || !f.itemIds.length) { return; }
-        if (hiddenFor(f.id)) { log('festive: hidden on this device'); return; }
         var count = parseInt(state.config.festiveCount, 10);
         count = isNaN(count) ? 5 : Math.max(5, Math.min(10, count));
         var ids = f.itemIds.slice(0, 40);
         return a.getItems(a.getCurrentUserId(), {
           Ids: ids.join(','),
-          Fields: 'Overview,Genres,ProductionYear,EndDate,Status,OfficialRating,RunTimeTicks,ChildCount',
+          Fields: 'Overview,Taglines,Genres,ProductionYear,EndDate,Status,OfficialRating,RunTimeTicks,ChildCount',
           EnableUserData: true,
           EnableTotalRecordCount: false
         }).then(function (res) {
@@ -1313,37 +1400,42 @@
           });
           if (items.length < 3) { log('festive: only ' + items.length + ' titles for this person'); return; }
           var device = state.device;
-          var top = state.config.festivePosition !== 'boxes';
-          var section = el('div', 'jr-festive verticalSection jr-festive--' + device + ' ' + (top ? 'jr-festive--top' : 'jr-festive--boxes'));
+          var section = el('div', 'jr-festive verticalSection jr-festive--' + device);
           section.setAttribute('data-festival', f.id);
           var head = el('div', 'jr-festive__head padded-left padded-right');
           head.appendChild(el('h2', 'sectionTitle sectionTitle-cards jr-festive__title', f.name || 'Festive picks'));
-          var hideBtn = el('button', 'jr-festive__hide', 'Hide this row');
-          hideBtn.type = 'button';
-          hideBtn.addEventListener('click', function () {
-            hide(f.id);
-            Preview.stop('festive');
-            if (section.parentNode) { section.parentNode.removeChild(section); }
-          });
-          head.appendChild(hideBtn);
-          section.appendChild(head);
           var row = el('div', 'jr-festive__row padded-left padded-right');
           items.forEach(function (i) { row.appendChild(card(i, device)); });
+          if (device !== 'phone') {
+            var nav = el('div', 'jr-festive__nav');
+            var prev = el('button', 'jr-festive__arrow jr-festive__arrow--prev', '\u2039');
+            var next = el('button', 'jr-festive__arrow jr-festive__arrow--next', '\u203A');
+            prev.type = next.type = 'button';
+            prev.setAttribute('aria-label', 'Previous');
+            next.setAttribute('aria-label', 'Next');
+            prev.addEventListener('click', function () { scrollRow(row, -1); });
+            next.addEventListener('click', function () { scrollRow(row, 1); });
+            row.addEventListener('scroll', function () { paintArrows(row, prev, next); }, { passive: true });
+            nav.appendChild(prev);
+            nav.appendChild(next);
+            head.appendChild(nav);
+            setTimeout(function () { paintArrows(row, prev, next); }, 300);
+          }
+          section.appendChild(head);
           section.appendChild(row);
-          placeAboveRows(container.parentNode, section, container);
+          placeAmongRows(section, container, 'festive');
+          if (device === 'phone' && clipsOn()) { watchPhoneCards(row, myVisit); }
+          if (stopKeeping) { stopKeeping(); }
+          stopKeeping = keepAmongRows(section, container, function () { return myVisit === visit && running; }, 'festive');
         });
       }).then(null, function (err) { log('festive: could not load', err); });
     }
 
-    function homeContainer() {
-      var page = visiblePage();
-      return page ? page.querySelector('.homeSectionsContainer') : null;
-    }
-
     function onView() {
-      if (!running || !onHome()) { return; }
+      if (!running || !onHome()) { if (stopKeeping) { stopKeeping(); stopKeeping = null; } return; }
       var myVisit = ++visit;
-      waitFor(homeContainer, 8000, function (container) {
+      settled = settledHome();
+      waitFor(function () { return settled(); }, 15000, function (container) {
         if (myVisit !== visit || !onHome() || !running) { return; }
         render(container, myVisit);
       });
@@ -1361,6 +1453,7 @@
         if (!running) { return; }
         running = false;
         visit++;
+        if (stopKeeping) { stopKeeping(); stopKeeping = null; }
         Preview.stop('festive');
         removeAll('.jr-festive');
       }
@@ -1657,6 +1750,24 @@
     }
 
     // A series has no file of its own: its badges come from its first episode.
+    // Badges for any title, worked out once per title and remembered (home banner, 0.8.0).
+    // A movie from a list has no stream details, so it is asked for once on its own.
+    var badgeCache = {};
+    var badgeOrder = [];
+    function badgesFor(item) {
+      if (!item || !item.Id) { return Promise.resolve([]); }
+      if (badgeCache[item.Id]) { return badgeCache[item.Id]; }
+      var a = api();
+      var full = (item.Type === 'Series' || item.Type === 'Season' || item.MediaSources || item.MediaStreams || !a)
+        ? Promise.resolve(item)
+        : a.getItem(a.getCurrentUserId(), item.Id).then(function (x) { return x || item; }, function () { return item; });
+      var p = full.then(mediaItem).then(badges, function () { return []; });
+      badgeCache[item.Id] = p;
+      badgeOrder.push(item.Id);
+      if (badgeOrder.length > 120) { delete badgeCache[badgeOrder.shift()]; }
+      return p;
+    }
+
     function mediaItem(item) {
       if (item.Type !== 'Series' && item.Type !== 'Season') { return Promise.resolve(item); }
       var a = api();
@@ -1850,7 +1961,8 @@
         visit++;
         clear();
       },
-      badges: badges
+      badges: badges,
+      badgesFor: badgesFor
     };
   })();
 
