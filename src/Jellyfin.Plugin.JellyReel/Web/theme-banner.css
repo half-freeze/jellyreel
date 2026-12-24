@@ -241,7 +241,7 @@
 
 /* ---- 0.8.0: slides -------------------------------------------------------------------------
    Dots show which title you are on (TV: just a marker; web and phones: tap or click one).
-   TV: a round > button on the right moves to the next title. Web: < > arrows show when the
+   TV: right on More Info shows the next title, left on Play the one before (0.8.2). Web: < > arrows show when the
    mouse is over the banner. Phones: swipe left or right. */
 .jr-banner__dots {
   position: absolute;
@@ -276,31 +276,6 @@
 .jr-banner--tv .jr-banner__dot {
   cursor: default;
   pointer-events: none;
-}
-.jr-banner__next {
-  position: absolute;
-  z-index: 3;
-  right: 2.4%;
-  top: 50%;
-  width: 2.6em;
-  height: 2.6em;
-  margin-top: -1.3em;
-  padding: 0 0 0.12em;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.35);
-  color: #ffffff;
-  font: inherit;
-  font-size: 1.6em;
-  line-height: 1;
-  outline: none;
-  cursor: pointer;
-}
-.jr-banner__next:focus,
-.jr-banner__next:hover {
-  background: #ffffff;
-  color: #0a0d18;
-  transform: scale(1.08);
 }
 .jr-banner__arrow {
   position: absolute;
@@ -379,4 +354,94 @@
 .jr-banner.jr-clip-playing .jr-banner__badges {
   opacity: 0;
   transition: opacity 0.5s ease-out;
+}
+
+/* ---- 0.8.2: the whole title always fits, and the logo goes to the corner during a clip -----
+   The text block now runs from near the top to the bottom of the banner and stacks from the
+   bottom up. A tall logo shrinks to the space that is left (it is never cut at the top), and a
+   long name without a logo gets a smaller size. While a clip plays, the details, badges and
+   synopsis fold away and the logo shrinks into the bottom-left corner, just above the
+   buttons; the buttons keep their size. */
+.jr-banner--tv .jr-banner__info,
+.jr-banner--web .jr-banner__info {
+  top: 7%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  overflow: hidden;
+}
+.jr-banner--tv .jr-banner__info > *,
+.jr-banner--web .jr-banner__info > * {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.jr-banner--tv .jr-banner__info > .jr-banner__logo,
+.jr-banner--web .jr-banner__info > .jr-banner__logo {
+  flex: 0 1 auto;
+  min-height: 2.5em;
+  max-width: 85%;
+  transform-origin: left bottom;
+}
+.jr-banner--tv .jr-banner__logo {
+  max-height: 17vh;
+}
+.jr-banner--web .jr-banner__logo {
+  max-height: 15vh;
+}
+.jr-banner__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  transform-origin: left bottom;
+}
+.jr-banner--tv .jr-banner__title--long,
+.jr-banner--web .jr-banner__title--long {
+  font-size: 1.9em;
+}
+.jr-banner--tv .jr-banner__meta,
+.jr-banner--web .jr-banner__meta {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* During a clip: no whole-block shrink any more (it made the buttons tiny and left the logo
+   in the middle). */
+.jr-banner--tv.jr-clip-playing .jr-banner__info,
+.jr-banner--web.jr-clip-playing .jr-banner__info {
+  transform: none;
+}
+.jr-banner--tv .jr-banner__meta,
+.jr-banner--tv .jr-banner__overview,
+.jr-banner--tv .jr-banner__badges,
+.jr-banner--web .jr-banner__meta,
+.jr-banner--web .jr-banner__overview,
+.jr-banner--web .jr-banner__badges {
+  max-height: 10em;
+  transition: max-height 0.5s ease-out, margin 0.5s ease-out, opacity 0.4s ease-out;
+}
+.jr-banner--tv.jr-clip-playing .jr-banner__meta,
+.jr-banner--tv.jr-clip-playing .jr-banner__overview,
+.jr-banner--tv.jr-clip-playing .jr-banner__badges,
+.jr-banner--web.jr-clip-playing .jr-banner__meta,
+.jr-banner--web.jr-clip-playing .jr-banner__overview,
+.jr-banner--web.jr-clip-playing .jr-banner__badges {
+  max-height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  opacity: 0;
+}
+.jr-banner--tv .jr-banner__logo,
+.jr-banner--tv .jr-banner__title,
+.jr-banner--web .jr-banner__logo,
+.jr-banner--web .jr-banner__title {
+  transition: transform 0.5s ease-out;
+}
+.jr-banner--tv.jr-clip-playing .jr-banner__logo,
+.jr-banner--tv.jr-clip-playing .jr-banner__title,
+.jr-banner--web.jr-clip-playing .jr-banner__logo,
+.jr-banner--web.jr-clip-playing .jr-banner__title {
+  transform: scale(0.62);
 }

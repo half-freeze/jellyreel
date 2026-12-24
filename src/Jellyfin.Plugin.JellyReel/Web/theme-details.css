@@ -593,3 +593,81 @@ html[data-jellyreel="tv"].jr-hide-poster .itemDetailPage .nameContainer > * {
 html[data-jellyreel="phone"] .jr-badges--native {
   justify-content: center;
 }
+
+/* ---- 0.8.2: audio, subtitles and version on the TV title page ------------------------------
+   A quiet line under the year and badges says what will play; the round buttons (headphones,
+   subtitles, versions) open a small list in the middle of the screen. */
+.jr-ti__tracks {
+  margin: -0.4vw 0 1.3vw;
+  font-size: 0.85vw;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jr-ti-menu {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+.jr-ti-menu__panel {
+  min-width: 26vw;
+  max-width: 44vw;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  padding: 1.4vw 0.8vw 0.8vw;
+  border-radius: 1vw;
+  background: #1c2133;
+  box-shadow: 0 1vw 3vw rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+}
+.jr-ti-menu__title {
+  font-size: 1.3vw;
+  font-weight: 700;
+  padding: 0 0.8vw 0.8vw;
+}
+.jr-ti-menu__list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2vw;
+}
+.jr-ti-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.8vw;
+  width: 100%;
+  padding: 0.7vw 0.9vw;
+  border: 0;
+  border-radius: 0.6vw;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.05vw;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+.jr-ti-menu__item .jr-ti__icon {
+  width: 1.3vw;
+  height: 1.3vw;
+  flex: none;
+  visibility: hidden;
+}
+.jr-ti-menu__item.is-on .jr-ti__icon {
+  visibility: visible;
+}
+.jr-ti-menu__item:focus,
+.jr-ti-menu__item:hover {
+  background: #ffffff;
+  color: #0a0d18;
+}

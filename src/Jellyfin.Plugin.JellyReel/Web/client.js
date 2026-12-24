@@ -508,7 +508,9 @@
         l.src = logo;
         info.appendChild(l);
       } else {
-        info.appendChild(el('h2', 'jr-banner__title', item.Name || ''));
+        var name = item.Name || '';
+        // 0.8.2: long names get a smaller size so the whole name fits.
+        info.appendChild(el('h2', 'jr-banner__title' + (name.length > 22 ? ' jr-banner__title--long' : ''), name));
       }
       info.appendChild(el('div', 'jr-banner__meta', metaLine(item)));
       // 0.8.0: quality badges (4K, HDR, Dolby Vision, Atmos, 5.1, CC, SDH, AD) under the details.
@@ -618,7 +620,7 @@
         d.type = 'button';
         d.setAttribute('aria-label', 'Slide ' + (i + 1) + ': ' + (it.Name || ''));
         if (device === 'tv') {
-          d.tabIndex = -1; // TV: the dots only show where you are; the > button moves on
+          d.tabIndex = -1; // TV: the dots only show where you are; right / left on the remote moves on
         } else {
           d.addEventListener('click', function (e) { e.stopPropagation(); go(0, i); });
         }
@@ -626,12 +628,7 @@
       });
       box.appendChild(dots);
       if (device === 'tv') {
-        var next = el('button', 'jr-banner__next', '\u203A');
-        next.type = 'button';
-        next.setAttribute('data-jr-role', 'next');
-        next.setAttribute('aria-label', 'Next title');
-        next.addEventListener('click', function () { go(1); });
-        box.appendChild(next);
+        watchTvKeys();
       } else if (device === 'web') {
         [['prev', '\u2039', -1, 'Previous title'], ['next', '\u203A', 1, 'Next title']].forEach(function (a) {
           var b = el('button', 'jr-banner__arrow jr-banner__arrow--' + a[0], a[1]);
@@ -641,6 +638,35 @@
           box.appendChild(b);
         });
       }
+    }
+
+    // TV (0.8.2): right on the last button (More Info) shows the next title, left on the first
+    // button (Play) the one before, like moving along a row of cards. Up and down still go to
+    // Jellyfin's menu and the rows. Listened for before Jellyfin's own keys (capture), so focus
+    // does not jump away.
+    var tvKeysOn = false;
+    function watchTvKeys() {
+      if (tvKeysOn) { return; }
+      tvKeysOn = true;
+      window.addEventListener('keydown', function (e) {
+        if (!show || show.device !== 'tv' || show.items.length < 2) { return; }
+        var t = e.target;
+        if (!t || !t.closest || !show.box.contains(t)) { return; }
+        var code = e.keyCode || e.which;
+        var right = e.key === 'ArrowRight' || code === 39;
+        var left = e.key === 'ArrowLeft' || code === 37;
+        if (!right && !left) { return; }
+        var btns = Array.prototype.slice.call(show.box.querySelectorAll('.jr-banner__buttons .jr-btn'));
+        var at = btns.indexOf(t);
+        if (at < 0) { return; }
+        if (right && at === btns.length - 1) {
+          e.preventDefault(); e.stopPropagation();
+          go(1);
+        } else if (left && at === 0) {
+          e.preventDefault(); e.stopPropagation();
+          go(-1);
+        }
+      }, true);
     }
 
     // Phones: swipe left or right on the banner.
@@ -1241,8 +1267,9 @@
   // Big cards (about 2.5 on screen) for the festival that is on (Christmas, Chinese New Year,
   // Hari Raya, Deepavali, ...). The server knows the dates and which titles fit; the titles are
   // then asked for as the signed-in person, so each person only sees what their account may
-  // see. Shown only with at least 3 titles, at a random place among the Home rows. The ‹ ›
-  // buttons beside the row's name move one card at a time (TV and web; phones swipe).
+  // see. Shown only with at least 3 titles, at a random place among the Home rows. Web: the
+  // ‹ › buttons beside the row's name move one card at a time. TV: right / left on the remote
+  // (0.8.2). Phones: swipe.
   // TV: the clip plays on the card that has focus; web: when the mouse rests on a card (both
   // follow the "In the wide panel" clip tick box). Phones: picture only.
   var Festive = (function () {
@@ -1256,7 +1283,37 @@
       ['tv', 'web', 'phone'].forEach(function (d) { window.localStorage.removeItem('jellyreel-festive-hidden-' + d); });
     } catch (e) { }
 
-    // Moves the row one card left or right and updates the buttons at the ends.
+    // TV (0.8.2): right / left on the remote moves to the next / previous card and slides the
+    // row so that card sits at the left, like Jellyfin's own rows. At either end, focus stays
+    // in the row. Up and down are left to Jellyfin. Listened for before Jellyfin's own keys.
+    var tvKeysOn = false;
+    function watchTvKeys() {
+      if (tvKeysOn) { return; }
+      tvKeysOn = true;
+      window.addEventListener('keydown', function (e) {
+        var t = e.target;
+        if (!running || state.device !== 'tv' || !t || !t.classList || !t.classList.contains('jr-festive__card')) { return; }
+        var code = e.keyCode || e.which;
+        var right = e.key === 'ArrowRight' || code === 39;
+        var left = e.key === 'ArrowLeft' || code === 37;
+        if (!right && !left) { return; }
+        e.preventDefault();
+        e.stopPropagation();
+        var to = right ? t.nextElementSibling : t.previousElementSibling;
+        if (!to || !to.classList.contains('jr-festive__card')) { return; }
+        try { to.focus({ preventScroll: true }); } catch (x) { to.focus(); }
+        var row = to.parentNode;
+        var pad = parseFloat(window.getComputedStyle ? window.getComputedStyle(row).paddingLeft : '0') || 0;
+        var x = Math.max(0, to.offsetLeft - pad); // the row is position:relative, so this is from its own start
+        if (typeof row.scrollTo === 'function') {
+          row.scrollTo({ left: x, behavior: 'smooth' });
+        } else {
+          row.scrollLeft = x;
+        }
+      }, true);
+    }
+
+    // Web: moves the row one card left or right and updates the buttons at the ends.
     function scrollRow(row, dir) {
       var first = row.querySelector('.jr-festive__card');
       if (!first) { return; }
@@ -1406,7 +1463,10 @@
           head.appendChild(el('h2', 'sectionTitle sectionTitle-cards jr-festive__title', f.name || 'Festive picks'));
           var row = el('div', 'jr-festive__row padded-left padded-right');
           items.forEach(function (i) { row.appendChild(card(i, device)); });
-          if (device !== 'phone') {
+          if (device === 'tv') {
+            watchTvKeys();
+          }
+          if (device === 'web') {
             var nav = el('div', 'jr-festive__nav');
             var prev = el('button', 'jr-festive__arrow jr-festive__arrow--prev', '\u2039');
             var next = el('button', 'jr-festive__arrow jr-festive__arrow--next', '\u203A');
@@ -1791,7 +1851,10 @@
       favorite_border: 'M16.5 3c-1.7 0-3.4.8-4.5 2.1C10.9 3.8 9.2 3 7.5 3 4.4 3 2 5.4 2 8.5c0 3.8 3.4 6.9 8.6 11.5L12 21l1.4-1.3C18.6 15.4 22 12.3 22 8.5 22 5.4 19.6 3 16.5 3zm-4.4 15.6l-.1.1-.1-.1C7.1 14.2 4 11.4 4 8.5 4 6.5 5.5 5 7.5 5c1.5 0 3 1 3.6 2.4h1.9C13.5 6 15 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.9-3.1 5.7-7.9 10.1z',
       check: 'M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
       theaters: 'M18 3v2h-2V3H8v2H6V3H4v18h2v-2h2v2h8v-2h2v2h2V3h-2zM8 17H6v-2h2v2zm0-4H6v-2h2v2zm0-4H6V7h2v2zm10 8h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V7h2v2z',
-      more_horiz: 'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'
+      more_horiz: 'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+      headphones: 'M12 1a9 9 0 0 0-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h3c1.66 0 3-1.34 3-3v-7a9 9 0 0 0-9-9z',
+      subtitles: 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z',
+      video_library: 'M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z'
     };
     function drawIcon(name) {
       var ns = 'http://www.w3.org/2000/svg';
@@ -1815,6 +1878,134 @@
       b.setAttribute('data-icon', icon);
       b.addEventListener('click', function (e) { e.preventDefault(); target.click(); });
       return b;
+    }
+
+    // ---- 0.8.2: audio, subtitles and version on the TV title page ---------------------------
+    // Jellyfin keeps these choices in its own (now hidden) drop-downs, and its Play button reads
+    // them. Our round buttons open a small list made from those drop-downs and set them, so
+    // Play, Resume and "play from the beginning" use the choice exactly as before.
+    var TRACKS = [
+      { key: 'version', sel: '.selectSource', box: '.selectSourceContainer', icon: 'video_library', label: 'Version' },
+      { key: 'audio', sel: '.selectAudio', box: '.selectAudioContainer', icon: 'headphones', label: 'Audio' },
+      { key: 'subtitles', sel: '.selectSubtitles', box: '.selectSubtitlesContainer', icon: 'subtitles', label: 'Subtitles' }
+    ];
+    var trackWatch = null;
+    var menu = null;
+
+    function trackSelect(page, t) {
+      var s = page.querySelector(t.sel);
+      if (!s || !s.options || !s.options.length) { return null; }
+      var box = page.querySelector(t.box);
+      if (box && box.classList.contains('hide')) { return null; }
+      return s;
+    }
+    function chosenText(s) {
+      var o = s.options[s.selectedIndex];
+      return o ? o.textContent.trim() : '';
+    }
+    function fireChange(s) {
+      var ev;
+      try { ev = new Event('change', { bubbles: true }); } catch (e) { ev = document.createEvent('Event'); ev.initEvent('change', true, false); }
+      s.dispatchEvent(ev);
+    }
+
+    // The line under the facts ("Audio: English · Subtitles: Off") and the round buttons. A
+    // button only shows when there is something to choose (2 or more entries).
+    function paintTracks(page, block) {
+      if (!block || !document.body.contains(block)) { return; }
+      var buttons = block.querySelector('.jr-ti__buttons');
+      var line = block.querySelector('.jr-ti__tracks');
+      var focusedKey = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-jr-track');
+      Array.prototype.forEach.call(buttons.querySelectorAll('.jr-ti__track'), function (b) { b.parentNode.removeChild(b); });
+      var before = buttons.querySelector('.jr-ti__more');
+      var words = [];
+      TRACKS.forEach(function (t) {
+        var s = trackSelect(page, t);
+        if (!s) { return; }
+        if (t.key === 'audio' || (t.key === 'subtitles' && s.options.length > 1)) { words.push(t.label + ': ' + chosenText(s)); }
+        if (s.options.length < 2) { return; }
+        var b = el('button', 'jr-ti__round jr-ti__track jr-ti__track--' + t.key);
+        b.type = 'button';
+        b.setAttribute('aria-label', t.label + ': ' + chosenText(s));
+        b.title = t.label;
+        b.setAttribute('data-jr-track', t.key);
+        b.appendChild(drawIcon(t.icon));
+        b.addEventListener('click', function (e) { e.preventDefault(); openMenu(page, block, t, b); });
+        buttons.insertBefore(b, before || null);
+        if (focusedKey === t.key) { try { b.focus(); } catch (e) { } }
+      });
+      line.textContent = words.join('  \u00B7  ');
+      line.style.display = words.length ? '' : 'none';
+    }
+
+    function watchTracks(page, block) {
+      if (trackWatch) { trackWatch.disconnect(); trackWatch = null; }
+      var form = page.querySelector('.trackSelections');
+      paintTracks(page, block);
+      if (!form || typeof window.MutationObserver !== 'function') { return; }
+      var soon = null;
+      trackWatch = new MutationObserver(function () {
+        if (soon) { return; }
+        soon = setTimeout(function () { soon = null; paintTracks(page, block); }, 120);
+      });
+      trackWatch.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'disabled'] });
+    }
+
+    var BACK_KEYS = { Escape: 1, Backspace: 1, GoBack: 1, BrowserBack: 1 };
+    function onMenuKey(e) {
+      if (!menu) { return; }
+      var code = e.keyCode || e.which;
+      var items = Array.prototype.slice.call(menu.wrap.querySelectorAll('.jr-ti-menu__item'));
+      var at = items.indexOf(document.activeElement);
+      if (BACK_KEYS[e.key] || code === 27 || code === 8 || code === 461 || code === 10009) {
+        e.preventDefault(); e.stopPropagation(); closeMenu(); return;
+      }
+      if (e.key === 'ArrowDown' || code === 40) { e.preventDefault(); e.stopPropagation(); (items[Math.min(items.length - 1, at + 1)] || items[0]).focus(); return; }
+      if (e.key === 'ArrowUp' || code === 38) { e.preventDefault(); e.stopPropagation(); (items[Math.max(0, at - 1)] || items[0]).focus(); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || code === 37 || code === 39) { e.preventDefault(); e.stopPropagation(); return; }
+      if (e.key === 'Enter' || code === 13) { e.stopPropagation(); } // the button's own click still runs
+    }
+    function closeMenu() {
+      if (!menu) { return; }
+      var m = menu;
+      menu = null;
+      window.removeEventListener('keydown', onMenuKey, true);
+      if (m.wrap.parentNode) { m.wrap.parentNode.removeChild(m.wrap); }
+      if (m.opener && document.body.contains(m.opener)) { try { m.opener.focus(); } catch (e) { } }
+    }
+    function openMenu(page, block, t, opener) {
+      var s = trackSelect(page, t);
+      if (!s) { return; }
+      closeMenu();
+      var wrap = el('div', 'jr-ti-menu');
+      var panel = el('div', 'jr-ti-menu__panel');
+      panel.appendChild(el('div', 'jr-ti-menu__title', t.label));
+      var list = el('div', 'jr-ti-menu__list');
+      var focusMe = null;
+      Array.prototype.forEach.call(s.options, function (o, i) {
+        var b = el('button', 'jr-ti-menu__item' + (i === s.selectedIndex ? ' is-on' : ''));
+        b.type = 'button';
+        b.appendChild(drawIcon('check'));
+        b.appendChild(el('span', 'jr-ti-menu__text', o.textContent.trim()));
+        b.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          s.value = o.value;
+          fireChange(s); // a new version makes Jellyfin redraw the audio and subtitle lists
+          closeMenu();
+          setTimeout(function () { paintTracks(page, block); }, 150);
+        });
+        list.appendChild(b);
+        if (i === s.selectedIndex) { focusMe = b; }
+      });
+      panel.appendChild(list);
+      wrap.appendChild(panel);
+      wrap.addEventListener('click', function (e) { if (e.target === wrap) { closeMenu(); } });
+      document.body.appendChild(wrap);
+      menu = { wrap: wrap, opener: opener };
+      window.addEventListener('keydown', onMenuKey, true);
+      var f = focusMe || list.firstChild;
+      if (f) { try { f.focus(); } catch (e) { } if (f.scrollIntoView) { f.scrollIntoView({ block: 'nearest' }); } }
     }
 
     function buildBlock(page, item, media) {
@@ -1850,6 +2041,7 @@
       if (bits.length) { facts.appendChild(el('span', 'jr-ti__fact', bits.join(' · '))); }
       if (mode.badges) { facts.appendChild(badgeRow(badges(media))); }
       left.appendChild(facts);
+      left.appendChild(el('div', 'jr-ti__tracks'));
 
       var buttons = el('div', 'jr-ti__buttons focuscontainer-x');
       var nPlay = nativeButton(page, '.btnPlay') || nativeButton(page, '.btnResume');
@@ -1896,6 +2088,8 @@
     }
 
     function clear(page) {
+      closeMenu();
+      if (trackWatch) { trackWatch.disconnect(); trackWatch = null; }
       var root = page || document;
       Array.prototype.forEach.call(root.querySelectorAll('.jr-ti, .jr-badges--native'), function (n) { n.parentNode.removeChild(n); });
       Array.prototype.forEach.call(root.querySelectorAll('.itemDetailPage.jr-ti-on'), function (n) { n.classList.remove('jr-ti-on'); });
@@ -1920,6 +2114,7 @@
           var block = buildBlock(page, item, media);
           host.insertBefore(block, host.firstChild);
           page.classList.add('jr-ti-on');
+          watchTracks(page, block);
           // Jellyfin focuses its own (now hidden) Play button: move focus to ours.
           var a = document.activeElement;
           if (!a || a === document.body || !a.offsetParent || (page.contains(a) && a.closest('.detailRibbon, .mainDetailButtons'))) {

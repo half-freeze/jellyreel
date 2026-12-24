@@ -4,6 +4,18 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.8.2 - 2026-12-24
+
+Changes after trying 0.8.1 on the LG TV.
+
+- New: **audio and subtitles on the neat TV title page**. Round buttons for **audio** (headphones), **subtitles** and **version** (only when a title has more than one) sit before **⋯**. Each opens a small list in the middle of the screen: up and down to move, OK to choose, Back to close. The current choice is ticked. A line under the badges shows what will play, for example *Audio: English - Dolby Digital - 5.1 · Subtitles: Off*. The choice is used by **Play**, **Resume** and play from the beginning, exactly like Jellyfin's own audio and subtitle boxes (JellyReel sets those).
+- Changed: **TV home banner**: the round **›** button is gone. With **More Info** selected, press **right** on the remote for the next title; with **Play** selected, press **left** for the one before. Up and down work as before.
+- Fixed: **long or tall titles in the home banner** were cut off at the top. The text now stacks from the bottom of the banner, a tall logo shrinks to the space there is, and a long name without a logo gets a smaller size.
+- Fixed: **while a banner clip plays**, the logo stayed in the middle and the buttons became tiny. Now the details, badges and synopsis fold away and the logo shrinks into the bottom-left corner, just above the buttons, which keep their size (TV and web).
+- Changed: **TV festive row**: no ‹ › buttons (they are for the mouse, so they stay on the web). Press **right** or **left** on the remote to move along the cards; the row slides so the card you are on sits at the left, and focus stays in the row at either end.
+- Changed: **TV festive row cards are bigger**: two cards on screen instead of about two and a half, with a bigger logo and text.
+- Checked: the title page test (audio and subtitle buttons, the list, up/down, OK, Back, a version button appearing when Jellyfin adds versions, no subtitle button when there are none, Play still pressing Jellyfin's Play), the banner test (right and left on the remote, up left to Jellyfin), the festive row test (right and left on the remote, staying in the row at the ends), the device tests and the settings page test. Pictures of the TV banner (normal and with a clip playing), the TV festive row and the TV title page with the subtitle list were checked. The real TV still needs to be checked after installing.
+
 ## 0.8.1 - 2026-12-21
 
 Changes after trying 0.8.0.

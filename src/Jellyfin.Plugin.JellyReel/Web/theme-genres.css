@@ -365,3 +365,21 @@
 .jr-festive--phone .jr-festive__shade {
   z-index: 2;
 }
+
+/* ---- 0.8.2: TV — two big cards on screen (was about two and a half) ----------------------- */
+.jr-festive--tv .jr-festive__card {
+  flex-basis: 46vw;
+}
+.jr-festive--tv .jr-festive__logo {
+  max-width: 60%;
+  max-height: 7.5vw;
+}
+.jr-festive--tv .jr-festive__name {
+  font-size: 2em;
+}
+.jr-festive--tv .jr-festive__meta {
+  font-size: 1.05em;
+}
+.jr-festive__row {
+  position: relative; /* card positions are measured from the row (TV remote scrolling) */
+}

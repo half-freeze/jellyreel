@@ -126,11 +126,13 @@ If you also have a theme pasted in **Dashboard → General → Custom CSS** (Ele
 
 The large picture at the top of Home with random titles as **slides**, each with its details, **quality badges** (4K, HDR, Dolby Vision, Atmos, 5.1, CC, SDH, AD, when **Quality badges** is ticked in **Title pages**), **Play** and **More Info** (phones: **+ My List**). Each slide plays its own clip (when clips are on for that device) and moves to the next title when the clip ends. Dots under the banner show which title you are on.
 
-- **TV**: press the round **›** button on the right of the banner for the next title.
+- **TV**: with **More Info** selected, press **right** on the remote for the next title. With **Play** selected, press **left** for the one before. (0.8.1 and earlier had a round **›** button instead.)
 - **Web**: click the **‹ ›** arrows (they show when the mouse is over the banner) or a dot.
 - **Phones**: swipe left or right on the poster card, or tap a dot.
 
 The banner waits while it is off screen, and on the TV while you are down in the rows.
+
+The whole logo or name always fits: a tall logo shrinks to the space there is, and a long name without a logo gets a smaller size. While a clip plays (TV and web), the details, badges and synopsis fold away and the logo shrinks into the bottom-left corner, just above the buttons.
 
 - **Show random titles at the top of Home, as slides**: on or off.
 - **Only titles the person hasn't watched**: skip watched titles.
@@ -159,7 +161,9 @@ Tip: a collection with an empty poster box on its own page has no picture in Jel
 
 A row of **big cards** (about two and a half on screen) for the festival that is coming: Christmas, New Year, Chinese New Year, Thaipusam, Ramadan and Hari Raya Aidilfitri, Hari Raya Haji, Deepavali, and (if you tick them) Halloween and Valentine's Day. It shows from **3 weeks before** the festival until **3 days after**, with titles that fit it, and only when the person can see **at least 3** such titles. It sits at a **random place among the Home rows** (a new place each visit).
 
-- **‹ ›** next to the row's name move one card at a time (TV and web). On phones, swipe the row.
+- **TV**: press **right** or **left** on the remote to move along the cards; the row slides so the card you are on sits at the left. Two big cards fit on the screen.
+- **Web**: the **‹ ›** buttons next to the row's name move one card at a time.
+- **Phones**: swipe the row.
 - **TV**: the clip plays on the card that has focus. **Web**: when the mouse rests on a card. Both follow the **In the wide panel** clip tick box in **2. Play clips**. **Phones**: one tall card with a peek of the next. The card in the middle of the screen plays its clip by itself, without sound at first (speaker button at the top right); swipe to the next card and that one plays. Tap a card to open the title. (Tick box **On the festive row's big cards** under **Phones** in **2. Play clips**.)
 
 Settings:
@@ -186,7 +190,7 @@ Titles of the coming festival also get their **clips made first**.
 - **Episode list with season buttons**: series pages list the episodes directly, with a button per season, instead of a "Seasons" row.
 - **Hide the poster box on title pages**: the page leads with the picture and the text starts at the left edge (TV and web). On the TV the name, details, buttons, synopsis and sound/subtitle boxes stay in the left half of the screen, with the title logo on the left above them (as in the home banner), a smaller name and at most four lines of synopsis, like Netflix.
 - **Full-screen picture behind title pages (TV and web)**: Netflix style; the title's picture fills the screen behind the name, buttons and synopsis.
-- **Neat title page on the TV**: one tidy block at the bottom left. It has the logo; the type, genres and age rating; the synopsis (3 lines); the year and length with quality badges; a big **Play** pill (it says **Resume** when you are part way through); and round buttons for play from the beginning, favourite, watched, trailer and more. **Starring** sits on the right. The buttons press Jellyfin's own buttons, so resume, the menus and the trailer work as before. Episodes, cast and the rows below stay Jellyfin's.
+- **Neat title page on the TV**: one tidy block at the bottom left. It has the logo; the type, genres and age rating; the synopsis (3 lines); the year and length with quality badges; a big **Play** pill (it says **Resume** when you are part way through); and round buttons for play from the beginning, favourite, watched, trailer, **audio** (headphones), **subtitles**, **version** (only when the title has more than one) and more. **Starring** sits on the right. A line under the badges shows what will play, for example *Audio: English - Dolby Digital - 5.1 · Subtitles: Off*. The audio, subtitles and version buttons open a small list: move with up and down, press OK to choose, or Back to close. Your choice is used by **Play**, **Resume** and play from the beginning. The buttons press Jellyfin's own buttons, so resume, the menus and the trailer work as before. Episodes, cast and the rows below stay Jellyfin's.
 - **Quality badges (TV, web and phones)**: small tags read from the file itself: **4K** or **HD**, **HDR** / **HDR10+** / **Dolby Vision**, **Dolby Atmos** / **7.1** / **5.1**, **CC** (subtitles), **SDH** (subtitles for the deaf and hard of hearing) and **AD** (audio description). For a series they come from its first episode. On the web and phones they sit under the year and length.
 
 ### 7. Wide panel (tab: Wide panel & TV cards)
@@ -252,9 +256,9 @@ Only one clip plays at a time. It stops the moment focus moves, the page changes
 | Blue-purple theme, tight card spacing | ✅ no blur effects | ✅ | ✅ readable text | **1** |
 | Settings page, safe mode, per-device switches | ✅ | ✅ | ✅ | **1** |
 | Home banner with a random title | Large framed banner | Wide banner | Poster card | **2** |
-| Home banner slides (5 to 10), each with its own clip, moving on when the clip ends | ✅ › button and dots | ✅ ‹ › arrows and dots | ✅ swipe and dots; clip starts muted | **7** |
-| Festive row: big cards for the coming festival (Malaysian festivals built in to 2036) | ✅ clip on focus | ✅ clip on hover | ✅ tall card, clip plays when in view | **7** |
-| Neat title page: logo, details, badges, Play pill and round buttons, Starring | ✅ | — | — | **7** |
+| Home banner slides (5 to 10), each with its own clip, moving on when the clip ends | ✅ right / left on the remote, and dots | ✅ ‹ › arrows and dots | ✅ swipe and dots; clip starts muted | **7** |
+| Festive row: big cards for the coming festival (Malaysian festivals built in to 2036) | ✅ two big cards, remote right / left, clip on focus | ✅ ‹ › buttons, clip on hover | ✅ tall card, clip plays when in view | **7** |
+| Neat title page: logo, details, badges, Play pill and round buttons, audio and subtitle choice, Starring | ✅ | — | — | **7** |
 | Quality badges: 4K, HDR, Dolby Vision, Atmos, 5.1, CC, SDH, AD | ✅ | ✅ | ✅ | **7** |
 | Genre boxes: random genres from your server (1 to 10, default 6) | ✅ | ✅ | ✅ swipe | **2** |
 | Collection boxes, in their own row at a random place on Home | ✅ | ✅ | ✅ swipe | **2** |
