@@ -4,6 +4,27 @@ How releases work: add a new entry at the top (`## <version> - <date>` and bulle
 The new version is tagged automatically when you commit, and GitHub publishes the release with these notes.
 Commits that don't add a new version at the top are normal commits; nothing is released.
 
+## 0.8.3 - 2026-12-30
+
+Changes after trying 0.8.2 on the LG TV and a phone.
+
+- Fixed: **TV title page: no audio button** for some titles (for example a Chinese movie whose default track is another language). JellyReel only offered what Jellyfin's hidden audio box held, and the TV app can leave that box empty. The audio, subtitle and version lists now come from the title's own file, so every audio track and subtitle is there.
+- Fixed: **TV title page: the subtitle choice sometimes didn't apply**. Jellyfin redraws its audio and subtitle boxes at times (after marking a title watched or favourite, or coming back from playing it), which quietly put them back to the defaults. JellyReel now keeps your choice for each title while the app is open, puts it back whenever Jellyfin redraws its boxes, and writes it in again right before **Play**, **Resume** and play from the beginning.
+- Fixed: **TV home banner: the Play and More Info buttons looked cut** at the edges (0.8.2). The white ring and the slight grow of the selected button were being clipped; the text area now has room around it.
+- Fixed: **phone title page: the sound button was at the bottom of the picture** and was sometimes hidden. It now sits at the top right of the picture, just below Jellyfin's top bar, and is a little bigger and darker.
+- Fixed: **opening a title page showed Jellyfin's own layout for a moment, then JellyReel's** (TV and web). The top of a title page now stays invisible from just before Jellyfin draws it until JellyReel has finished with it, then fades in; the title's picture stays visible meanwhile. If anything takes longer than 1.8 seconds, the page is shown anyway, so it can never get stuck.
+- Faster: **title pages open quicker on the TV**. JellyReel asks for the title's details the moment the page opens instead of after a pause, and looks for Jellyfin's buttons every 60 ms instead of every 250 ms.
+- Faster: **every page change is handled once**. Jellyfin sends two signals for each page change ("the address changed" and "the page is shown"), and every part of JellyReel did its work twice; the second run also restarted the first.
+- Faster: **the left-align pass on title pages** (with **Hide the poster box** ticked) is lighter. It now measures everything first and then makes its changes, instead of taking turns for up to 800 parts of the page, which made the TV redo the layout again and again. It runs as soon as the title is drawn, then once more 1.5 seconds later (it was 3 times at fixed moments, and twice over because of the double signal).
+- Changed and faster: **Home is shuffled at set moments instead of on every visit**: when Jellyfin is opened, when you come back from watching something, and when 15 minutes have passed. In between, Home looks the same each time you go back to it (banner titles, which genres and collections show, their pictures, and where the collection and festive rows sit) and loads from memory, so going back to Home asks the server for nothing at all (measured: it was 15 requests on every visit). After watching, the banner and rows are fetched again, so watched titles are up to date.
+- Changed: **collection boxes are picked from up to 40 collections** fetched once (it was exactly as many as shown, fetched every visit), so there is more variety from one request.
+- Faster: **a title page asks for the title once** (measured: 3 requests went down to 1). The title page, its full-screen picture and the episode list now share one request, and the home banner's badges share it too, so opening a title from the banner doesn't ask again.
+- Faster: **the festive row's library scan runs once at a time on the server**. It runs once a day (or after saving the settings); if several TVs or phones open Home at that moment, they now wait for the one scan instead of each starting their own.
+- Fixed: two small leaks: the home banner's and the phone festive row's "is it on screen?" watchers kept running after Home was redrawn. They are now stopped with their row.
+- Fixed: when the app was opened straight into a title page, the first left-align pass did nothing, so the text moved left only 1.5 seconds later.
+- Checked: a new test covers the title page cover (covered before Jellyfin draws, lifted once ready, lifted after 1.8 s if something fails, never on phones, never when JellyReel or both title page options are off) and that a page change is handled once (and still handled on older Jellyfin with only the address signal). All earlier tests give the same results as before.
+- Checked: a new title page test covers an empty audio box with two audio tracks in the file, choosing Chinese, Jellyfin wiping or redrawing its boxes, play from the beginning, versions, a series page with no track buttons, and a single-track file. A new phone test checks where the sound button goes. The device tests and the banner, festive and badge tests were also run. A picture of the TV banner with Play selected shows the buttons whole. The real TV and phone still need to be checked after installing.
+
 ## 0.8.2 - 2026-12-24
 
 Changes after trying 0.8.1 on the LG TV.

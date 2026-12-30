@@ -231,7 +231,7 @@
                             <input is="emby-checkbox" type="checkbox" id="GenresEnabled" />
                             <span>Show a row of random genre boxes below the banner</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Genres come from this server's own metadata, including genres you added yourself. A new random set on each visit.</div>
+                        <div class="fieldDescription checkboxFieldDescription">Genres come from this server's own metadata, including genres you added yourself. A new random set when Home is shuffled: when Jellyfin is opened, after watching something, and every 15 minutes.</div>
                     </div>
                     <div class="inputContainer">
                         <input is="emby-input" type="number" id="GenreCount" min="1" max="10" label="Number of genre boxes, 1 to 10 (default 6)" />
@@ -258,7 +258,7 @@
                     </div>
                     <div class="selectContainer">
                         <select is="emby-select" id="CollectionPosition" label="Where the row goes">
-                            <option value="random">Random place among the Home rows (changes each visit)</option>
+                            <option value="random">Random place among the Home rows (changes when Home is shuffled)</option>
                             <option value="top">Always under the genre boxes</option>
                         </select>
                     </div>
@@ -277,7 +277,7 @@
                             <input is="emby-checkbox" type="checkbox" id="FestiveEnabled" />
                             <span>Show a row of big cards for the festival that is coming</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Shows from 3 weeks before a festival until 3 days after it, with titles that fit it. It only appears when the person can see at least 3 such titles, at a random place among the Home rows (a new place each visit). TV: press right or left on the remote to move along the cards (two big cards on screen). Web: the ‹ › buttons beside the row's name. Phones: swipe. TV: the clip plays on the card that has focus. Web: when the mouse rests on a card. Both follow the "In the wide panel" clip tick box in 2. Play clips. Phones: one tall card with a peek of the next; the card in the middle plays its clip by itself, without sound at first (tick box "On the festive row's big cards" in 2. Play clips).</div>
+                        <div class="fieldDescription checkboxFieldDescription">Shows from 3 weeks before a festival until 3 days after it, with titles that fit it. It only appears when the person can see at least 3 such titles, at a random place among the Home rows (a new place when Home is shuffled: when Jellyfin is opened, after watching something, and every 15 minutes). TV: press right or left on the remote to move along the cards (two big cards on screen). Web: the ‹ › buttons beside the row's name. Phones: swipe. TV: the clip plays on the card that has focus. Web: when the mouse rests on a card. Both follow the "In the wide panel" clip tick box in 2. Play clips. Phones: one tall card with a peek of the next; the card in the middle plays its clip by itself, without sound at first (tick box "On the festive row's big cards" in 2. Play clips).</div>
                     </div>
                     <div class="selectContainer">
                         <select is="emby-select" id="FestiveCount" label="How many big cards">

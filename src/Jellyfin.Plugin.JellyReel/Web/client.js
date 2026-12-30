@@ -238,16 +238,72 @@
   // Item details, kept in memory for the session (up to 150 titles).
   var itemCache = {};
   var itemCacheOrder = [];
+  // 0.8.3: parts of JellyReel that ask for the same title at the same moment (the title page,
+  // its picture and the episode list) share one request instead of sending three.
+  var itemPending = {};
   function getItem(id) {
     if (itemCache[id]) { return Promise.resolve(itemCache[id]); }
+    if (itemPending[id]) { return itemPending[id]; }
     var a = api();
     if (!a) { return Promise.reject(new Error('no ApiClient')); }
-    return a.getItem(a.getCurrentUserId(), id).then(function (item) {
+    var p = a.getItem(a.getCurrentUserId(), id).then(function (item) {
+      delete itemPending[id];
       itemCache[id] = item;
       itemCacheOrder.push(id);
       if (itemCacheOrder.length > 150) { delete itemCache[itemCacheOrder.shift()]; }
       return item;
+    }, function (err) {
+      delete itemPending[id];
+      throw err;
     });
+    itemPending[id] = p;
+    return p;
+  }
+
+  // 0.8.3: Home is shuffled in "rounds". A round starts when Jellyfin is opened, when you come
+  // back from watching something, and after 15 minutes. Within a round, Home looks the same on
+  // every visit and loads from memory: the banner titles, which genres and collections show,
+  // their pictures and where the collection and festive rows sit. Everything that picks at
+  // random uses rng(label), which gives the same choices for the whole round.
+  var MIN = 60 * 1000;
+  var ROUND_MS = 15 * MIN;
+  var round = { n: 0, at: 0, seed: 1 };
+  var memo = {};
+  function newRound(why) {
+    round = { n: round.n + 1, at: Date.now(), seed: Math.floor(Math.random() * 2147483646) + 1 };
+    memo = {};
+    log('home shuffle: new round (' + why + ')');
+  }
+  function currentRound() {
+    if (!round.at || Date.now() - round.at > ROUND_MS) { newRound(round.at ? '15 minutes' : 'Jellyfin opened'); }
+    return round;
+  }
+  function hashText(t) {
+    var h = 2166136261;
+    for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  // A random number maker that gives the same sequence for the same label within a round.
+  function rng(label) {
+    var x = (currentRound().seed ^ hashText(String(label))) >>> 0 || 1;
+    return function () {
+      x = (x + 0x6D2B79F5) >>> 0;
+      var t = x;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // A request made once per round (per signed-in person). A failed request is forgotten at once.
+  function remember(key, make) {
+    var a = api();
+    var r = currentRound();
+    var k = r.n + '|' + (a && a.getCurrentUserId ? a.getCurrentUserId() : '') + '|' + key;
+    if (memo[k]) { return memo[k]; }
+    var p = make();
+    memo[k] = p;
+    if (p && p.then) { p.then(null, function () { if (memo[k] === p) { delete memo[k]; } }); }
+    return p;
   }
 
   // One listener for page changes, shared by all modules.
@@ -257,16 +313,73 @@
     viewHandlers.push(fn);
     if (!viewListening) {
       viewListening = true;
-      var fire = function () {
+      // 0.8.3: each page change runs the handlers ONCE. Jellyfin fires both "hashchange" (the
+      // address changed, the page is not drawn yet) and "viewshow" (the page is shown); before,
+      // every part of JellyReel did its work twice, and the second run restarted the first.
+      // "viewshow" is used; "hashchange" only counts if no "viewshow" follows within 350 ms.
+      var last = { hash: null, at: 0 };
+      var pending = null;
+      var run = function () {
+        if (pending) { clearTimeout(pending); pending = null; }
+        var h = window.location.hash, now = Date.now();
+        if (h === last.hash && now - last.at < 1500) { return; }
+        // Back from watching something: Home gets a new shuffle (and fresh watched status).
+        if (last.hash && /^#!?\/(video|nowplaying|queue)/i.test(last.hash) && !/^#!?\/(video|nowplaying|queue)/i.test(h)) {
+          newRound('after watching');
+        }
+        last = { hash: h, at: now };
         for (var i = 0; i < viewHandlers.length; i++) {
           try { viewHandlers[i](); } catch (e) { log('view handler failed', e); }
         }
       };
-      // Jellyfin fires "viewshow" each time a page is shown; hashchange covers older versions.
-      document.addEventListener('viewshow', fire);
-      window.addEventListener('hashchange', fire);
+      document.addEventListener('viewshow', run);
+      window.addEventListener('hashchange', function () {
+        if (pending) { clearTimeout(pending); }
+        pending = setTimeout(run, 350);
+      });
     }
   }
+
+  // ---- 0.8.3: no flash of Jellyfin's own title page layout ------------------------------
+  // When a title page is about to show ("viewbeforeshow", before it is drawn), its top part is
+  // kept invisible until JellyReel has finished with it: the neat TV block is in place and the
+  // left-align pass has run. Then it fades in. The title's picture stays visible meanwhile.
+  // If anything takes longer than 1.8 s, the page is shown anyway.
+  var DetailGate = (function () {
+    var page = null;
+    var waiting = {};
+    var timer = null;
+
+    function release() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (page) { page.classList.remove('jr-wait'); }
+      page = null;
+      waiting = {};
+    }
+    function hold(view) {
+      if (!view || !view.classList || !view.classList.contains('itemDetailPage')) { return; }
+      var c = state.config;
+      // Only while JellyReel is on for this device (apply() sets data-jellyreel), never on phones.
+      if (!c || !document.documentElement.hasAttribute('data-jellyreel') || state.device === 'phone') { return; }
+      var parts = {};
+      if (state.device === 'tv' && c.titleLayoutTv !== false) { parts.ti = true; }
+      if (document.documentElement.classList.contains('jr-hide-poster')) { parts.align = true; }
+      if (!parts.ti && !parts.align) { return; }
+      release();
+      page = view;
+      waiting = parts;
+      view.classList.add('jr-wait');
+      timer = setTimeout(release, 1800);
+    }
+    // A part ("ti" or "align") says it has finished with the page that is showing.
+    function done(part) {
+      if (!page) { return; }
+      delete waiting[part];
+      if (!Object.keys(waiting).length) { release(); }
+    }
+    document.addEventListener('viewbeforeshow', function (e) { hold(e.target); }, true);
+    return { done: done, release: release };
+  })();
 
   // ---- Phase 6: preview clips on the TV ---------------------------------------------
   // Plays the title's pre-made clip (from the clip maker, phase 5) inside the focus panel or the
@@ -354,6 +467,19 @@
     // Phones: sound on/off chosen with the speaker button is kept until the app is closed.
     var phoneSound = null;
 
+    function placeSound(b, holder) {
+      b.classList.add('jr-clip-sound--top');
+      var top = 12;
+      var bar = document.querySelector('.skinHeader');
+      var r = holder.getBoundingClientRect();
+      if (bar && !bar.classList.contains('hide')) {
+        var br = bar.getBoundingClientRect();
+        if (br.height > 0 && br.bottom > r.top) { top = Math.max(top, Math.round(br.bottom - r.top) + 10); }
+      }
+      if (r.height > 0) { top = Math.min(top, Math.max(8, Math.round(r.height) - 56)); } // never below the picture
+      b.style.top = top + 'px';
+    }
+
     function finished(token) {
       var hooks = token.hooks;
       if (hooks && hooks.onEnd && !token.ended) {
@@ -406,6 +532,12 @@
         paint();
         holder.appendChild(b);
         token.button = b;
+        // 0.8.3: on the title page the button sits at the top right of the picture, just below
+        // Jellyfin's top bar, so the page's title and buttons never cover it.
+        if (token.owner === 'details') {
+          placeSound(b, holder);
+          v.addEventListener('playing', function () { placeSound(b, holder); });
+        }
       }
       if (before && before.parentNode === holder) { holder.insertBefore(v, before); } else { holder.appendChild(v); }
       var p = v.play();
@@ -767,7 +899,7 @@
         EnableUserData: true,
         EnableTotalRecordCount: false
       };
-      if (ids.length) { q.ParentId = ids[Math.floor(Math.random() * ids.length)].trim(); }
+      if (ids.length) { q.ParentId = ids[Math.floor(rng('banner-library')() * ids.length)].trim(); }
       if (c.bannerUnwatchedOnly) { q.IsPlayed = false; }
       return q;
     }
@@ -784,7 +916,10 @@
       if (!a) { log('banner: ApiClient not available'); return; }
       var page = container.parentNode;
       var old = page.querySelector(':scope > .jr-banner');
-      if (old) { old.parentNode.removeChild(old); }
+      if (old) {
+        if (old._jrWatch) { old._jrWatch.disconnect(); old._jrWatch = null; } // 0.8.3: no leftover watcher
+        old.parentNode.removeChild(old);
+      }
       if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
       endShow();
 
@@ -794,7 +929,8 @@
       // The banner always sits above the genre boxes.
       placeAboveRows(page, box, container);
 
-      a.getItems(a.getCurrentUserId(), query()).then(function (res) {
+      var q = query();
+      remember('banner|' + JSON.stringify(q), function () { return a.getItems(a.getCurrentUserId(), q); }).then(function (res) {
         if (myVisit !== visit || !document.body.contains(box)) { return; }
         var items = order((res && res.Items) || []);
         if (!items.length) { box.parentNode.removeChild(box); log('banner: no titles found'); return; }
@@ -838,6 +974,9 @@
         if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
         endShow();
         Preview.stop('banner');
+        Array.prototype.forEach.call(document.querySelectorAll('.jr-banner'), function (b) {
+          if (b._jrWatch) { b._jrWatch.disconnect(); b._jrWatch = null; }
+        });
         removeAll('.jr-banner');
       }
     };
@@ -852,9 +991,10 @@
     var running = false;
     var visit = 0;
 
-    function shuffle(list) {
+    function shuffle(list, rand) {
+      rand = rand || Math.random;
       for (var i = list.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
+        var j = Math.floor(rand() * (i + 1));
         var t = list[i]; list[i] = list[j]; list[j] = t;
       }
       return list;
@@ -892,7 +1032,7 @@
     function loadPictures(boxes, myVisit) {
       var a = api();
       var device = state.device;
-      a.getItems(a.getCurrentUserId(), {
+      remember('genre-sample', function () { return a.getItems(a.getCurrentUserId(), {
         IncludeItemTypes: 'Movie,Series',
         Recursive: true,
         SortBy: 'Random',
@@ -902,9 +1042,13 @@
         EnableImageTypes: 'Backdrop',
         EnableUserData: false,
         EnableTotalRecordCount: false
-      }).then(function (res) {
+      }); }).then(function (res) {
         if (myVisit !== visit) { return; }
-        var items = (res && res.Items) || [];
+        // Start the search at a random place, so the remembered sample still gives other
+        // pictures on the next visit.
+        var all = (res && res.Items) || [];
+        var from = all.length ? Math.floor(rng('genre-pictures')() * all.length) : 0;
+        var items = all.slice(from).concat(all.slice(0, from));
         var used = {};
         boxes.forEach(function (entry) {
           var name = entry.genre.Name;
@@ -918,8 +1062,8 @@
             addPicture(entry.box, match, device);
             return;
           }
-          // Rare genre not in the sample: one small request for this box only.
-          a.getItems(a.getCurrentUserId(), {
+          // Rare genre not in the sample: one small request for this box only (remembered).
+          remember('genre-pic|' + entry.genre.Id, function () { return a.getItems(a.getCurrentUserId(), {
             GenreIds: entry.genre.Id,
             IncludeItemTypes: 'Movie,Series',
             Recursive: true,
@@ -929,7 +1073,7 @@
             EnableImageTypes: 'Backdrop',
             EnableUserData: false,
             EnableTotalRecordCount: false
-          }).then(function (r) {
+          }); }).then(function (r) {
             if (myVisit === visit) { addPicture(entry.box, r && r.Items && r.Items[0], device); }
           }, function () {});
         });
@@ -945,18 +1089,18 @@
       removeAll('.jr-genres');
       var count = parseInt(state.config.genreCount, 10);
       if (!(count >= 1 && count <= 10)) { count = 6; }
-      a.getGenres(a.getCurrentUserId(), {
+      remember('genres', function () { return a.getGenres(a.getCurrentUserId(), {
         IncludeItemTypes: 'Movie,Series',
         Recursive: true,
         SortBy: 'SortName',
         EnableImageTypes: 'None',
         EnableUserData: false,
         EnableTotalRecordCount: false
-      }).then(function (res) {
+      }); }).then(function (res) {
         if (myVisit !== visit || !document.body.contains(container)) { return; }
         var all = ((res && res.Items) || []).filter(function (g) { return g && g.Id && g.Name; });
         if (!all.length) { return; }
-        var picked = shuffle(all.slice()).slice(0, count);
+        var picked = shuffle(all.slice(), rng('genre-picks')).slice(0, count);
         var device = state.device;
         var section = el('div', 'jr-genres verticalSection jr-genres--' + device);
         // padded-left / padded-right are Jellyfin's own classes, so the row lines up with its rows.
@@ -1043,7 +1187,8 @@
   function placeAmongRows(section, container, label) {
     var list = homeRows(container);
     if (!list.length) { container.appendChild(section); return; }
-    var at = list.length === 1 ? 1 : 1 + Math.floor(Math.random() * list.length);
+    var rand = rng('place|' + (label || 'row') + '|' + list.length);
+    var at = list.length === 1 ? 1 : 1 + Math.floor(rand() * list.length);
     for (var tries = 0; tries < 6 && list.length > 2; tries++) {
       var t = list[at];
       var prev = t ? t.previousElementSibling : list[list.length - 1].nextElementSibling;
@@ -1052,7 +1197,7 @@
         (t && t.previousElementSibling && t.previousElementSibling !== section && t.previousElementSibling.matches && t.previousElementSibling.matches(RANDOM_ROWS)) ||
         (next && next !== section && next.matches && next.matches(RANDOM_ROWS));
       if (!nearOther) { break; }
-      at = 1 + Math.floor(Math.random() * list.length);
+      at = 1 + Math.floor(rand() * list.length);
     }
     if (at >= list.length) {
       var last = list[list.length - 1];
@@ -1126,9 +1271,10 @@
     var visit = 0;
     var watcher = null;
 
-    function shuffle(list) {
+    function shuffle(list, rand) {
+      rand = rand || Math.random;
       for (var i = list.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
+        var j = Math.floor(rand() * (i + 1));
         var t = list[i]; list[i] = list[j]; list[j] = t;
       }
       return list;
@@ -1159,7 +1305,7 @@
         } else {
           // No wide picture of its own: borrow one from a random title in the collection.
           var a = api();
-          a.getItems(a.getCurrentUserId(), {
+          remember('collection-pic|' + item.Id, function () { return a.getItems(a.getCurrentUserId(), {
             ParentId: item.Id,
             SortBy: 'Random',
             Limit: 1,
@@ -1167,7 +1313,7 @@
             EnableImageTypes: 'Backdrop',
             EnableUserData: false,
             EnableTotalRecordCount: false
-          }).then(function (res) {
+          }); }).then(function (res) {
             var child = res && res.Items && res.Items[0];
             addPicture(b, child && imageUrl(child, 'Backdrop', width));
           }, function () {});
@@ -1196,19 +1342,21 @@
       stopWatching();
       var count = parseInt(state.config.collectionCount, 10);
       if (!(count >= 1 && count <= 10)) { count = 6; }
-      a.getItems(a.getCurrentUserId(), {
+      // A pool of up to 40 collections is asked for once (remembered) and the boxes are picked
+      // from it at random on each visit.
+      remember('collections', function () { return a.getItems(a.getCurrentUserId(), {
         IncludeItemTypes: 'BoxSet',
         Recursive: true,
         SortBy: 'Random',
-        Limit: count,
+        Limit: 40,
         EnableImageTypes: 'Backdrop,Primary',
         EnableUserData: false,
         EnableTotalRecordCount: false
-      }).then(function (res) {
+      }); }).then(function (res) {
         if (myVisit !== visit || !document.body.contains(container)) { return; }
         var all = ((res && res.Items) || []).filter(function (i) { return i && i.Id && i.Name; });
         if (!all.length) { log('collections: none on this server'); return; }
-        var picked = shuffle(all).slice(0, count);
+        var picked = shuffle(all.slice(), rng('collection-picks')).slice(0, count);
         var device = state.device;
         var section = el('div', 'jr-collections verticalSection jr-collections--' + device);
         section.appendChild(el('h2', 'sectionTitle sectionTitle-cards padded-left jr-genres__title', 'Collections'));
@@ -1339,7 +1487,12 @@
     // Phones: the big card in the middle of the screen plays its clip by itself, like the
     // big cards of other streaming apps. Swiping to the next card plays that one; scrolling the
     // row off the screen stops it.
+    var phoneObs = null;
+    function stopPhoneCards() {
+      if (phoneObs) { phoneObs.disconnect(); phoneObs = null; }
+    }
     function watchPhoneCards(row, myVisit) {
+      stopPhoneCards(); // 0.8.3: one watcher at a time
       if (typeof window.IntersectionObserver !== 'function') { return; }
       var seen = {};
       var playingCard = null;
@@ -1366,6 +1519,7 @@
         }, 250);
       }, { threshold: [0, 0.6, 0.9, 1] });
       Array.prototype.forEach.call(row.querySelectorAll('.jr-festive__card'), function (c) { obs.observe(c); });
+      phoneObs = obs;
       return obs;
     }
 
@@ -1434,18 +1588,19 @@
     function render(container, myVisit) {
       var a = api();
       if (!a || !a.getJSON) { return; }
+      stopPhoneCards();
       removeAll('.jr-festive');
-      a.getJSON(a.getUrl('JellyReel/Festive')).then(function (f) {
+      remember('festive', function () { return a.getJSON(a.getUrl('JellyReel/Festive')); }).then(function (f) {
         if (myVisit !== visit || !running || !f || !f.id || !f.itemIds || !f.itemIds.length) { return; }
         var count = parseInt(state.config.festiveCount, 10);
         count = isNaN(count) ? 5 : Math.max(5, Math.min(10, count));
         var ids = f.itemIds.slice(0, 40);
-        return a.getItems(a.getCurrentUserId(), {
+        return remember('festive-titles|' + ids.join(','), function () { return a.getItems(a.getCurrentUserId(), {
           Ids: ids.join(','),
           Fields: 'Overview,Taglines,Genres,ProductionYear,EndDate,Status,OfficialRating,RunTimeTicks,ChildCount',
           EnableUserData: true,
           EnableTotalRecordCount: false
-        }).then(function (res) {
+        }); }).then(function (res) {
           if (myVisit !== visit || !running || !document.body.contains(container)) { return; }
           // Keep the server's best-first order (Jellyfin returns them in its own order).
           var byId = {};
@@ -1515,6 +1670,7 @@
         visit++;
         if (stopKeeping) { stopKeeping(); stopKeeping = null; }
         Preview.stop('festive');
+        stopPhoneCards();
         removeAll('.jr-festive');
       }
     };
@@ -1624,6 +1780,10 @@
     // the right (0.7.4 feedback): the TV page reserves the poster's space with other elements.
     // So this looks at the real page and pulls in any big left gap (over 15% of the screen)
     // above the rows of cards. Runs a few times per title page only, never while scrolling.
+    // 0.8.3: two steps. First everything is measured (no changes in between, so the browser
+    // works out the layout once); then the changes are made. Before, measuring and changing
+    // took turns for up to 800 parts of the page, which made the TV work out the layout again
+    // and again.
     function leftAlign() {
       if (!document.documentElement.classList.contains('jr-hide-poster')) { return; }
       if (state.device === 'phone') { return; }
@@ -1634,40 +1794,44 @@
       var limit = vw * 0.15;
       var all = page.querySelectorAll('*');
       var n = Math.min(all.length, 800);
+      var seen = [];
       for (var i = 0; i < n; i++) {
         var node = all[i];
         if (node.closest && node.closest('.itemsContainer, .emby-scroller, .jr-episodes, .card, .jr-ti')) { continue; }
         var cs = window.getComputedStyle(node);
         if (cs.position === 'fixed' || cs.position === 'absolute' || cs.display === 'none') { continue; }
-        // A big left gap: the outermost element gets the normal page margin, anything inside
-        // it none (0.7.5 had the margin twice, so the details line sat further right).
-        var moved = node.parentElement && node.parentElement.closest ? node.parentElement.closest('[data-jr-left]') : null;
-        if (parseFloat(cs.paddingLeft) > limit) {
-          node.style.setProperty('padding-left', moved ? '0' : '4.5vw', 'important');
-          node.setAttribute('data-jr-left', '');
+        seen.push({
+          node: node,
+          pad: parseFloat(cs.paddingLeft) > limit,
+          margin: parseFloat(cs.marginLeft) > limit,
+          center: cs.textAlign === 'center' && /(^| )(itemName|nameContainer|infoWrapper|itemMiscInfo|parentName|overview)/.test(node.className || ''),
+          rect: tv ? node.getBoundingClientRect() : null,
+          big: tv && /^H[1-3]$/.test(node.tagName) && parseFloat(cs.fontSize) > vw * 0.036
+        });
+      }
+      for (var j = 0; j < seen.length; j++) {
+        var x = seen[j], el2 = x.node;
+        var moved = el2.parentElement && el2.parentElement.closest ? el2.parentElement.closest('[data-jr-left]') : null;
+        if (x.pad) {
+          el2.style.setProperty('padding-left', moved ? '0' : '4.5vw', 'important');
+          el2.setAttribute('data-jr-left', '');
         }
-        if (parseFloat(cs.marginLeft) > limit) {
-          node.style.setProperty('margin-left', '0', 'important');
-          node.setAttribute('data-jr-left', '');
+        if (x.margin) {
+          el2.style.setProperty('margin-left', '0', 'important');
+          el2.setAttribute('data-jr-left', '');
         }
-        if (cs.textAlign === 'center' && /(^| )(itemName|nameContainer|infoWrapper|itemMiscInfo|parentName|overview)/.test(node.className || '')) {
-          node.style.setProperty('text-align', 'left', 'important');
-        }
+        if (x.center) { el2.style.setProperty('text-align', 'left', 'important'); }
         if (!tv) { continue; }
-        // TV, Netflix style: the name, details, buttons, synopsis and sound/subtitle boxes stay
-        // in the left half of the screen, over the picture's dark side. Any wide block above the
-        // rows of cards (one that holds no cards) is kept to 46% of the screen width.
-        var inCol = node.parentElement && node.parentElement.closest ? node.parentElement.closest('[data-jr-col]') : null;
-        var r = inCol ? null : node.getBoundingClientRect();
-        if (r && r.height > 0 && r.width > vw * 0.55 && !node.querySelector('.card, .itemsContainer, .emby-scroller, .jr-ti')) {
-          node.style.setProperty('max-width', '46vw', 'important');
-          node.style.setProperty('box-sizing', 'border-box', 'important');
-          node.setAttribute('data-jr-col', '');
+        var inCol = el2.parentElement && el2.parentElement.closest ? el2.parentElement.closest('[data-jr-col]') : null;
+        var r = inCol ? null : x.rect;
+        if (r && r.height > 0 && r.width > vw * 0.55 && !el2.querySelector('.card, .itemsContainer, .emby-scroller, .jr-ti')) {
+          el2.style.setProperty('max-width', '46vw', 'important');
+          el2.style.setProperty('box-sizing', 'border-box', 'important');
+          el2.setAttribute('data-jr-col', '');
         }
-        // Text that is too big for that column (a long series name in large letters).
-        if (/^H[1-3]$/.test(node.tagName) && parseFloat(cs.fontSize) > vw * 0.036) {
-          node.style.setProperty('font-size', node.tagName === 'H1' ? '3.2vw' : '1.8vw', 'important');
-          node.style.setProperty('line-height', '1.15', 'important');
+        if (x.big) {
+          el2.style.setProperty('font-size', el2.tagName === 'H1' ? '3.2vw' : '1.8vw', 'important');
+          el2.style.setProperty('line-height', '1.15', 'important');
         }
       }
     }
@@ -1680,10 +1844,25 @@
       return null;
     }
 
+    // 0.8.3: the first pass runs as soon as Jellyfin has drawn the title (its name or Play
+    // button is there, checked every 60 ms), then the cover is lifted; one more pass 1.5 s
+    // later catches parts Jellyfin adds afterwards (it was 3 passes at fixed times).
+    function drawn() {
+      var page = visiblePage();
+      if (!page) { return false; }
+      var name = page.querySelector('.nameContainer, .itemName');
+      return !!(page.querySelector('.btnPlay:not(.hide), .btnResume:not(.hide)') || (name && name.textContent.trim()));
+    }
     function alignSoon(myVisit) {
-      [0, 700, 1800].forEach(function (ms) {
-        setTimeout(function () { if (myVisit === visit) { leftAlign(); } }, ms);
-      });
+      var tries = 0;
+      var check = function () {
+        if (myVisit !== visit) { return; }
+        if (!drawn() && tries++ < 50) { setTimeout(check, 60); return; }
+        try { leftAlign(); } catch (e) { log('left-align failed', e); }
+        DetailGate.done('align');
+        setTimeout(function () { if (myVisit === visit) { leftAlign(); } }, 1500);
+      };
+      setTimeout(check, 0);
     }
 
     function width() {
@@ -1820,7 +1999,7 @@
       var a = api();
       var full = (item.Type === 'Series' || item.Type === 'Season' || item.MediaSources || item.MediaStreams || !a)
         ? Promise.resolve(item)
-        : a.getItem(a.getCurrentUserId(), item.Id).then(function (x) { return x || item; }, function () { return item; });
+        : getItem(item.Id).then(function (x) { return x || item; }, function () { return item; });
       var p = full.then(mediaItem).then(badges, function () { return []; });
       badgeCache[item.Id] = p;
       badgeOrder.push(item.Id);
@@ -1880,39 +2059,112 @@
       return b;
     }
 
-    // ---- 0.8.2: audio, subtitles and version on the TV title page ---------------------------
-    // Jellyfin keeps these choices in its own (now hidden) drop-downs, and its Play button reads
-    // them. Our round buttons open a small list made from those drop-downs and set them, so
-    // Play, Resume and "play from the beginning" use the choice exactly as before.
+    // ---- 0.8.2/0.8.3: audio, subtitles and version on the TV title page ----------------------
+    // 0.8.3: the choices come from the title's own file details (MediaSources), not from
+    // Jellyfin's hidden drop-downs, which some apps leave empty or refill later (that undid the
+    // choice). JellyReel remembers what you picked for each title while the app is open, and
+    // writes it into Jellyfin's drop-downs (adding the entry if Jellyfin left it out) right
+    // before Play, Resume and "play from the beginning", which read those drop-downs.
     var TRACKS = [
-      { key: 'version', sel: '.selectSource', box: '.selectSourceContainer', icon: 'video_library', label: 'Version' },
-      { key: 'audio', sel: '.selectAudio', box: '.selectAudioContainer', icon: 'headphones', label: 'Audio' },
-      { key: 'subtitles', sel: '.selectSubtitles', box: '.selectSubtitlesContainer', icon: 'subtitles', label: 'Subtitles' }
+      { key: 'source', sel: '.selectSource', icon: 'video_library', label: 'Version' },
+      { key: 'audio', sel: '.selectAudio', icon: 'headphones', label: 'Audio' },
+      { key: 'subtitles', sel: '.selectSubtitles', icon: 'subtitles', label: 'Subtitles' }
     ];
+    var picks = {};       // item id -> { source, audio, subtitles } (strings)
     var trackWatch = null;
     var menu = null;
 
-    function trackSelect(page, t) {
-      var s = page.querySelector(t.sel);
-      if (!s || !s.options || !s.options.length) { return null; }
-      var box = page.querySelector(t.box);
-      if (box && box.classList.contains('hide')) { return null; }
-      return s;
+    function playable(item) {
+      return !!(item && item.MediaSources && item.MediaSources.length &&
+        item.Type !== 'Series' && item.Type !== 'Season' && item.Type !== 'BoxSet');
     }
-    function chosenText(s) {
-      var o = s.options[s.selectedIndex];
-      return o ? o.textContent.trim() : '';
+    function nativeValue(page, sel) {
+      var s = page.querySelector(sel);
+      return s && s.value !== '' && s.value != null ? String(s.value) : null;
+    }
+    function currentSource(page, item) {
+      var list = item.MediaSources || [];
+      var p = picks[item.Id] || {};
+      var want = p.source != null ? p.source : nativeValue(page, '.selectSource');
+      for (var i = 0; i < list.length; i++) { if (String(list[i].Id) === want) { return list[i]; } }
+      return list[0] || null;
+    }
+    function streamsOf(src, type) {
+      return ((src && src.MediaStreams) || []).filter(function (m) { return m.Type === type; })
+        .sort(function (a, b) { return a.Index - b.Index; });
+    }
+    function trackName(m) {
+      return m.DisplayTitle || m.Title || m.Language || ('Track ' + m.Index);
+    }
+    function choices(page, item, key) {
+      var src = currentSource(page, item);
+      if (!src) { return []; }
+      if (key === 'source') {
+        return (item.MediaSources || []).map(function (s, i) { return { value: String(s.Id), text: s.Name || ('Version ' + (i + 1)) }; });
+      }
+      if (key === 'audio') {
+        return streamsOf(src, 'Audio').map(function (m) { return { value: String(m.Index), text: trackName(m) }; });
+      }
+      return [{ value: '-1', text: 'Off' }].concat(streamsOf(src, 'Subtitle').map(function (m) { return { value: String(m.Index), text: trackName(m) }; }));
+    }
+    // What will play: your pick, else what Jellyfin's drop-down says (if it is one of the
+    // file's tracks), else the file's default.
+    function currentValue(page, item, key) {
+      var p = picks[item.Id] || {};
+      if (p[key] != null) { return p[key]; }
+      var src = currentSource(page, item);
+      if (!src) { return null; }
+      if (key === 'source') { return String(src.Id); }
+      var list = choices(page, item, key);
+      var nv = nativeValue(page, key === 'audio' ? '.selectAudio' : '.selectSubtitles');
+      if (nv !== null && list.some(function (c) { return c.value === nv; })) { return nv; }
+      if (key === 'audio') {
+        if (src.DefaultAudioStreamIndex != null) { return String(src.DefaultAudioStreamIndex); }
+        return list.length ? list[0].value : null;
+      }
+      return src.DefaultSubtitleStreamIndex != null ? String(src.DefaultSubtitleStreamIndex) : '-1';
+    }
+    function textFor(page, item, key, value) {
+      var c = choices(page, item, key).filter(function (x) { return x.value === value; })[0];
+      return c ? c.text : '';
     }
     function fireChange(s) {
       var ev;
       try { ev = new Event('change', { bubbles: true }); } catch (e) { ev = document.createEvent('Event'); ev.initEvent('change', true, false); }
       s.dispatchEvent(ev);
     }
+    // Puts a value into one of Jellyfin's drop-downs, adding the entry if it is missing.
+    function setNative(page, sel, value, text) {
+      var s = page.querySelector(sel);
+      if (!s || value == null) { return false; }
+      var has = Array.prototype.some.call(s.options, function (o) { return o.value === value; });
+      if (!has) {
+        var o = document.createElement('option');
+        o.value = value;
+        o.textContent = text || value;
+        o.setAttribute('data-jr-added', '1');
+        s.appendChild(o);
+      }
+      if (s.value === value) { return false; }
+      s.value = value;
+      return true;
+    }
+    // Writes your picks into Jellyfin's drop-downs (called before every play, and whenever
+    // Jellyfin redraws them).
+    function applyPicks(page, item) {
+      var p = picks[item.Id];
+      if (!p) { return; }
+      if (p.source != null && setNative(page, '.selectSource', p.source, textFor(page, item, 'source', p.source))) {
+        fireChange(page.querySelector('.selectSource')); // Jellyfin redraws audio and subtitles
+      }
+      if (p.audio != null) { setNative(page, '.selectAudio', p.audio, textFor(page, item, 'audio', p.audio)); }
+      if (p.subtitles != null) { setNative(page, '.selectSubtitles', p.subtitles, textFor(page, item, 'subtitles', p.subtitles)); }
+    }
 
-    // The line under the facts ("Audio: English · Subtitles: Off") and the round buttons. A
-    // button only shows when there is something to choose (2 or more entries).
-    function paintTracks(page, block) {
-      if (!block || !document.body.contains(block)) { return; }
+    // The line under the facts ("Audio: Chinese - AAC · Subtitles: Off") and the round buttons.
+    // Audio and version show with 2 or more to choose from; subtitles with at least one.
+    function paintTracks(page, block, item) {
+      if (!block || !document.body.contains(block) || !playable(item)) { return; }
       var buttons = block.querySelector('.jr-ti__buttons');
       var line = block.querySelector('.jr-ti__tracks');
       var focusedKey = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-jr-track');
@@ -1920,17 +2172,19 @@
       var before = buttons.querySelector('.jr-ti__more');
       var words = [];
       TRACKS.forEach(function (t) {
-        var s = trackSelect(page, t);
-        if (!s) { return; }
-        if (t.key === 'audio' || (t.key === 'subtitles' && s.options.length > 1)) { words.push(t.label + ': ' + chosenText(s)); }
-        if (s.options.length < 2) { return; }
-        var b = el('button', 'jr-ti__round jr-ti__track jr-ti__track--' + t.key);
+        var list = choices(page, item, t.key);
+        var now = currentValue(page, item, t.key);
+        var shown = t.key === 'subtitles' ? list.length > 1 : list.length > 1;
+        if (t.key === 'audio' && list.length) { words.push('Audio: ' + textFor(page, item, 'audio', now)); }
+        if (t.key === 'subtitles' && list.length > 1) { words.push('Subtitles: ' + textFor(page, item, 'subtitles', now)); }
+        if (!shown) { return; }
+        var b = el('button', 'jr-ti__round jr-ti__track jr-ti__track--' + (t.key === 'source' ? 'version' : t.key));
         b.type = 'button';
-        b.setAttribute('aria-label', t.label + ': ' + chosenText(s));
+        b.setAttribute('aria-label', t.label + ': ' + textFor(page, item, t.key, now));
         b.title = t.label;
         b.setAttribute('data-jr-track', t.key);
         b.appendChild(drawIcon(t.icon));
-        b.addEventListener('click', function (e) { e.preventDefault(); openMenu(page, block, t, b); });
+        b.addEventListener('click', function (e) { e.preventDefault(); openMenu(page, block, item, t, b); });
         buttons.insertBefore(b, before || null);
         if (focusedKey === t.key) { try { b.focus(); } catch (e) { } }
       });
@@ -1938,15 +2192,19 @@
       line.style.display = words.length ? '' : 'none';
     }
 
-    function watchTracks(page, block) {
+    function watchTracks(page, block, item) {
       if (trackWatch) { trackWatch.disconnect(); trackWatch = null; }
+      paintTracks(page, block, item);
       var form = page.querySelector('.trackSelections');
-      paintTracks(page, block);
       if (!form || typeof window.MutationObserver !== 'function') { return; }
       var soon = null;
       trackWatch = new MutationObserver(function () {
         if (soon) { return; }
-        soon = setTimeout(function () { soon = null; paintTracks(page, block); }, 120);
+        soon = setTimeout(function () {
+          soon = null;
+          applyPicks(page, item);   // Jellyfin redrew its drop-downs: put your picks back
+          paintTracks(page, block, item);
+        }, 120);
       });
       trackWatch.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'disabled'] });
     }
@@ -1973,38 +2231,46 @@
       if (m.wrap.parentNode) { m.wrap.parentNode.removeChild(m.wrap); }
       if (m.opener && document.body.contains(m.opener)) { try { m.opener.focus(); } catch (e) { } }
     }
-    function openMenu(page, block, t, opener) {
-      var s = trackSelect(page, t);
-      if (!s) { return; }
+    function openMenu(page, block, item, t, opener) {
+      var list = choices(page, item, t.key);
+      if (!list.length) { return; }
       closeMenu();
+      var now = currentValue(page, item, t.key);
       var wrap = el('div', 'jr-ti-menu');
       var panel = el('div', 'jr-ti-menu__panel');
       panel.appendChild(el('div', 'jr-ti-menu__title', t.label));
-      var list = el('div', 'jr-ti-menu__list');
+      var box = el('div', 'jr-ti-menu__list');
       var focusMe = null;
-      Array.prototype.forEach.call(s.options, function (o, i) {
-        var b = el('button', 'jr-ti-menu__item' + (i === s.selectedIndex ? ' is-on' : ''));
+      list.forEach(function (c) {
+        var b = el('button', 'jr-ti-menu__item' + (c.value === now ? ' is-on' : ''));
         b.type = 'button';
         b.appendChild(drawIcon('check'));
-        b.appendChild(el('span', 'jr-ti-menu__text', o.textContent.trim()));
+        b.appendChild(el('span', 'jr-ti-menu__text', c.text));
         b.addEventListener('click', function (e) {
           e.preventDefault();
           e.stopPropagation();
-          s.value = o.value;
-          fireChange(s); // a new version makes Jellyfin redraw the audio and subtitle lists
+          var p = picks[item.Id] || (picks[item.Id] = {});
+          if (t.key === 'source') {
+            p.source = c.value;
+            delete p.audio;      // track numbers belong to a version
+            delete p.subtitles;
+          } else {
+            p[t.key] = c.value;
+          }
+          applyPicks(page, item);
           closeMenu();
-          setTimeout(function () { paintTracks(page, block); }, 150);
+          paintTracks(page, block, item);
         });
-        list.appendChild(b);
-        if (i === s.selectedIndex) { focusMe = b; }
+        box.appendChild(b);
+        if (c.value === now) { focusMe = b; }
       });
-      panel.appendChild(list);
+      panel.appendChild(box);
       wrap.appendChild(panel);
       wrap.addEventListener('click', function (e) { if (e.target === wrap) { closeMenu(); } });
       document.body.appendChild(wrap);
       menu = { wrap: wrap, opener: opener };
       window.addEventListener('keydown', onMenuKey, true);
-      var f = focusMe || list.firstChild;
+      var f = focusMe || box.firstChild;
       if (f) { try { f.focus(); } catch (e) { } if (f.scrollIntoView) { f.scrollIntoView({ block: 'nearest' }); } }
     }
 
@@ -2051,11 +2317,16 @@
         var label = (nPlay.getAttribute('title') || nPlay.textContent || '').trim();
         play.appendChild(drawIcon('play_arrow'));
         play.appendChild(el('span', 'jr-ti__play-label', label && label.length < 40 ? label : 'Play'));
-        play.addEventListener('click', function (e) { e.preventDefault(); nPlay.click(); });
+        play.addEventListener('click', function (e) { e.preventDefault(); applyPicks(page, item); nPlay.click(); });
         buttons.appendChild(play);
       }
       var nReplay = nativeButton(page, '.btnReplay');
-      if (nReplay) { buttons.appendChild(roundButton('jr-ti__replay', 'Play from the beginning', 'replay', nReplay)); }
+      if (nReplay) {
+        var replay = roundButton('jr-ti__replay', 'Play from the beginning', 'replay', nReplay);
+        // Your audio / subtitle picks go into Jellyfin's drop-downs first (capture: runs before the click above).
+        replay.addEventListener('click', function () { applyPicks(page, item); }, true);
+        buttons.appendChild(replay);
+      }
       var nFav = nativeButton(page, '.btnUserRating, button[is="emby-ratingbutton"]');
       if (nFav) {
         var fav = roundButton('jr-ti__fav', 'Favourite', item.UserData && item.UserData.IsFavorite ? 'favorite' : 'favorite_border', nFav);
@@ -2095,17 +2366,19 @@
       Array.prototype.forEach.call(root.querySelectorAll('.itemDetailPage.jr-ti-on'), function (n) { n.classList.remove('jr-ti-on'); });
     }
 
+    // 0.8.3: the title's details are asked for the moment the page opens (in parallel with
+    // Jellyfin drawing it), and Jellyfin's buttons are looked for every 60 ms (was 250 ms after
+    // a 150 ms pause). The cover (DetailGate) is lifted once the block is in, or on failure.
+    var fetched = null;
     function render(myVisit, id, tries) {
       if (myVisit !== visit || detailsId() !== id) { return; }
       var page = visiblePage();
       // Wait until Jellyfin has drawn its own buttons (they carry the play/resume logic).
-      if (!page || (mode.layout && !nativeButton(page, '.btnPlay') && !nativeButton(page, '.btnResume') && tries < 12)) {
-        setTimeout(function () { render(myVisit, id, tries + 1); }, 250);
+      if (!page || (mode.layout && !nativeButton(page, '.btnPlay') && !nativeButton(page, '.btnResume') && tries < 60)) {
+        setTimeout(function () { render(myVisit, id, tries + 1); }, 60);
         return;
       }
-      getItem(id).then(function (item) {
-        return mediaItem(item).then(function (media) { return [item, media]; });
-      }).then(function (pair) {
+      (fetched && fetched.id === id ? fetched.p : load(id)).then(function (pair) {
         if (myVisit !== visit || detailsId() !== id) { return; }
         var item = pair[0], media = pair[1];
         clear(page);
@@ -2114,7 +2387,7 @@
           var block = buildBlock(page, item, media);
           host.insertBefore(block, host.firstChild);
           page.classList.add('jr-ti-on');
-          watchTracks(page, block);
+          watchTracks(page, block, item);
           // Jellyfin focuses its own (now hidden) Play button: move focus to ours.
           var a = document.activeElement;
           if (!a || a === document.body || !a.offsetParent || (page.contains(a) && a.closest('.detailRibbon, .mainDetailButtons'))) {
@@ -2129,14 +2402,24 @@
           var spot = page.querySelector('.itemMiscInfo-primary') || page.querySelector('.itemMiscInfo') || page.querySelector('.nameContainer');
           if (spot && spot.parentNode) { spot.parentNode.insertBefore(row, spot.nextSibling); }
         }
-      }).catch(function (e) { log('title page info failed', e); });
+        DetailGate.done('ti');
+      }).catch(function (e) { log('title page info failed', e); DetailGate.done('ti'); });
+    }
+
+    function load(id) {
+      var p = getItem(id).then(function (item) {
+        return mediaItem(item).then(function (media) { return [item, media]; });
+      });
+      fetched = { id: id, p: p };
+      return p;
     }
 
     function onView() {
       var myVisit = ++visit;
       var id = detailsId();
-      if (!id) { clear(); return; }
-      setTimeout(function () { render(myVisit, id, 0); }, 150);
+      if (!id) { clear(); DetailGate.done('ti'); return; }
+      load(id).then(null, function () { });
+      render(myVisit, id, 0);
     }
 
     onViewChange(function () { if (running) { onView(); } });
@@ -2779,8 +3062,9 @@
     setLink('jellyreel-details', detailsOn ? BASE + 'theme/details.css' + v : null);
     var leftOn = c.hidePosterOnDetails && device !== 'phone';
     if (phoneClipOn) { PhoneClip.start(); } else { PhoneClip.stop(); }
-    if (detailBgOn || leftOn) { DetailBg.start(detailBgOn); } else { DetailBg.stop(); }
+    // The class first: the left-align pass checks it (0.8.3).
     setClass('jr-hide-poster', c.hidePosterOnDetails && device !== 'phone');
+    if (detailBgOn || leftOn) { DetailBg.start(detailBgOn); } else { DetailBg.stop(); }
     if (c.episodesEnabled) { Episodes.start(); } else { Episodes.stop(); }
     var tiLayout = device === 'tv' && c.titleLayoutTv !== false;
     var tiBadges = c.qualityBadges !== false;

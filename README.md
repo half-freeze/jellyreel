@@ -142,7 +142,7 @@ The whole logo or name always fits: a tall logo shrinks to the space there is, a
 
 ### 4. Genre and collection boxes (tab: Genre & collection boxes)
 
-**Genre boxes**: a row of boxes under the banner, each a genre from your own library (including genres you added yourself), in a new random order each visit. Choosing a box opens that genre.
+**Genre boxes**: a row of boxes under the banner, each a genre from your own library (including genres you added yourself), in a new random set each time Home is shuffled (see **When Home is shuffled** below). Choosing a box opens that genre.
 
 - **Show a row of random genre boxes**: on or off.
 - **Number of genre boxes**: 1 to 10 (default 6).
@@ -152,14 +152,16 @@ The whole logo or name always fits: a tall logo shrinks to the space there is, a
 
 - **Show a row of random collection boxes**: on or off.
 - **Number of collection boxes**: 1 to 10 (default 6).
-- **Where the row goes**: **Random place among the Home rows** (moves each visit) or **Always under the genre boxes**.
+- **Where the row goes**: **Random place among the Home rows** (moves when Home is shuffled) or **Always under the genre boxes**.
 - **Show a picture in each box**: the collection's own wide picture, or one from a title inside it.
 
 Tip: a collection with an empty poster box on its own page has no picture in Jellyfin. To add one: open the collection, **⋮ → Edit Images**, click the **search** icon next to **Primary** (or **Backdrop**) and pick a picture.
 
+**When Home is shuffled.** The home banner titles, which genres and collections show, their pictures and where the collection and festive rows sit are chosen at random when **Jellyfin is opened**, when you **come back from watching something**, and when **15 minutes** have passed. In between, Home looks the same on every visit and loads from memory, so going back to Home is quick and the server isn't asked again (0.8.3).
+
 ### 5. Festive row (tab: Festive row)
 
-A row of **big cards** (about two and a half on screen) for the festival that is coming: Christmas, New Year, Chinese New Year, Thaipusam, Ramadan and Hari Raya Aidilfitri, Hari Raya Haji, Deepavali, and (if you tick them) Halloween and Valentine's Day. It shows from **3 weeks before** the festival until **3 days after**, with titles that fit it, and only when the person can see **at least 3** such titles. It sits at a **random place among the Home rows** (a new place each visit).
+A row of **big cards** (about two and a half on screen) for the festival that is coming: Christmas, New Year, Chinese New Year, Thaipusam, Ramadan and Hari Raya Aidilfitri, Hari Raya Haji, Deepavali, and (if you tick them) Halloween and Valentine's Day. It shows from **3 weeks before** the festival until **3 days after**, with titles that fit it, and only when the person can see **at least 3** such titles. It sits at a **random place among the Home rows** (a new place each time Home is shuffled).
 
 - **TV**: press **right** or **left** on the remote to move along the cards; the row slides so the card you are on sits at the left. Two big cards fit on the screen.
 - **Web**: the **‹ ›** buttons next to the row's name move one card at a time.
@@ -190,7 +192,7 @@ Titles of the coming festival also get their **clips made first**.
 - **Episode list with season buttons**: series pages list the episodes directly, with a button per season, instead of a "Seasons" row.
 - **Hide the poster box on title pages**: the page leads with the picture and the text starts at the left edge (TV and web). On the TV the name, details, buttons, synopsis and sound/subtitle boxes stay in the left half of the screen, with the title logo on the left above them (as in the home banner), a smaller name and at most four lines of synopsis, like Netflix.
 - **Full-screen picture behind title pages (TV and web)**: Netflix style; the title's picture fills the screen behind the name, buttons and synopsis.
-- **Neat title page on the TV**: one tidy block at the bottom left. It has the logo; the type, genres and age rating; the synopsis (3 lines); the year and length with quality badges; a big **Play** pill (it says **Resume** when you are part way through); and round buttons for play from the beginning, favourite, watched, trailer, **audio** (headphones), **subtitles**, **version** (only when the title has more than one) and more. **Starring** sits on the right. A line under the badges shows what will play, for example *Audio: English - Dolby Digital - 5.1 · Subtitles: Off*. The audio, subtitles and version buttons open a small list: move with up and down, press OK to choose, or Back to close. Your choice is used by **Play**, **Resume** and play from the beginning. The buttons press Jellyfin's own buttons, so resume, the menus and the trailer work as before. Episodes, cast and the rows below stay Jellyfin's.
+- **Neat title page on the TV**: one tidy block at the bottom left. It has the logo; the type, genres and age rating; the synopsis (3 lines); the year and length with quality badges; a big **Play** pill (it says **Resume** when you are part way through); and round buttons for play from the beginning, favourite, watched, trailer, **audio** (headphones), **subtitles**, **version** (only when the title has more than one) and more. **Starring** sits on the right. A line under the badges shows what will play, for example *Audio: English - Dolby Digital - 5.1 · Subtitles: Off*. The audio, subtitles and version buttons open a small list: move with up and down, press OK to choose, or Back to close. The lists come from the title's own file, so every audio track and subtitle in the file is there (0.8.3). Your choice is used by **Play**, **Resume** and play from the beginning, and it is kept for that title until the app is closed, even after marking it watched or coming back from playing it. The buttons press Jellyfin's own buttons, so resume, the menus and the trailer work as before. Episodes, cast and the rows below stay Jellyfin's.
 - **Quality badges (TV, web and phones)**: small tags read from the file itself: **4K** or **HD**, **HDR** / **HDR10+** / **Dolby Vision**, **Dolby Atmos** / **7.1** / **5.1**, **CC** (subtitles), **SDH** (subtitles for the deaf and hard of hearing) and **AD** (audio description). For a series they come from its first episode. On the web and phones they sit under the year and length.
 
 ### 7. Wide panel (tab: Wide panel & TV cards)
@@ -352,12 +354,12 @@ After installing a metadata plugin, refresh your libraries (**Dashboard → Libr
 | How many titles the banner slides through | 5 to 10 | 5 |
 | Seconds per slide when a title has no clip | 0 = 10 seconds; a title with a clip moves on when its clip ends | 0 (10 s) |
 | Libraries for the banner | Which libraries the banner picks its random title from; none ticked = all movie and show libraries. Banner only; not an exclusion list | All |
-| Show a row of random genre boxes | Genres from this server's own metadata (including ones you added), a new random set each visit | On |
+| Show a row of random genre boxes | Genres from this server's own metadata (including ones you added), a new random set each time Home is shuffled | On |
 | Number of genre boxes | 1 to 10 | 6 |
 | Show a picture in each box | A picture from a random title in that genre | On |
 | Show a row of random collection boxes | Its own row; hidden when the server has no collections | On |
 | Number of collection boxes | 1 to 10 | 6 |
-| Where the row goes | Random place among the Home rows (changes each visit), or always under the genre boxes | Random |
+| Where the row goes | Random place among the Home rows (changes when Home is shuffled), or always under the genre boxes | Random |
 | Show a picture in each box (collections) | The collection's own wide picture, or one from a title inside it | On |
 | Festive row | Big cards for the coming festival, from 3 weeks before to 3 days after; at least 3 titles needed | On |
 | How many big cards | 5 to 10 | 5 |
@@ -521,6 +523,10 @@ The task appears in **Dashboard → Scheduled Tasks → JellyReel → Make previ
 **On the TV, the wide panel opens when moving left and right but not up and down, or never on rows of wide cards (0.7.4 and earlier).** Update to 0.7.5 or later.
 
 **On the TV, the title page's name and buttons sit on the right instead of the left (0.7.4 and earlier).** Update to 0.7.5 or later and check **Hide the poster box on title pages** is ticked (tab **Title pages**).
+
+**When a title page opens, the top stays empty for a moment.** That is on purpose (0.8.3): it stays hidden until JellyReel has finished with it, so you don't see Jellyfin's own layout first. It is usually a fraction of a second and never more than 1.8 seconds.
+
+**On the TV title page there is no audio button.** The audio button shows only when the file has two or more audio tracks. If a file has the language you want as a separate file (two versions of the same movie), use the **version** button instead. With 0.8.2, the button could be missing even with two tracks; update to 0.8.3.
 
 **The festive row disappeared after pressing "Hide this row" (0.8.0 only).** Update to 0.8.1 or later: the button is gone and the row comes back.
 

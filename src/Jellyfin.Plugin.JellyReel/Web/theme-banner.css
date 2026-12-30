@@ -445,3 +445,19 @@
 .jr-banner--web.jr-clip-playing .jr-banner__title {
   transform: scale(0.62);
 }
+
+/* ---- 0.8.3: buttons are no longer cut -------------------------------------------------------
+   The text block hides what does not fit (0.8.2), which also cut the focused button's white
+   ring and its slight grow. The block now has 14px of room on every side, moved out by the
+   same amount, so everything sits where it was. */
+.jr-banner--tv .jr-banner__info,
+.jr-banner--web .jr-banner__info {
+  padding: 14px;
+  margin: -14px;
+}
+.jr-banner--tv .jr-banner__info {
+  width: calc(44% + 28px);
+}
+.jr-banner--web .jr-banner__info {
+  width: calc(40% + 28px);
+}

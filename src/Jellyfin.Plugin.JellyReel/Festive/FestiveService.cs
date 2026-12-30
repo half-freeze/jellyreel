@@ -27,6 +27,7 @@ public sealed class FestiveService
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger<FestiveService> _logger;
     private readonly object _gate = new();
+    private readonly object _build = new();
     private string? _cacheKey;
     private PluginConfiguration? _cacheConfig;
     private FestiveResult? _cache;
@@ -304,6 +305,29 @@ public sealed class FestiveService
 
         var today = DateTime.Now.Date;
         var key = string.Join("|", today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), c.FestiveEvents, c.FestiveCustom, c.FestiveExtra);
+        var hit = Cached(key, c);
+        if (hit != null)
+        {
+            return hit;
+        }
+
+        // 0.8.3: only one library scan at a time. Apps that ask while it runs (several TVs and
+        // phones opening Home at once) wait for it and get its answer, instead of each starting
+        // their own scan.
+        lock (_build)
+        {
+            hit = Cached(key, c);
+            if (hit != null)
+            {
+                return hit;
+            }
+
+            return Build(key, c, today);
+        }
+    }
+
+    private FestiveResult? Cached(string key, PluginConfiguration c)
+    {
         lock (_gate)
         {
             // Saving the settings gives Jellyfin a new settings object: work the list out again
@@ -314,6 +338,11 @@ public sealed class FestiveService
             }
         }
 
+        return null;
+    }
+
+    private FestiveResult Build(string key, PluginConfiguration c, DateTime today)
+    {
         var result = new FestiveResult();
         var f = Current(c, today);
         if (f != null)

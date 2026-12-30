@@ -671,3 +671,30 @@ html[data-jellyreel="phone"] .jr-badges--native {
   background: #ffffff;
   color: #0a0d18;
 }
+
+/* ---- 0.8.3: phone title page — the sound button is always visible ----------------------------
+   Top right of the picture, just below Jellyfin's top bar (JellyReel works out the exact
+   spot), a little bigger and darker than before. */
+.itemBackdrop.jr-clip-host .jr-clip-sound.jr-clip-sound--top {
+  top: 12px;
+  right: 12px;
+  bottom: auto;
+  z-index: 5;
+  width: 2.8em;
+  height: 2.8em;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 1.1em;
+}
+
+/* ---- 0.8.3: no flash of Jellyfin's own layout when a title page opens -----------------------
+   While JellyReel finishes the page (at most 1.8 s, usually a fraction of a second), the
+   top of the page is invisible; the title's picture behind it stays. Then it fades in. */
+.itemDetailPage.jr-wait .detailPageWrapperContainer,
+.itemDetailPage.jr-wait .detailLogo {
+  opacity: 0 !important;
+}
+.itemDetailPage .detailPageWrapperContainer,
+.itemDetailPage .detailLogo {
+  transition: opacity 0.18s ease-out;
+}
